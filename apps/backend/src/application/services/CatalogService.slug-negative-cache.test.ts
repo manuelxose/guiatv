@@ -201,10 +201,11 @@ test('getBySlug: missing program slugs use bounded indexed token lookups instead
       NotFoundError
     );
 
-    assert.equal(observed.length, 9, 'each indexed token is checked for today, tomorrow and the day after');
+    assert.equal(observed.length, 12, 'each indexed token is checked for today, tomorrow, the day after, then any recorded day');
     observed.forEach((query, index) => {
       assert.equal(query.searchTokens, ['inexistente', 'programa', 'distinto'][index % 3]);
-      assert.match(String(query.date), /^\d{8}$/);
+      if (index < 9) assert.match(String(query.date), /^\d{8}$/);
+      else assert.equal(query.date, undefined, 'the last round searches the airing history, still by indexed token');
     });
     assert.equal(tmdbCallCounter.count, 0, 'program lookup must not call TMDB');
   } finally {

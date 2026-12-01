@@ -607,28 +607,9 @@ export class CatalogService {
     }
 
     // For programs, search against the canonical TV read model.
-    const found = await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTodayYYYYMMDD());
+    const found = await this.programmeSlugItem(searchText, slug);
     if (found) {
       return this.getProgramDetail(found.id, userId);
-    }
-
-    const foundTomorrow = await this.findTvReadItemBySlug(
-      searchText,
-      slug,
-      DateUtils.getTomorrowYYYYMMDD()
-    );
-    if (foundTomorrow) {
-      return this.getProgramDetail(foundTomorrow.id, userId);
-    }
-
-    // The guide's third day: its airings link this page too, so a programme that only airs then must resolve.
-    const foundAfterTomorrow = await this.findTvReadItemBySlug(
-      searchText,
-      slug,
-      DateUtils.getAfterTomorrowYYYYMMDD()
-    );
-    if (foundAfterTomorrow) {
-      return this.getProgramDetail(foundAfterTomorrow.id, userId);
     }
 
     await this.cacheSlugNotFound(negativeCacheKey);
@@ -636,17 +617,23 @@ export class CatalogService {
   }
 
   /**
-   * Whether `/programas/:slug` resolves today or tomorrow: exactly the lookup `resolveBySlugInternal` runs for a
-   * programme, so the sitemap can list only URLs that answer 200.
+   * The airing `/programas/:slug` loads: today, tomorrow, the guide's third day, then the latest airing GuíaTV ever
+   * recorded. The last step keeps a broadcast programme's page alive outside the schedule window: an indexed URL that
+   * flips 200 ↔ 404 with each EPG refresh reads to Google as unreliable thin content (GSC collapse, 24 Nov 2026).
+   * The page, its canonical fold and the sitemap all use this one lookup, so they agree on which URLs answer 200.
    */
-  /** Title of the airing `/programas/:slug` would load (today, tomorrow, then the day after); undefined when it 404s. */
-  private async programSlugTitle(slug: string): Promise<string | undefined> {
-    const searchText = slug.replace(/-/g, ' ');
-    const found =
+  private async programmeSlugItem(searchText: string, slug: string): Promise<TvReadItemDTO | null> {
+    return (
       (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTodayYYYYMMDD())) ??
       (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTomorrowYYYYMMDD())) ??
-      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getAfterTomorrowYYYYMMDD()));
-    return found?.program.title;
+      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getAfterTomorrowYYYYMMDD())) ??
+      (await this.findTvReadItemBySlug(searchText, slug, undefined))
+    );
+  }
+
+  /** Title of the airing `/programas/:slug` would load; undefined when it 404s. */
+  private async programSlugTitle(slug: string): Promise<string | undefined> {
+    return (await this.programmeSlugItem(slug.replace(/-/g, ' '), slug))?.program.title;
   }
 
   async programSlugResolves(slug: string): Promise<boolean> {
@@ -681,10 +668,7 @@ export class CatalogService {
   async programSlugPage(slug: string): Promise<{ title: string; disposition: ProgrammeDisposition } | null> {
     const searchText = String(slug || '').replace(/-/g, ' ').trim();
     if (!searchText) return null;
-    const found =
-      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTodayYYYYMMDD())) ??
-      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTomorrowYYYYMMDD())) ??
-      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getAfterTomorrowYYYYMMDD()));
+    const found = await this.programmeSlugItem(searchText, slug);
     // The page then loads the item by id (getProgramDetail -> getItem), which answers 404 for an item that is not
     // consumer-visible. The lookup does not apply that rule, so apply it here (same row, no extra query).
     if (!found || !isConsumerVisibleTvReadItem(found as TvReadItemDTO)) return null;
@@ -2094,9 +2078,10 @@ export class CatalogService {
   private async findTvReadItemBySlug(
     searchText: string,
     slug: string,
-    date: string,
+    date: string | undefined,
     contentType?: CatalogContentType
   ): Promise<TvReadItemDTO | null> {
+    // `date` undefined: any recorded day, latest airing first (tv_read_airings keeps the history).
     // Never hydrate the whole day's 20k+ airings for a slug lookup. Bots
     // enumerate distinct missing slugs, so negative caching cannot protect
     // this first lookup and the former day-view fallback retained a large
@@ -2120,7 +2105,7 @@ export class CatalogService {
     // token are small and uncapped; only the exact slug match is then loaded.
     for (const token of tokens) {
       const titles = (await TVReadAiringModel.distinct('program.title', {
-        date,
+        ...(date ? { date } : {}),
         searchTokens: token,
       }).exec()) as string[];
       // Every slug airingDetailSlug may have linked: legacy, accent-folded, or the work of an episode title.
@@ -2136,8 +2121,8 @@ export class CatalogService {
       // distinct() found the title through an airing carrying the token, so the narrowed query matches unless a
       // concurrent rebuildDate replaced the day in between; the title-only query then answers as before.
       const earliest = (filter: Record<string, unknown>) =>
-        TVReadAiringModel.findOne(filter).sort({ 'airing.start': 1 }).lean().exec() as unknown as Promise<TvReadItemDTO | null>;
-      const byTitle = { date, 'program.title': title };
+        TVReadAiringModel.findOne(filter).sort(date ? { 'airing.start': 1 } : { 'airing.start': -1 }).lean().exec() as unknown as Promise<TvReadItemDTO | null>;
+      const byTitle = { ...(date ? { date } : {}), 'program.title': title };
       const match =
         (buildSearchTokens([title]).includes(token) ? await earliest({ ...byTitle, searchTokens: token }) : null) ??
         (await earliest(byTitle));
