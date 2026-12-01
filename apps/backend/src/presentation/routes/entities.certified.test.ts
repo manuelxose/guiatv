@@ -114,9 +114,12 @@ test('3C: AI-certified entities in the canary — noindex, allowlisted, revalida
     assert.deepEqual(writes, [], 'public reads issue no Mongo write');
 
     // The cron monitor sees what the route sees (read-only guard, certification included).
+    // The CLI reads the wall clock; the fixture attestations expire 30 days after NOW (they did on 2026-11-21).
+    const clockFile = path.join(dir, 'clock.cjs');
+    fs.writeFileSync(clockFile, `Date.now = () => ${NOW.getTime()};`);
     const cli = (list: Array<[string, string]>) => {
       allow(...list);
-      return spawnSync(process.execPath, [path.resolve(__dirname, '../../scripts/content-identity.js'), 'canary-check', file], {
+      return spawnSync(process.execPath, ['--require', clockFile, path.resolve(__dirname, '../../scripts/content-identity.js'), 'canary-check', file], {
         env: { ...process.env, MONGODB_URI: process.env.TEST_MONGO_URI, MONGODB_DB_NAME: dbName, CONTENT_ENTITY_CANARY_MAX: '2', CONTENT_OWNER_PUBLIC_KEY_FILE: keyFile, NODE_PATH: '' }, encoding: 'utf8',
       });
     };
