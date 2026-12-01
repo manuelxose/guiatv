@@ -5,21 +5,21 @@ import { CatalogService } from './CatalogService';
 // M09: the sitemap lists /programas/:slug only when this answers true, so it must mirror resolveBySlugInternal
 // followed by getProgramDetail -> getItem (404 for an item that is not consumer-visible).
 const visible = { id: 'a-1', program: { title: 'X', titleResolutionState: 'resolved' } };
-const service = (find: (text: string, slug: string, date: string) => Promise<unknown>) => {
+const service = (find: (text: string, slug: string, date: string | undefined) => Promise<unknown>) => {
   const s = new CatalogService({} as any, {} as any, {} as any, {} as any, {} as any, {} as any) as any;
   s.findTvReadItemBySlug = find;
   return s as CatalogService;
 };
 
 test('a programme found today and consumer-visible resolves, with one lookup', async () => {
-  const dates: string[] = [];
+  const dates: (string | undefined)[] = [];
   const s = service(async (text, _slug, date) => { dates.push(date); assert.equal(text, 'sentimos las molestias t2 e1'); return visible; });
   assert.equal(await s.programSlugResolves('sentimos-las-molestias-t2-e1'), true);
   assert.equal(dates.length, 1, 'tomorrow is not queried after a hit today');
 });
 
 test('a programme only on tomorrow resolves via the second lookup', async () => {
-  const dates: string[] = [];
+  const dates: (string | undefined)[] = [];
   const s = service(async (_t, _s, date) => { dates.push(date); return dates.length === 2 ? visible : null; });
   assert.equal(await s.programSlugResolves('bonanza'), true);
   assert.notEqual(dates[0], dates[1], 'today then tomorrow');
@@ -30,7 +30,7 @@ test('an alias that matches no airing, or an empty slug, does not resolve', asyn
   const s = service(async () => { lookups++; return null; });
   assert.equal(await s.programSlugResolves('no-existe'), false);
   assert.equal(await s.programSlugResolves('  '), false);
-  assert.equal(lookups, 3, 'today, tomorrow and the day after; the empty slug never reaches the database');
+  assert.equal(lookups, 4, 'today, tomorrow, the day after and any recorded day; the empty slug never reaches the database');
 });
 
 test('a hit the detail read would reject (suppressed or generic) does not resolve', async () => {
@@ -90,4 +90,12 @@ test('M10-B: the airing → programme lookup is cached per title, misses include
   } finally {
     if (before === undefined) delete process.env.PROGRAMME_SEO_POLICY; else process.env.PROGRAMME_SEO_POLICY = before;
   }
+});
+
+test('a programme out of the schedule window still resolves from its latest recorded airing (no 200 ↔ 404 flip)', async () => {
+  const dates: (string | undefined)[] = [];
+  const s = service(async (_t, _s, date) => { dates.push(date); return date === undefined ? visible : null; });
+  assert.equal(await s.programSlugResolves('la-voz'), true);
+  assert.equal(dates.length, 4);
+  assert.equal(dates[3], undefined, 'the any-day lookup runs only after the three guide days miss');
 });
