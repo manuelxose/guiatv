@@ -46,6 +46,37 @@ test('one channel keeps a single non-overlapping timeline, primary feed first', 
   );
 });
 
+test('a hidden generic block never takes the slot from another feed, and edge drift is trimmed (Neox, 2026-12-01)', () => {
+  const SECONDARY = 'https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv_sincolor.xml.gz';
+  const airing = (id: string, start: string, end: string, source: string, hidden = false) => ({
+    id,
+    channel: { id: 'neox' },
+    airing: { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
+    sourceProvenance: { schedule: [source] },
+    trustDecision: { consumerSuppressed: hidden },
+  });
+  const consolidated = consolidateChannelTimelines(
+    [
+      airing('bigbang', '2026-12-01T20:41:00Z', '2026-12-01T21:05:00Z', PRIMARY_EPG_SOURCE_URL),
+      airing('cine', '2026-12-01T21:05:00Z', '2026-12-01T23:20:00Z', PRIMARY_EPG_SOURCE_URL, true),
+      airing('chicago-1', '2026-12-01T20:15:00Z', '2026-12-01T21:03:00Z', SECONDARY),
+      airing('chicago-2', '2026-12-01T21:03:00Z', '2026-12-01T21:51:00Z', SECONDARY),
+      airing('chicago-3', '2026-12-01T21:51:00Z', '2026-12-01T22:40:00Z', SECONDARY),
+    ],
+    getConfiguredEpgSourceUrls()
+  );
+
+  assert.deepEqual(
+    consolidated.map((item) => [item.id, item.airing.start, item.airing.end]),
+    [
+      ['bigbang', '2026-12-01T20:41:00.000Z', '2026-12-01T21:05:00.000Z'],
+      // Starts two minutes before Big Bang ends in the other feed: trimmed to follow it.
+      ['chicago-2', '2026-12-01T21:05:00.000Z', '2026-12-01T21:51:00.000Z'],
+      ['chicago-3', '2026-12-01T21:51:00.000Z', '2026-12-01T22:40:00.000Z'],
+    ]
+  );
+});
+
 test('a standalone programme links its own /programas page instead of the airing id', () => {
   const synopsis =
     'Egoitz Txurruka presenta esta versión televisiva del popular juego de mesa, que consta de tres rondas y una gran final entre los mejores concursantes de cada programa.';
