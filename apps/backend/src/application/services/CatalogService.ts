@@ -581,26 +581,10 @@ export class CatalogService {
       }
       // Fallback: the TV read model. EPG serials are classified as
       // 'series'/'movie' by category inference, but daily serials have no
-      // TMDB entry and must still resolve against today's TV airings.
-      {
-        const tvFound = await this.findTvReadItemBySlug(
-          searchText,
-          slug,
-          DateUtils.getTodayYYYYMMDD(),
-          contentType
-        );
-        if (tvFound) {
-          return this.getProgramDetail(tvFound.id, userId);
-        }
-        const tvTomorrow = await this.findTvReadItemBySlug(
-          searchText,
-          slug,
-          DateUtils.getTomorrowYYYYMMDD(),
-          contentType
-        );
-        if (tvTomorrow) {
-          return this.getProgramDetail(tvTomorrow.id, userId);
-        }
+      // TMDB entry and must still resolve against the TV airings, past ones included.
+      const tvFound = await this.programmeSlugItem(searchText, slug, contentType);
+      if (tvFound) {
+        return this.getProgramDetail(tvFound.id, userId);
       }
       await this.cacheSlugNotFound(negativeCacheKey);
       throw new NotFoundError('Catalog item', slug);
@@ -622,12 +606,12 @@ export class CatalogService {
    * flips 200 ↔ 404 with each EPG refresh reads to Google as unreliable thin content (GSC collapse, 24 Nov 2026).
    * The page, its canonical fold and the sitemap all use this one lookup, so they agree on which URLs answer 200.
    */
-  private async programmeSlugItem(searchText: string, slug: string): Promise<TvReadItemDTO | null> {
+  private async programmeSlugItem(searchText: string, slug: string, contentType?: CatalogContentType): Promise<TvReadItemDTO | null> {
     return (
-      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTodayYYYYMMDD())) ??
-      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTomorrowYYYYMMDD())) ??
-      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getAfterTomorrowYYYYMMDD())) ??
-      (await this.findTvReadItemBySlug(searchText, slug, undefined))
+      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTodayYYYYMMDD(), contentType)) ??
+      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getTomorrowYYYYMMDD(), contentType)) ??
+      (await this.findTvReadItemBySlug(searchText, slug, DateUtils.getAfterTomorrowYYYYMMDD(), contentType)) ??
+      (await this.findTvReadItemBySlug(searchText, slug, undefined, contentType))
     );
   }
 
