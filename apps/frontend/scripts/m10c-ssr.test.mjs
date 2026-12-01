@@ -78,3 +78,13 @@ test('M10-C: airing fallback rail in the server HTML links verified work pages a
     assert.ok(!links.includes('/peliculas/spider-man-brand-new-day'), 'no TMDB-search slug in the rail');
   });
 });
+
+test('an airing whose row a schedule refresh replaced is a 301 to its channel; any other miss stays 404', { timeout: 60000 }, async () => {
+  await withSsr({}, async (ssr) => {
+    const gone = await fetch(`${ssr.origin}/contenido/program:20261119_bom_cine_20261119002500`, { redirect: 'manual' });
+    assert.equal(gone.status, 301, ssr.logs());
+    assert.equal(gone.headers.get('location'), '/canales/bom-cine');
+    const other = await fetch(`${ssr.origin}/contenido/program:sin-formato`, { redirect: 'manual' });
+    assert.equal(other.status, 404);
+  });
+});

@@ -347,7 +347,7 @@ export interface CertificationReader {
 export function createCertificationReader(
   attestations: IContentAttestationRepository = new MongoContentAttestationRepository(),
   publicKey: () => string | undefined = ownerPublicKeyReader(),
-  now: () => Date = () => new Date()
+  now: () => Date = () => new Date(Date.now()) // Date.now, not new Date(): a test can pin the clock of the canary-check CLI
 ): CertificationReader {
   return {
     async isCertified(entity) {

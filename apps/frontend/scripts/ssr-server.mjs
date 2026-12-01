@@ -428,6 +428,10 @@ async function redirectLegacyCatalog(req, res, catalogId, next) {
   } catch {
     return sendCsrFallback(req, res, 503);
   }
+  // An airing id (`<date>_<channel>_<start>`) whose row a schedule refresh replaced: the title is gone, the channel is
+  // not. Its page is the closest equivalent; a 404 for every crawled past airing is what Google punished (Nov 2026).
+  const rotated = /^program:\d{8}_([a-z0-9_]+)_\d{14}$/.exec(catalogId);
+  if (rotated) return res.redirect(301, `/canales/${rotated[1].replace(/_/g, '-')}`);
   return res.status(404).send('Not found');
 }
 
