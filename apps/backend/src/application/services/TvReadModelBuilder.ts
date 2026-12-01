@@ -28,7 +28,7 @@ import {
 import { ProgramDeduplicator } from './ProgramDeduplicator';
 import { guardExistingMediaIds, runCatalogueLinkShadow } from './CatalogueLinkShadow';
 import { assignVerifiedWorkPaths } from './VerifiedWorkLinks';
-import { getConfiguredEpgSourceUrls, getPrimaryEpgSourceUrl, isTdtChannelsSourceUrl } from '@/shared/config/epgSources';
+import { getConfiguredEpgSourceUrls, getPrimaryEpgSourceUrl, isTdtChannelsSourceUrl, TIMELINE_SOURCE_PRIORITY } from '@/shared/config/epgSources';
 import { programmeDisposition } from './ProgrammeSeoPolicy';
 import { slugifyTitle } from '@/domain/services/detailPath';
 
@@ -62,7 +62,11 @@ interface TimelineAiring {
   channel?: { id?: string };
   airing?: { start?: string; end?: string };
   sourceProvenance?: { schedule?: string[] };
+  trustDecision?: { consumerSuppressed?: boolean };
 }
+
+/** Feeds drift a few minutes at programme edges (22:03 vs 22:05): an edge overlap this small is trimmed, not a conflict. */
+const TIMELINE_DRIFT_MS = 10 * 60_000;
 
 /**
  * A channel airs one programme at a time, but the feeds carry the same channel with schedules that drift a few
@@ -70,6 +74,10 @@ interface TimelineAiring {
  * (`Trivial Pursuit T1 E26`, 20:45-21:30). Keyed by start time the two never merge, so the read model held both
  * and every surface drew the channel's day interleaved and overlapping. Each channel keeps one timeline instead:
  * the airings of the highest-priority feed first, then the other feeds only where they fill a gap.
+ *
+ * An airing hidden from consumers (a generic "Cine" block) claims a slot only after every visible one: otherwise it
+ * won the slot over another feed's real programmes and, being hidden, left the channel's row empty for hours. An
+ * airing that overlaps the timeline only by feed drift at an edge is trimmed to fit, so no two airings overlap.
  */
 export function consolidateChannelTimelines<T extends TimelineAiring>(
   airings: T[],
@@ -89,17 +97,29 @@ export function consolidateChannelTimelines<T extends TimelineAiring>(
         .filter((index) => index >= 0);
       return indexes.length ? Math.min(...indexes) : sourcePriority.length;
     };
+    const hidden = (airing: T) => (airing?.trustDecision?.consumerSuppressed ? 1 : 0);
     // ponytail: O(n²) inside a channel (~90 airings a day); swap for an interval tree only if a feed ever ships thousands.
     const timeline: Array<[number, number]> = [];
-    for (const airing of [...channelAirings].sort((left, right) => rank(left) - rank(right) || startOf(left) - startOf(right))) {
-      const start = startOf(airing);
-      const end = Date.parse(String(airing?.airing?.end || ''));
+    const ordered = [...channelAirings].sort(
+      (left, right) => hidden(left) - hidden(right) || rank(left) - rank(right) || startOf(left) - startOf(right)
+    );
+    for (const airing of ordered) {
+      let start = startOf(airing);
+      let end = Date.parse(String(airing?.airing?.end || ''));
       // Garbage timestamps are not the grid's to reason about: keep them, they overlap nothing.
       if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
         kept.add(airing);
         continue;
       }
-      if (timeline.some(([keptStart, keptEnd]) => start < keptEnd && end > keptStart)) continue;
+      for (const [keptStart, keptEnd] of timeline) {
+        if (!(start < keptEnd && end > keptStart)) continue;
+        if (keptStart <= start && keptEnd - start <= TIMELINE_DRIFT_MS) start = keptEnd;
+        else if (keptEnd >= end && end - keptStart <= TIMELINE_DRIFT_MS) end = keptStart;
+      }
+      if (end <= start || timeline.some(([keptStart, keptEnd]) => start < keptEnd && end > keptStart)) continue;
+      if (start !== startOf(airing) || end !== Date.parse(String(airing.airing!.end))) {
+        airing.airing = { ...airing.airing, start: new Date(start).toISOString(), end: new Date(end).toISOString() };
+      }
       timeline.push([start, end]);
       kept.add(airing);
     }
@@ -523,7 +543,8 @@ export class TvReadModelBuilder {
     });
     const airings = consolidateChannelTimelines(
       Array.from(airingsById.values()),
-      getConfiguredEpgSourceUrls()
+      // Configured feeds the ranking does not know still rank, after the ranked ones.
+      [...new Set([...TIMELINE_SOURCE_PRIORITY, ...getConfiguredEpgSourceUrls()])]
     );
     // M03-L2: drop a carried mediaId whose catalogue row is missing, foreign or of the other kind (built airing only).
     await guardExistingMediaIds(airings.map((airing) => airing.program));

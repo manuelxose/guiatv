@@ -11,6 +11,17 @@ export const DEFAULT_EPG_SOURCE_URLS = [
   TDTCHANNELS_EPG_SOURCE_URL,
 ];
 
+/**
+ * Which feed wins a channel's timeline slot when feeds disagree, best first. Ranked by agreement with the broadcasters'
+ * real schedule (`scripts/ops/epg-reference-audit.mjs`, 2026-12-01: dobleM 84 %, tdtchannels 88 % on its 8 channels,
+ * iptv-epg 69 %). Not the primary feed: that one still decides which channels exist (scopeResolvedProgramsToCoreSources).
+ */
+export const TIMELINE_SOURCE_PRIORITY = [
+  SECONDARY_EPG_SOURCE_URL,
+  TDTCHANNELS_EPG_SOURCE_URL,
+  PRIMARY_EPG_SOURCE_URL,
+];
+
 function uniqueUrls(values: Array<string | null | undefined>): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
