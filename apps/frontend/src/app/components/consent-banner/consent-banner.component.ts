@@ -23,8 +23,9 @@ import { ConsentService } from '../../services/analytics/consent.service';
       <section class="consent" [class.consent--live]="hydrated()" role="region" aria-labelledby="consent-title" tabindex="-1">
         <h2 id="consent-title" class="consent__title">Tu privacidad</h2>
         <p class="consent__text">
-          Usamos cookies técnicas necesarias para que la web funcione. Con tu permiso, también usamos cookies de
-          análisis (propias y de Google Analytics) para medir de forma agregada qué páginas se visitan y mejorar la guía.
+          Usamos cookies técnicas necesarias para que la web funcione y cookies de análisis (propias y de Google
+          Analytics), activas por defecto, para medir de forma agregada qué páginas se visitan y mejorar la guía.
+          Puedes rechazar las de análisis aquí y dejarán de usarse.
           No usamos cookies publicitarias. Puedes cambiar tu elección cuando quieras desde «Configurar cookies».
           <a routerLink="/cookies" class="consent__link">Política de cookies</a>
         </p>

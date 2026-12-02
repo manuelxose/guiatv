@@ -54,9 +54,11 @@ export class ConsentService {
   constructor() {
     if (!this.isBrowser) return;
     try {
-      this.analytics.set(parseConsentCookie(readCookie(this.document.cookie || '', CONSENT_COOKIE)));
+      // Opt-out: analytics (GA4 included) runs until the visitor rejects it from «Configurar cookies».
+      const choice = parseConsentCookie(readCookie(this.document.cookie || '', CONSENT_COOKIE));
+      this.analytics.set(choice === 'unset' ? 'granted' : choice);
     } catch {
-      this.analytics.set('unset');
+      this.analytics.set('granted');
     }
   }
 

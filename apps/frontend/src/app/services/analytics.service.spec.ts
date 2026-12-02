@@ -21,7 +21,8 @@ describe('AnalyticsService (eager facade)', () => {
     localStorage.clear();
   });
 
-  it('measures every visit: loads the collector without consent and stores nothing', async () => {
+  it('measures every visit: loads the collector after a rejection and stores nothing', async () => {
+    document.cookie = `${CONSENT_COOKIE}=v1.a0.${Date.now()}; Path=/`;
     const service = TestBed.inject(AnalyticsService);
     localStorage.setItem('gtv_anon_id', 'legacy');
     service.init();
