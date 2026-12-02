@@ -1,0 +1,37 @@
+# Guía Programación TV
+
+> Guía de programación de televisión en España: parrilla diaria de los canales de TDT y de pago, qué echan hoy y esta noche, fútbol en TV y catálogo de plataformas de streaming. Horarios en hora peninsular, actualizados varias veces al día a partir de las guías electrónicas (EPG) de los operadores.
+
+Proyecto de TecnoRia (https://tecnoriasl.com/). Cómo se obtienen y revisan los datos: https://guiaprogramaciontv.com/politica-editorial
+
+## Programación de TV
+
+- [Qué ver hoy](https://guiaprogramaciontv.com/programacion-tv/que-ver-hoy): lo más destacado de la parrilla de hoy.
+- [En directo](https://guiaprogramaciontv.com/programacion-tv/en-directo): qué se emite ahora en cada canal.
+- [Guía de canales](https://guiaprogramaciontv.com/programacion-tv/guia-canales): parrilla completa por canal.
+- [Películas en TV](https://guiaprogramaciontv.com/programacion-tv/peliculas): películas que se emiten hoy en abierto y de pago.
+- [Series en TV](https://guiaprogramaciontv.com/programacion-tv/series): series que se emiten hoy.
+- [Canales](https://guiaprogramaciontv.com/canales): ficha y programación de cada canal (por ejemplo /canales/antena-3).
+
+## Deportes
+
+- [Fútbol en TV](https://guiaprogramaciontv.com/deportes/futbol): partidos de hoy con hora y canal o plataforma.
+
+## Streaming
+
+- [Plataformas](https://guiaprogramaciontv.com/plataformas): catálogo y precios de las plataformas en España.
+- [Comparador de streaming](https://guiaprogramaciontv.com/comparador-streaming): comparación de planes y precios.
+
+## Guías
+
+- [Guías](https://guiaprogramaciontv.com/guias): artículos sobre dónde ver series, películas y deportes.
+
+## Fichas
+
+- Programas: https://guiaprogramaciontv.com/programas/{slug} (horario de emisión, canal y últimas emisiones).
+- Películas y series: /peliculas/{slug} y /series/{slug}.
+
+## Optional
+
+- [Sobre nosotros](https://guiaprogramaciontv.com/sobre-nosotros)
+- [Sitemap XML](https://guiaprogramaciontv.com/sitemap.xml)
