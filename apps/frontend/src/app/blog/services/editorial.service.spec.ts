@@ -64,6 +64,16 @@ describe('EditorialService', () => {
     expect(state.hero?.author).toEqual({ name: 'Redacción Guía TV', id: 'editorial' });
   });
 
+  it('drops writing-tool accounts as authors so the post carries the house byline', async () => {
+    const post = rawPost(1, 'Portada', 'Televisión', { featured: true });
+    post.author = { name: 'BabyLoveGrowth', id: 'babylovegrowth' };
+    const service = new EditorialService({ getAllPosts: () => of([post]) } as any);
+
+    const state = await firstValueFrom(service.getHubState());
+
+    expect(state.hero?.author).toBeNull();
+  });
+
   it('does not repeat a multi-category story across equivalent hub sections', async () => {
     const shared = rawPost(2, 'Historia compartida', 'Cine');
     shared.categories_name = [

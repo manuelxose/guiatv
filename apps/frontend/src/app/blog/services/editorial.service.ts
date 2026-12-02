@@ -54,6 +54,8 @@ const VALID_ROUTE_RELATIONS: readonly EditorialRouteRelationKey[] = [
   'comparison',
 ];
 
+const TOOL_AUTHOR_IDS = new Set(['babylovegrowth', 'auctorio']);
+
 @Injectable({ providedIn: 'root' })
 export class EditorialService {
   private readonly posts$: Observable<EditorialPost[]>;
@@ -380,7 +382,8 @@ export class EditorialService {
     }
     const author = value as { name?: unknown; id?: unknown };
     const name = this.ensureString(author.name);
-    if (!name) {
+    // Writing-tool accounts are not authors: those posts carry the house byline (Equipo editorial de Guía TV).
+    if (!name || TOOL_AUTHOR_IDS.has(this.ensureString(author.id).toLowerCase())) {
       return null;
     }
     return {

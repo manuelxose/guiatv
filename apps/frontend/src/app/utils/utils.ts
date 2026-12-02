@@ -292,6 +292,7 @@ export function generateEditorialArticleSchema(post: {
         '@type': 'ImageObject',
         url: `${baseUrl}/assets/images/logo.png`,
       },
+      parentOrganization: { '@type': 'Organization', name: 'TecnoRia', url: 'https://tecnoriasl.com/' },
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
@@ -662,6 +663,8 @@ export function generateOrganizationSchema(baseUrl: string): object {
     },
     description: 'Guía completa de programación de televisión y streaming en España. Consulta la parrilla de TV, recomendaciones y catálogo de plataformas.',
     foundingDate: '2023',
+    publishingPrinciples: `${baseUrl}/politica-editorial`,
+    parentOrganization: { '@type': 'Organization', name: 'TecnoRia', url: 'https://tecnoriasl.com/' },
     areaServed: {
       '@type': 'Country',
       name: 'España',
