@@ -115,7 +115,8 @@ export class BlogService {
     const maxRetries = 3;
 
     // The API defaults to 50 rows; category counts and related articles need the complete public list.
-    const request$ = this.httpService.get<any[]>(`${this.API_URL}?limit=0`);
+    // `editorial-list-v2` is this service's own hand-off: the HTTP transfer cache copy was a second ~55 KB in the HTML.
+    const request$ = this.httpService.get<any[]>(`${this.API_URL}?limit=0`, undefined, { transferCache: false });
     const requestWithRetry$ = this.isServer
       ? request$
       : request$.pipe(

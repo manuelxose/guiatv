@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Inject, Injectable, PLATFORM_ID, TransferState, makeStateKey } from '@angular/core';
+import { Inject, Injectable, PLATFORM_ID, StateKey, TransferState, makeStateKey } from '@angular/core';
 import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { ApiClientService } from './api-client.service';
 import {
@@ -191,6 +191,17 @@ export class TvApiService {
     );
   }
 
+  private readonly transferred = new Set<StateKey<unknown>>();
+
+  /**
+   * Server render only: drop the responses this service handed to the browser. For a page whose own state already
+   * carries what it rendered (the home), the copies are never read and only weigh down the HTML.
+   */
+  releaseTransfers(): void {
+    this.transferred.forEach((key) => this.transferState.remove(key));
+    this.transferred.clear();
+  }
+
   private cachedGet<T>(
     cacheKey: string,
     path: string,
@@ -224,7 +235,10 @@ export class TvApiService {
       map(shape),
       tap((response) => {
         this.cache.set(cacheKey, response, ttlMs);
-        if (!this.isBrowser) this.transferState.set(stateKey, response);
+        if (!this.isBrowser) {
+          this.transferState.set(stateKey, response);
+          this.transferred.add(stateKey);
+        }
       }),
       finalize(() => this.inFlight.delete(cacheKey)),
       shareReplay({ bufferSize: 1, refCount: false })
