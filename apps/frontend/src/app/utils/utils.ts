@@ -626,33 +626,13 @@ export function generateVideoObjectSchema(video: {
 }
 
 /**
- * Genera JSON-LD WebApplication
- */
-export function generateWebApplicationSchema(baseUrl: string): object {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: 'Guía Programación TV',
-    url: baseUrl,
-    applicationCategory: 'EntertainmentApplication',
-    operatingSystem: 'Web',
-    inLanguage: 'es',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'EUR',
-    },
-    description: 'Guía completa de programación de televisión y streaming en España.',
-  };
-}
-
-/**
  * Genera JSON-LD Organization enriquecido
  */
 export function generateOrganizationSchema(baseUrl: string): object {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': `${baseUrl}/#organization`,
     name: 'Guía Programación TV',
     alternateName: 'GuíaProgramaciónTV',
     url: baseUrl,
@@ -666,12 +646,8 @@ export function generateOrganizationSchema(baseUrl: string): object {
       '@type': 'Country',
       name: 'España',
     },
-    sameAs: [
-      'https://twitter.com/gptv',
-      'https://facebook.com/gptv',
-      'https://instagram.com/gptv',
-      'https://youtube.com/gptv',
-    ],
+    // No sameAs until the brand's real profiles exist and link back: the "gptv" handles were placeholders, and a
+    // sameAs to someone else's account tells search engines this site is that entity.
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer support',

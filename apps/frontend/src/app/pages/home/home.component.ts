@@ -21,7 +21,6 @@ import { normalizeToCard, UnifiedCardData } from '../../utils/tv-normalizers';
 import {
   generateItemListSchema,
   generateOrganizationSchema,
-  generateWebApplicationSchema,
   serializeJsonLd,
 } from '../../utils/utils';
 
@@ -183,9 +182,9 @@ export class HomeComponent {
   readonly structuredData = computed<SafeHtml>(() => {
     const live = this.liveNow().map((item) => normalizeToCard(item));
     const schemas: object[] = [
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Guía Programación TV', url: BASE_URL },
+      // One entity graph: the site is published by the organization (both keep a stable @id across pages).
+      { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${BASE_URL}/#website`, name: 'Guía Programación TV', url: BASE_URL, inLanguage: 'es-ES', publisher: { '@id': `${BASE_URL}/#organization` } },
       generateOrganizationSchema(BASE_URL),
-      generateWebApplicationSchema(BASE_URL),
     ];
     if (live.length) schemas.push(generateItemListSchema(live, 'Qué echan ahora en la tele', BASE_URL));
     return this.sanitizer.bypassSecurityTrustHtml(
