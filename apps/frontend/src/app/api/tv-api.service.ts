@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Inject, Injectable, PLATFORM_ID, TransferState, makeStateKey } from '@angular/core';
-import { Observable, finalize, of, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { ApiClientService } from './api-client.service';
 import {
   ApiResponse,
@@ -93,6 +93,22 @@ export class TvApiService {
     );
   }
 
+  /**
+   * Channel names, groups and logos only (no now/next/tonight airings): for menus and "otros canales" links. The full
+   * `getTvReadChannels('today')` response is ~2.3 MB and was serialised into every channel page's HTML.
+   */
+  getTvReadChannelDirectory(date: DateAlias = 'today'): Observable<ApiResponse<TvReadChannelsResponseDTO>> {
+    return this.cachedGet<ApiResponse<TvReadChannelsResponseDTO>>(
+      `/tv/read/channels:directory:${date}`,
+      '/tv/read/channels',
+      { date },
+      60_000,
+      (response) => response?.data?.channels
+        ? { ...response, data: { ...response.data, channels: response.data.channels.map(({ channel, counts }) => ({ channel, counts })) } }
+        : response
+    );
+  }
+
   getTvReadSchedule(query: {
     date?: DateAlias;
     group?: string;
@@ -179,7 +195,9 @@ export class TvApiService {
     cacheKey: string,
     path: string,
     params?: Record<string, any>,
-    ttlMs: number = DEFAULT_TTL
+    ttlMs: number = DEFAULT_TTL,
+    /** Trims the response before it is cached and handed to the browser through TransferState. */
+    shape: (response: T) => T = (response) => response
   ): Observable<T> {
     const stateKey = makeStateKey<T>(`tv-api-v2:${cacheKey}`);
     if (this.isBrowser && this.transferState.hasKey(stateKey)) {
@@ -203,6 +221,7 @@ export class TvApiService {
     // The `tv-api-v2:` TransferState key above is this service's own hand-off to the browser; do not also serialise the
     // same response through the HTTP transfer cache.
     const request = this.client.get<T>(path, params, { transferCache: false }).pipe(
+      map(shape),
       tap((response) => {
         this.cache.set(cacheKey, response, ttlMs);
         if (!this.isBrowser) this.transferState.set(stateKey, response);
