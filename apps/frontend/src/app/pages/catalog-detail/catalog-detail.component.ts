@@ -188,6 +188,19 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
     ];
   }
 
+  /** One sentence answering "¿a qué hora es <título> hoy?": top of the synopsis and start of the meta description. */
+  answerLead(item: CatalogItem): string {
+    const next = this.schedule.broadcasts.items.find((b) => broadcastTiming(b, this.now).state !== 'ended');
+    if (!next) return '';
+    if (broadcastTiming(next, this.now).state === 'live') return `${item.title} se está emitiendo ahora en ${next.channel.name}.`;
+    const start = new Date(next.start);
+    const hm = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(start);
+    const days = madridDaysBetween(this.now, start);
+    const day = days === 0 ? 'hoy' : days === 1 ? 'mañana'
+      : `el ${new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(start)}`;
+    return `${item.title} se emite ${day} a las ${hm} en ${next.channel.name} (horario peninsular).`;
+  }
+
   /** Questions people search for this title, answered from the payload (nothing invented). */
   private buildFaq(item: CatalogItem): void {
     const t = item.title;
@@ -569,8 +582,9 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
 
   private applyMeta(item: CatalogItem): void {
     const canonicalUrl = this.seoCanonicalPath(item);
+    const lead = item.contentType === 'program' ? this.answerLead(item) : '';
     const description =
-      item.synopsis ||
+      [lead, item.synopsis].filter(Boolean).join(' ') ||
       this.buildMetaDescription(item) ||
       'Ficha de contenido, plataformas, emisiones y relacionados en Guía TV.';
 
@@ -586,7 +600,7 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
 
   /** "<title>: <intent> | Guía TV", kept under ~65 characters so titles are not cut in results. */
   private buildMetaTitle(item: CatalogItem): string {
-    const suffix = item.contentType === 'program' ? ': cuándo ver en TV | Guía TV' : ': dónde ver | Guía TV';
+    const suffix = item.contentType === 'program' ? ' hoy: hora y canal | Guía TV' : ': dónde ver | Guía TV';
     return `${MetaService.clamp(item.title, 65 - suffix.length)}${suffix}`;
   }
 

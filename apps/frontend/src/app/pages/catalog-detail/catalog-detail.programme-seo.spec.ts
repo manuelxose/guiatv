@@ -85,4 +85,22 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     expect(canonical()).toBe('/peliculas/el-ultimo-sol');
     work.destroy();
   });
+  it('a programme page answers when it airs in one sentence: top of the synopsis, start of the meta description, title intent', () => {
+    const airing = { channelId: 'antena3', channelName: 'Antena 3', start: new Date(Date.now() + 3_600_000).toISOString(), end: new Date(Date.now() + 7_200_000).toISOString(), title: 'El hormiguero', catalogId: 'program:a1', detailPath: '/contenido/program:a1' };
+    const fixture = render(programme({ contentType: 'program', tmdbId: undefined, title: 'El hormiguero', synopsis: 'Pablo Motos y sus invitados.', airings: [airing] }), '/programas/el-hormiguero');
+    const lead = /^El hormiguero se emite (hoy|mañana) a las \d\d:\d\d en Antena 3 \(horario peninsular\)\.$/;
+    expect(fixture.nativeElement.querySelector('.fd__lead')?.textContent.trim()).toMatch(lead);
+    const description = TestBed.inject(Meta).getTag('name="description"')?.content ?? '';
+    expect(description).toMatch(/^El hormiguero se emite (hoy|mañana) a las \d\d:\d\d en Antena 3/);
+    expect(description).toContain('Pablo Motos y sus invitados.');
+    expect(document.title).toBe('El hormiguero hoy: hora y canal | Guía TV');
+    fixture.destroy();
+  });
+
+  it('with no upcoming airing there is no lead and the synopsis is the description', () => {
+    const fixture = render(programme({ contentType: 'program', tmdbId: undefined, title: 'El comité', synopsis: 'Tertulia.', airings: [] }), '/programas/el-comite');
+    expect(fixture.nativeElement.querySelector('.fd__lead')).toBeNull();
+    expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe('Tertulia.');
+    fixture.destroy();
+  });
 });
