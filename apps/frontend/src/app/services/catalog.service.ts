@@ -123,6 +123,8 @@ export interface CatalogItem {
   }>;
   /** Programme-sourced detail only: the channel's other upcoming programmes, never airings of this work. */
   channelAirings?: CatalogItem['airings'];
+  /** Programme pages: latest ended broadcasts of this programme, newest first. */
+  pastAirings?: CatalogItem['airings'];
   userInteraction?: CatalogUserInteraction;
   cast?: Array<{ name: string; character?: string; profile?: string }>;
   director?: string;

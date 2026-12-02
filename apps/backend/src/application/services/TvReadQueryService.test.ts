@@ -652,3 +652,26 @@ test('program sitemap rows keep EPG-only programmes and read the whole date rang
   assert.deepEqual(filter.date, { $gte: '20261118', $lte: '20261203' });
   assert.deepEqual(result.map((row) => row.title), ['El hormiguero']);
 });
+
+test('past airings: one brand, ended before now, newest first, consumer-visible only', async () => {
+  let filter: any;
+  let sort: any;
+  const visible = (id: string) => ({ id, program: { title: 'El hormiguero', brandKey: 'el hormiguero' }, channel: { id: 'antena3' }, airing: { start: '2026-12-01T20:45:00.000Z' } });
+  const rows = [visible('a'), { ...visible('b'), trustDecision: { consumerSuppressed: true } }, visible('c')];
+  const fakeModel = {
+    find: (query: any) => {
+      filter = query;
+      return { sort: (s: any) => { sort = s; return { limit: () => ({ lean: () => ({ exec: async () => rows }) }) }; } };
+    },
+  };
+  const service = new TvReadQueryService({} as any, fakeModel as any);
+  const before = new Date('2026-12-02T12:00:00.000Z');
+
+  const result = await service.getPastAirings('el hormiguero', before, 10);
+
+  assert.equal(filter['program.brandKey'], 'el hormiguero');
+  assert.deepEqual(filter['airing.end'], { $lte: before });
+  assert.deepEqual(sort, { date: -1, 'airing.start': -1 });
+  assert.deepEqual(result.map((row) => row.id), ['a', 'c']);
+  assert.deepEqual(await service.getPastAirings('', before), []);
+});

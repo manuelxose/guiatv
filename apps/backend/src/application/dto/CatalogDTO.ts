@@ -155,6 +155,8 @@ export interface CatalogItemDTO {
   airings?: CatalogAiringDTO[];
   /** Programme-sourced detail only: the channel's other upcoming programmes, never airings of this work. */
   channelAirings?: CatalogAiringDTO[];
+  /** Programme-sourced detail only: this programme's latest broadcasts that already ended, newest first. */
+  pastAirings?: CatalogAiringDTO[];
   userInteraction?: CatalogUserInteractionDTO;
 }
 

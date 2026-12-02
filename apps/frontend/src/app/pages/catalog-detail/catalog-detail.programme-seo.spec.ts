@@ -103,4 +103,22 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe('Tertulia.');
     fixture.destroy();
   });
+
+  it('lists the latest ended broadcasts with their day, time and channel link; no section without any', () => {
+    const past = (start: string, title = 'El hormiguero') => ({ channelId: 'antena3', channelNormalizedName: 'antena-3', channelName: 'Antena 3', start, end: start, title, catalogId: `program:${start}`, detailPath: '/contenido/x' });
+    const fixture = render(programme({ contentType: 'program', tmdbId: undefined, title: 'El hormiguero', pastAirings: [past('2026-12-01T20:45:00.000Z'), past('2026-11-30T20:45:00.000Z', 'El hormiguero: especial')] }), '/programas/el-hormiguero');
+    const items = Array.from(fixture.nativeElement.querySelectorAll('#ultimas-emisiones li')) as HTMLElement[];
+    expect(fixture.nativeElement.querySelector('#fd-past')?.textContent.trim()).toBe('Últimas emisiones de El hormiguero');
+    expect(items.length).toBe(2);
+    expect(items[0].querySelector('time')?.getAttribute('datetime')).toBe('2026-12-01T20:45:00.000Z');
+    expect(items[0].textContent).toContain('1 de diciembre · 21:45');
+    expect(items[0].querySelector('a')?.getAttribute('href')).toBe('/canales/antena-3');
+    expect(items[0].querySelector('.fd__past-ep')).toBeNull();
+    expect(items[1].querySelector('.fd__past-ep')?.textContent).toContain('El hormiguero: especial');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const none = render(programme({ contentType: 'program', tmdbId: undefined, pastAirings: [] }), '/programas/el-ultimo-sol');
+    expect(none.nativeElement.querySelector('#ultimas-emisiones')).toBeNull();
+    none.destroy();
+  });
 });

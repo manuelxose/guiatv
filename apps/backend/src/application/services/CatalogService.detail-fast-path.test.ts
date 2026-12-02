@@ -535,3 +535,28 @@ test('related programmes: closest time slot first, main channels on ties, one ti
 
   assert.deepEqual(related.map((item) => item.title), ['Cine en La 1', 'Cine de canal temático', 'Madrugada de nicho']);
 });
+
+test('programme detail lists its latest ended broadcasts of the same work; a read failure only drops them', async () => {
+  const { service, tvReadQueryService } = buildService({
+    tmdbCounters: { searchMovies: 0, searchTV: 0, discoverMovies: 0, discoverTV: 0 },
+    providersCounters: { calls: 0 },
+    mediaCatalogOverrides: { getLocalOnly: async () => null },
+  });
+  const past = (id: string, title: string, start: string) => tvReadItemFixture({
+    id, program: { title, editorialCategory: 'Cine', genre: 'Cine' },
+    airing: { date: start.slice(0, 10).replace(/-/g, ''), start, end: start, durationMinutes: 120 },
+  });
+  tvReadQueryService.getPastAirings = async () => [
+    past('p1', 'Misión Imposible', '2026-08-27T20:00:00.000Z'),
+    past('p2', 'Otra película', '2026-08-26T20:00:00.000Z'), // same brand key, another work: never listed
+    past('p3', 'Misión Imposible', '2026-08-20T20:00:00.000Z'),
+  ];
+
+  const result = await service.getDetail('program:airing-1');
+  assert.deepEqual(result.pastAirings?.map((airing) => airing.start), ['2026-08-27T20:00:00.000Z', '2026-08-20T20:00:00.000Z']);
+
+  tvReadQueryService.getPastAirings = async () => { throw new Error('mongo down'); };
+  const degraded = await service.getDetail('program:airing-1');
+  assert.deepEqual(degraded.pastAirings, []);
+  assert.equal(degraded.title, 'Misión Imposible');
+});

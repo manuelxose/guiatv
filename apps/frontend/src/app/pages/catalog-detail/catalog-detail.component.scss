@@ -251,6 +251,24 @@
   scroll-margin-top: 16px;
 }
 
+.fd__past {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.8;
+}
+
+.fd__past time {
+  display: inline-block;
+}
+
+.fd__past time::first-letter {
+  text-transform: uppercase;
+}
+
+.fd__past-ep {
+  color: var(--sv2-text-muted);
+}
+
 .fd__note,
 .fd__personal {
   margin: 0;

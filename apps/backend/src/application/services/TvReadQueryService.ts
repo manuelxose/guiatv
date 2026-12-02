@@ -1051,6 +1051,24 @@ export class TvReadQueryService {
     return response;
   }
 
+  /**
+   * The latest ended broadcasts of a programme brand, newest first (`idx_tvread_brand_date_start`). Unique, accumulating
+   * content for a programme page: the schedule window alone only shows the next few days.
+   */
+  async getPastAirings(brandKey: string, before: Date, limit = 10): Promise<TvReadItemDTO[]> {
+    if (!brandKey) return [];
+    const rows = (await this.readAiringModel.find({
+      'program.brandKey': brandKey,
+      date: { $lte: DateUtils.formatYYYYMMDD(before) },
+      'airing.end': { $lte: before },
+    })
+      .sort({ date: -1, 'airing.start': -1 })
+      .limit(limit * 2)
+      .lean()
+      .exec()) as unknown as TvReadItemDTO[];
+    return rows.filter((row) => isConsumerVisibleTvReadItem(row)).slice(0, limit);
+  }
+
   async getIndexableProgramSitemapRows(
     dates: string[]
   ): Promise<TvReadProgramSitemapRow[]> {

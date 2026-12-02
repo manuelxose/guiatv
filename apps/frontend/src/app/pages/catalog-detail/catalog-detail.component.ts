@@ -201,6 +201,15 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
     return `${item.title} se emite ${day} a las ${hm} en ${next.channel.name} (horario peninsular).`;
   }
 
+  /** "lunes, 1 de diciembre · 21:45" in Madrid time, for the past broadcasts list. */
+  pastAiringWhen(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const day = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+    const hm = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(date);
+    return `${day} · ${hm}`;
+  }
+
   /** Questions people search for this title, answered from the payload (nothing invented). */
   private buildFaq(item: CatalogItem): void {
     const t = item.title;
