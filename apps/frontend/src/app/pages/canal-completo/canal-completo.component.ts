@@ -205,7 +205,7 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.tvApi
-      .getTvReadChannels('today')
+      .getTvReadChannelDirectory('today')
       .pipe(first(), catchError(() => of(null)), takeUntil(this.destroy$))
       .subscribe((response) => {
         this.directory = filterChannelDirectory(response?.data?.channels || [], '', 'all');
