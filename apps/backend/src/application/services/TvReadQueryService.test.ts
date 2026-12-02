@@ -633,3 +633,22 @@ test('gridTvReadItem keeps what the grid draws and links to, and drops synopsis,
   assert.equal(grid.airing, item.airing);
   assert.ok(JSON.stringify(grid).length < JSON.stringify(item).length * 0.75);
 });
+
+test('program sitemap rows keep EPG-only programmes and read the whole date range', async () => {
+  let filter: any;
+  const rows = [{ program: { title: 'El hormiguero' }, airing: { start: '2026-12-02T20:45:00.000Z' }, searchTokens: ['hormiguero'] }];
+  const fakeModel = {
+    find: (query: any) => {
+      filter = query;
+      return { select: () => ({ sort: () => ({ lean: () => ({ exec: async () => rows }) }) }) };
+    },
+  };
+  const service = new TvReadQueryService({} as any, fakeModel as any);
+
+  const result = await service.getIndexableProgramSitemapRows(['20261202', '20261118', '20261203']);
+
+  // A `standalone` programme page has no TMDB id: the query must not require one (M09-B sitemap held 11 URLs).
+  assert.equal(filter['program.tmdbId'], undefined);
+  assert.deepEqual(filter.date, { $gte: '20261118', $lte: '20261203' });
+  assert.deepEqual(result.map((row) => row.title), ['El hormiguero']);
+});

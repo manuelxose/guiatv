@@ -88,3 +88,11 @@ test('an airing whose row a schedule refresh replaced is a 301 to its channel; a
     assert.equal(other.status, 404);
   });
 });
+
+test('the singular /canal/<slug> is a 301 to the channel page', { timeout: 60000 }, async () => {
+  await withSsr({}, async (ssr) => {
+    const res = await fetch(`${ssr.origin}/canal/la-1`, { redirect: 'manual' });
+    assert.equal(res.status, 301, ssr.logs());
+    assert.equal(res.headers.get('location'), '/canales/la-1');
+  });
+});

@@ -246,7 +246,7 @@ test('sitemap-programs.xml uses the public TV read model instead of repository-o
   const tvReadQueryService = {
     getChannels: async () => ({ channels: [], meta: {} }),
     getIndexableProgramSitemapRows: async (dates: string[]) => {
-      assert.equal(dates.length, 2);
+      assert.equal(dates.length, 3, "lookback start, today, tomorrow");
       return [
         {
           title: 'Resolvable programme',

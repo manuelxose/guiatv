@@ -1057,9 +1057,12 @@ export class TvReadQueryService {
     const normalizedDates = Array.from(new Set(dates.map((date) => String(date).trim()).filter(Boolean)));
     if (!normalizedDates.length) return [];
 
+    // A date range (lookback days included): a broadcast programme's page stays 200 on its latest recorded airing, so
+    // it stays listed. No tmdbId filter: a `standalone` page has none by definition (ProgrammeSeoPolicy); requiring one
+    // kept every real programme page (El hormiguero, First Dates...) out of the sitemap. Eligibility decides per slug.
+    const sorted = [...normalizedDates].sort();
     const rows = await this.readAiringModel.find({
-      date: { $in: normalizedDates },
-      'program.tmdbId': { $type: 'number' },
+      date: { $gte: sorted[0], $lte: sorted[sorted.length - 1] },
       'program.title': { $type: 'string', $ne: '' },
       'program.titleResolutionState': { $nin: ['generic_unresolved', 'generic_suppressed'] },
       'trustDecision.consumerSuppressed': { $ne: true },

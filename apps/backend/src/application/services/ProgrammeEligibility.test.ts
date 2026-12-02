@@ -5,6 +5,7 @@ import {
   clearProgrammeEligibilityLastGood,
   invalidateProgrammeEligibility,
   programmePathFor,
+  SITEMAP_LOOKBACK_DAYS,
   type ProgrammePageLookup,
 } from './ProgrammeEligibility';
 import { invalidateSitemapCache, clearSitemapLastGood, SitemapController } from '../../presentation/controllers/SitemapController';
@@ -43,7 +44,8 @@ function setup(options: { rows?: ReturnType<typeof row>[]; failing?: () => boole
       rowReads++;
       const today = new Date(now());
       const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-      assert.deepEqual(dates, [DateUtils.formatYYYYMMDD(today), DateUtils.formatYYYYMMDD(tomorrow)], 'today and tomorrow, Madrid');
+      const since = new Date(today.getFullYear(), today.getMonth(), today.getDate() - SITEMAP_LOOKBACK_DAYS);
+      assert.deepEqual(dates, [DateUtils.formatYYYYMMDD(since), DateUtils.formatYYYYMMDD(today), DateUtils.formatYYYYMMDD(tomorrow)], 'lookback, today and tomorrow, Madrid');
       return rows;
     },
   } as any;

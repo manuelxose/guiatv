@@ -453,7 +453,8 @@ app.get('/contenido/:catalogId', async (req, res, next) => {
 // manufacturing a second catalogue identity; the movie route is the verified canonical target.
 app.get('/series/camino-a-la-perdicion', (_req, res) => res.redirect(301, '/peliculas/camino-a-la-perdicion'));
 
-app.get(['/programacion-tv/ver-canal/:id', '/ver-canal/:id'], (req, res) => {
+// `/canal/<slug>` (singular) is a natural guess that answered 404: send it to the channel page.
+app.get(['/programacion-tv/ver-canal/:id', '/ver-canal/:id', '/canal/:id'], (req, res) => {
   const slug = encodeURIComponent(String(req.params.id || '').trim());
   if (!slug) return res.status(404).send('Not found');
   return res.redirect(301, `/canales/${slug}`);
