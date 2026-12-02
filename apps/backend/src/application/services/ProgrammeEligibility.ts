@@ -48,6 +48,9 @@ let lastGoodEpoch = 0;
 /** Called by clearSitemapLastGood: no instance falls back to a snapshot built before this call. */
 export const clearProgrammeEligibilityLastGood = (): void => { lastGoodEpoch++; };
 
+/** Days of past airings a programme stays listed for; bounded so the per-slug page check stays cheap. */
+export const SITEMAP_LOOKBACK_DAYS = 14;
+
 export class ProgrammeEligibility {
   private snap?: ProgrammeEligibilitySnapshot & { epoch: number };
   private lastGood?: ProgrammeEligibilitySnapshot & { lastGoodEpoch: number };
@@ -119,7 +122,9 @@ export class ProgrammeEligibility {
 
   private async build(dates: [string, string]): Promise<ProgrammeEligibilitySnapshot> {
     const builtAt = this.now();
-    const rows = await this.rows.getIndexableProgramSitemapRows(dates);
+    // The page answers 200 on any recorded airing (CatalogService.programmeSlugItem): list the recent past too.
+    const since = DateUtils.formatYYYYMMDD(DateUtils.addDays(DateUtils.parseYYYYMMDD(dates[0]), -SITEMAP_LOOKBACK_DAYS));
+    const rows = await this.rows.getIndexableProgramSitemapRows([since, ...dates]);
     const lastChanged = new Map<string, number>();
     for (const row of rows) {
       const slug = slugifyTitle(row.title);
