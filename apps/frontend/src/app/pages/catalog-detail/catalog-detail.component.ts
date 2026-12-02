@@ -654,6 +654,14 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
         ...(original ? { alternateName: original } : {}),
         ...(publication.length ? { publication } : {}),
       });
+    } else if (item.contentType === 'program' && !item.seo?.robots) {
+      // A /programas/ page carried no entity at all (schema audit, Dec 2026): the show is a TVSeries and its next
+      // broadcasts (the ones the page lists) are BroadcastEvents on the channel's BroadcastService. noindex pages skip it.
+      const publication = broadcastPublication(this.schedule.broadcasts, baseUrl).slice(0, 5);
+      schemas.unshift({
+        ...generateTVSeriesSchema(item, baseUrl), '@id': `${url}#programa`, url, inLanguage: 'es-ES',
+        ...(publication.length ? { publication } : {}),
+      });
     }
 
     if (this.faq.length) schemas.push(generateFAQSchema(this.faq));

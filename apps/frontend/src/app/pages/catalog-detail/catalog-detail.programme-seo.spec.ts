@@ -121,4 +121,24 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     expect(none.nativeElement.querySelector('#ultimas-emisiones')).toBeNull();
     none.destroy();
   });
+
+  it('an indexable programme page declares a TVSeries whose next broadcasts are BroadcastEvents; a noindex page none', () => {
+    const start = new Date(Date.now() + 3_600_000).toISOString();
+    const airing = { channelId: 'antena3', channelNormalizedName: 'antena-3', channelName: 'Antena 3', start, end: new Date(Date.now() + 7_200_000).toISOString(), title: 'El hormiguero', catalogId: 'program:a1', detailPath: '/contenido/program:a1' };
+    const show = programme({ contentType: 'program', tmdbId: undefined, title: 'El hormiguero', synopsis: 'Pablo Motos.', airings: [airing] });
+    const fixture = render(show, '/programas/el-hormiguero');
+    const series = ld(fixture.nativeElement).find((s: { '@type'?: string }) => s['@type'] === 'TVSeries');
+    expect(series?.url).toBe('https://guiaprogramaciontv.com/programas/el-hormiguero');
+    expect(series?.['@id']).toBe('https://guiaprogramaciontv.com/programas/el-hormiguero#programa');
+    expect(series?.description).toBe('Pablo Motos.');
+    expect(series?.publication?.length).toBe(1);
+    expect(series.publication[0]['@type']).toBe('BroadcastEvent');
+    expect(series.publication[0].publishedOn).toEqual(jasmine.objectContaining({ '@type': 'BroadcastService', name: 'Antena 3' }));
+    expect(series.publication[0].publishedOn.url).toContain('/canales/antena-3');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const thin = render(programme({ contentType: 'program', tmdbId: undefined, seo: { canonicalPath: '/programas/x', robots: 'noindex, follow', disposition: 'thin', applied: true } }), '/programas/x');
+    expect(ld(thin.nativeElement).some((s: { '@type'?: string }) => s['@type'] === 'TVSeries')).toBeFalse();
+    thin.destroy();
+  });
 });
