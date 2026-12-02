@@ -5,7 +5,8 @@ import { EditorialService } from '../blog/services/editorial.service';
 import { EditorialPost } from '../blog/models/editorial.models';
 import { DiscoveryService } from '../services/discovery.service';
 import { TvDataFacade } from './tv-data.facade';
-import { PortalHomeFacade } from './portal-home.facade';
+import { TvApiService } from '../api/tv-api.service';
+import { PortalHomeFacade, slimHomeState } from './portal-home.facade';
 import { FootballFacade } from '../features/football/football.facade';
 
 describe('PortalHomeFacade', () => {
@@ -77,6 +78,7 @@ describe('PortalHomeFacade', () => {
 
     TestBed.configureTestingModule({
       providers: [
+        { provide: TvApiService, useValue: { releaseTransfers: () => undefined } },
         PortalHomeFacade,
         { provide: DiscoveryService, useValue: discovery },
         { provide: TvDataFacade, useValue: tvData },
@@ -110,4 +112,11 @@ describe('PortalHomeFacade', () => {
     tick(1);
     expect(emitted).toBeTrue();
   }));
+});
+
+describe('slimHomeState', () => {
+  it('strips fields the home template never reads, at any depth', () => {
+    const slim = slimHomeState({ a: 1, relevance: 3, items: [{ id: 'x', whereToWatch: [], sourceProvenance: {}, fallbackChain: [] }] });
+    expect(slim).toEqual({ a: 1, items: [{ id: 'x' }] } as never);
+  });
 });

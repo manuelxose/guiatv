@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Inject, Injectable, PLATFORM_ID, TransferState, makeStateKey } from '@angular/core';
+import { Inject, Injectable, PLATFORM_ID, TransferState, inject, makeStateKey } from '@angular/core';
 import { catchError, combineLatest, map, Observable, of, tap, timeout } from 'rxjs';
 import { TvReadChannelSummaryDTO, TvReadItemDTO } from '../api/models';
 import { EditorialPost } from '../blog/models/editorial.models';
@@ -7,6 +7,7 @@ import { EditorialService } from '../blog/services/editorial.service';
 import { DiscoveryHomeResponse, DiscoveryService } from '../services/discovery.service';
 import { CatalogItem, CatalogPlatform } from '../services/catalog.service';
 import { TvDataFacade } from './tv-data.facade';
+import { TvApiService } from '../api/tv-api.service';
 import { FootballFacade } from '../features/football/football.facade';
 import { FootballMatchDTO } from '../features/football/football.models';
 import { normalizeToCard } from '../utils/tv-normalizers';
@@ -30,9 +31,25 @@ export interface PortalHomeState {
 
 const PORTAL_HOME_STATE = makeStateKey<PortalHomeState>('portal-home-state-v4');
 
+/** Fields no home card or tile reads: provenance, scoring, provider lists and the image fallback chain. */
+const UNREAD_FIELDS = new Set(['sourceProvenance', 'whereToWatch', 'relevance', 'fallbackChain']);
+
+/**
+ * The browser copy of the home state, without fields the page never reads (~212 KB of the home HTML was this state).
+ * The server renders from the full state; the browser hydrates the same markup from this one.
+ */
+export function slimHomeState<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((entry) => slimHomeState(entry)) as T;
+  if (!value || typeof value !== 'object' || value instanceof Date) return value;
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => !UNREAD_FIELDS.has(key)).map(([key, entry]) => [key, slimHomeState(entry)])
+  ) as T;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PortalHomeFacade {
   private static readonly HOME_EDITORIAL_TIMEOUT_MS = 5_000;
+  private readonly tvApi = inject(TvApiService);
   private readonly isBrowser: boolean;
 
   constructor(
@@ -148,7 +165,11 @@ export class PortalHomeFacade {
         footballHighlights,
       })),
       tap((state) => {
-        if (!this.isBrowser) this.transferState.set(PORTAL_HOME_STATE, state);
+        if (!this.isBrowser) {
+          this.transferState.set(PORTAL_HOME_STATE, slimHomeState(state));
+          // The browser starts from this state and never re-reads the TV responses it was built from (~129 KB).
+          this.tvApi.releaseTransfers();
+        }
       })
     );
   }

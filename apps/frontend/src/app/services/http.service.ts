@@ -25,8 +25,9 @@ export class HttpService {
   ) {}
 
   // Métodos genéricos
-  get<T>(url: string, headers?: HttpHeaders): Observable<T> {
-    return this.http.get<T>(url, { headers });
+  /** `transferCache: false` when the caller already hands the response to the browser through its own TransferState key. */
+  get<T>(url: string, headers?: HttpHeaders, options: { transferCache?: boolean } = {}): Observable<T> {
+    return this.http.get<T>(url, { headers, ...options });
   }
 
   post<T>(url: string, body: any, headers?: HttpHeaders): Observable<T> {
