@@ -62,8 +62,13 @@ describe('AnalyticsCollector (lazy, consent-aware collector)', () => {
     sessionStorage.clear();
   });
 
-  it('measures a visit without consent but stores nothing on the device and keeps GA4 off', fakeAsync(() => {
-    const { service, ga4 } = setup('unset');
+  it('treats a visitor who has not chosen as granted (opt-out analytics)', () => {
+    const { consent } = setup('unset');
+    expect(consent.state).toBe('granted');
+  });
+
+  it('measures a visit after a rejection but stores nothing on the device and keeps GA4 off', fakeAsync(() => {
+    const { service, ga4 } = setup('denied');
     localStorage.setItem('gtv_anon_id', 'legacy-id-created-without-consent');
     service.init();
     service.trackPageView('/programacion-tv/series?q=secret#frag');
@@ -82,8 +87,8 @@ describe('AnalyticsCollector (lazy, consent-aware collector)', () => {
     discardPeriodicTasks();
   }));
 
-  it('makes the ids persistent when consent is granted later', fakeAsync(() => {
-    const { service, consent } = setup('unset');
+  it('makes the ids persistent when consent is granted after a rejection', fakeAsync(() => {
+    const { service, consent } = setup('denied');
     service.init();
     service.trackPageView('/canales');
     flushMicrotasks();
