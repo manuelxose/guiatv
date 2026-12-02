@@ -670,7 +670,7 @@ test('past airings: one brand, ended before now, newest first, consumer-visible 
   const result = await service.getPastAirings('el hormiguero', before, 10);
 
   assert.equal(filter['program.brandKey'], 'el hormiguero');
-  assert.deepEqual(filter['airing.end'], { $lte: before });
+  assert.deepEqual(filter['airing.end'], { $lte: '2026-12-02T12:00:00.000Z' });
   assert.deepEqual(sort, { date: -1, 'airing.start': -1 });
   assert.deepEqual(result.map((row) => row.id), ['a', 'c']);
   assert.deepEqual(await service.getPastAirings('', before), []);
