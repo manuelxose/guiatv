@@ -845,6 +845,7 @@ export class Container {
       this.get('programmeEligibility')
     );
     this.dependencies.set('sitemapController', sitemapController);
+    if (process.env.NODE_ENV !== 'test') sitemapController.warm();
 
     logger.info('Controllers registered');
   }

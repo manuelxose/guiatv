@@ -213,6 +213,7 @@ test('static sitemap excludes volatile trends until the page has an indexable qu
 
 test('sitemap-programs.xml only queries the same today/tomorrow window the slug resolver supports', async () => {
   invalidateSitemapCache();
+  clearSitemapLastGood(); // the programmes child serves its last good copy while rebuilding
   const requestedDates: string[] = [];
   const programRepository = {
     findByDate: async (date: string) => {
@@ -236,6 +237,7 @@ test('sitemap-programs.xml only queries the same today/tomorrow window the slug 
 
 test('sitemap-programs.xml uses the public TV read model instead of repository-only rows', async () => {
   invalidateSitemapCache();
+  clearSitemapLastGood();
   const programRepository = {
     findByDate: async () => [{
       title: 'Raw programme that cannot resolve',
@@ -292,6 +294,7 @@ test('M09-B: with the programme policy applied only standalone pages stay in the
     for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k];
     try {
       invalidateSitemapCache();
+      clearSitemapLastGood();
       const { req, res, getSentXml } = fakeReqRes();
       await controller.getProgramsSitemap(req, res, (() => {}) as any);
       return getSentXml();
@@ -300,6 +303,7 @@ test('M09-B: with the programme policy applied only standalone pages stay in the
         if (v === undefined) delete process.env[k]; else process.env[k] = v;
       }
       invalidateSitemapCache();
+      clearSitemapLastGood();
     }
   };
   const count = (xml: string) => (xml.match(/<url>/g) || []).length;
@@ -594,4 +598,25 @@ test('M09-C: a failed works build fails the index instead of caching it without 
     invalidateSitemapCache();
     clearSitemapLastGood();
   }
+});
+
+test('sitemap-programs.xml answers its last good copy at once while a slow rebuild runs (no crawler 504)', async () => {
+  invalidateSitemapCache();
+  clearSitemapLastGood();
+  let rows: () => Promise<Array<{ title: string; start: string }>> = async () => [{ title: 'Primera build', start: '2026-08-31T21:00:00.000Z' }];
+  const tvReadQueryService = {
+    getChannels: async () => ({ channels: [], meta: {} }),
+    getIndexableProgramSitemapRows: () => rows(),
+  } as any;
+  const controller = new SitemapController({} as any, {} as any, undefined, undefined, tvReadQueryService);
+  const first = fakeReqRes();
+  await controller.getProgramsSitemap(first.req, first.res, (() => {}) as any);
+  assert.match(first.getSentXml(), /\/programas\/primera-build/);
+
+  invalidateSitemapCache(); // an EPG precompute
+  rows = () => new Promise(() => undefined); // a rebuild that would outlast the CDN timeout
+  const second = fakeReqRes();
+  await controller.getProgramsSitemap(second.req, second.res, (() => {}) as any);
+
+  assert.match(second.getSentXml(), /\/programas\/primera-build/);
 });
