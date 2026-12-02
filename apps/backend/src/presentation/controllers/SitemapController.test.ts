@@ -620,3 +620,29 @@ test('sitemap-programs.xml answers its last good copy at once while a slow rebui
 
   assert.match(second.getSentXml(), /\/programas\/primera-build/);
 });
+
+test('sitemap-programs.xml keeps a build that finished after an EPG invalidation as its stale copy', async () => {
+  invalidateSitemapCache();
+  clearSitemapLastGood();
+  let release!: () => void;
+  let rows: () => Promise<Array<{ title: string; start: string }>> = () => new Promise((resolve) => {
+    release = () => resolve([{ title: 'Build invalidada', start: '2026-08-31T21:00:00.000Z' }]);
+  });
+  const tvReadQueryService = {
+    getChannels: async () => ({ channels: [], meta: {} }),
+    getIndexableProgramSitemapRows: () => rows(),
+  } as any;
+  const controller = new SitemapController({} as any, {} as any, undefined, undefined, tvReadQueryService);
+  const first = fakeReqRes();
+  const pending = controller.getProgramsSitemap(first.req, first.res, (() => {}) as any);
+  await new Promise((resolve) => setImmediate(resolve));
+  invalidateSitemapCache(); // a precompute lands while the slow build runs
+  release();
+  await pending;
+
+  rows = () => new Promise(() => undefined);
+  const second = fakeReqRes();
+  await controller.getProgramsSitemap(second.req, second.res, (() => {}) as any);
+
+  assert.match(second.getSentXml(), /\/programas\/build-invalidada/);
+});
