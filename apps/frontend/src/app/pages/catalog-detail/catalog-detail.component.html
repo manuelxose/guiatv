@@ -118,6 +118,7 @@
 
     <section class="fd__prose" aria-labelledby="fd-synopsis">
       <h2 id="fd-synopsis" class="fd__h2">{{ content.contentType === 'program' ? 'De qué va ' + content.title : content.contentType === 'series' ? 'De qué trata ' + content.title : 'Sinopsis de ' + content.title }}</h2>
+      @if (content.contentType === 'program' && answerLead(content); as lead) {<p class="fd__lead"><strong>{{ lead }}</strong></p>}
       <p>{{ content.synopsis || 'Sinopsis no disponible.' }}</p>
     </section>
 

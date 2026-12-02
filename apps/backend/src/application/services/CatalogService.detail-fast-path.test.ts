@@ -509,3 +509,29 @@ test('an unmatched slug never resolves to the first unrelated TMDB search result
     service.getBySlug('series', 'camino-a-la-perdicion'), NotFoundError
   ));
 });
+
+test('related programmes: closest time slot first, main channels on ties, one tile per title', async () => {
+  const { service, tvReadQueryService } = buildService({
+    tmdbCounters: { searchMovies: 0, searchTV: 0, discoverMovies: 0, discoverTV: 0 },
+    providersCounters: { calls: 0 },
+  });
+  const at = (id: string, title: string, start: string, sortOrder: number) => tvReadItemFixture({
+    id, program: { title, editorialCategory: 'Cine' },
+    airing: { date: '20260828', start, end: start, durationMinutes: 60 },
+    channel: { id: `c-${id}`, name: `C ${id}`, aliases: [], sourceIds: [], group: 'tdt', sortOrder },
+  });
+  tvReadQueryService.query = async () => ({
+    items: [
+      at('a', 'Madrugada de nicho', '2026-08-28T03:00:00.000Z', 200), // the first row of the day used to win
+      at('b', 'Misión Imposible', '2026-08-28T23:00:00.000Z', 1), // the same title on another channel
+      at('c', 'Cine de canal temático', '2026-08-28T20:00:00.000Z', 90),
+      at('d', 'Cine en La 1', '2026-08-28T20:00:00.000Z', 1),
+      at('e', 'Cine en La 1', '2026-08-28T22:00:00.000Z', 1),
+    ],
+    meta: { page: 1, limit: 120, total: 5, hasMore: false },
+  });
+
+  const { related } = await service.getDetailEnrichment('program:airing-1');
+
+  assert.deepEqual(related.map((item) => item.title), ['Cine en La 1', 'Cine de canal temático', 'Madrugada de nicho']);
+});

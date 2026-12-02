@@ -2239,12 +2239,19 @@ export class CatalogService {
       view: 'day',
       date: item.airing.date,
       category: item.program.editorialCategory,
-      limit: 18,
+      limit: 120,
       includeChannels: false,
     });
 
+    // The first rows of the day were the same niche titles on every page (SEO audit, Dec 2026). Rank what a viewer of
+    // this programme would watch instead: closest time slot first, main channels (low sortOrder) on ties; one per title.
+    const at = new Date(item.airing.start).getTime();
+    const gap = (c: TvReadItemDTO) => Math.abs(new Date(c.airing.start).getTime() - at) || 0;
+    const seen = new Set([item.program.title]);
     return response.items
       .filter((candidate) => candidate.id !== item.id)
+      .sort((a, b) => gap(a) - gap(b) || (a.channel.sortOrder ?? 999) - (b.channel.sortOrder ?? 999))
+      .filter((candidate) => !seen.has(candidate.program.title) && !!seen.add(candidate.program.title))
       .slice(0, 8)
       .map((candidate) => this.mapTvReadItemToCatalogItem(candidate));
   }

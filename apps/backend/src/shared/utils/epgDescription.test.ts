@@ -22,3 +22,14 @@ test('EPG filler descriptions become absent, genre prefixes are dropped, real te
   assert.equal(cleanEpgDescription('(Series Dramáticas Españolas) Texto.'), 'Texto.');
   assert.equal(cleanEpgDescription(undefined), undefined);
 });
+
+test('a leading episode code is dropped only before real text', () => {
+  // Live meta description of /programas/el-hormiguero, 2 Dec 2026.
+  assert.equal(cleanEpgDescription('E2413 Pablo Motos capitanea un equipo.'), 'Pablo Motos capitanea un equipo.');
+  assert.equal(cleanEpgDescription('T3 E12 Los concursantes llegan.'), 'Los concursantes llegan.');
+  assert.equal(cleanEpgDescription('3x05: Marta descubre la verdad.'), 'Marta descubre la verdad.');
+  assert.equal(cleanEpgDescription('(Programa,Humor) E2413 Pablo Motos.'), 'Pablo Motos.');
+  for (const kept of ['E3 2026: la feria del videojuego.', '4x4 extremo por el desierto.', 'Eva y Ana viajan.']) {
+    assert.equal(cleanEpgDescription(kept), kept);
+  }
+});
