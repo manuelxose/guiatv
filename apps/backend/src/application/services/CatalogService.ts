@@ -972,6 +972,10 @@ export class CatalogService {
     const programmePath = item.tmdbId || item.workPath
       ? undefined
       : await measureTiming('programme', () => this.standaloneProgrammePath(item.title).catch(() => undefined));
+    // A read failure only drops the section; the page itself never depends on it.
+    const pastAirings = await measureTiming('epg', () => this.tvReadQueryService.getPastAirings(tvReadDetail.item.program.brandKey, new Date()))
+      .then((rows) => rows.filter(sameWork).map((row) => this.mapTvReadItemToAiring(row)))
+      .catch(() => [] as CatalogAiringDTO[]);
 
     return {
       ...item,
@@ -988,6 +992,7 @@ export class CatalogService {
       director: this.extractDirector(tmdbDetail),
       airings,
       channelAirings,
+      pastAirings,
       enrichmentPending: true,
     };
   }

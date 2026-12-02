@@ -135,6 +135,21 @@
       <app-entity-broadcast-list [broadcasts]="schedule.broadcasts" [now]="now" [entityTitle]="content.title"></app-entity-broadcast-list>
     </div>
 
+    @if (content.pastAirings?.length) {
+    <section id="ultimas-emisiones" class="fd__anchor" aria-labelledby="fd-past">
+      <h2 id="fd-past" class="fd__h2">Últimas emisiones de {{ content.title }}</h2>
+      <ol class="fd__past">
+        @for (airing of content.pastAirings; track airing.catalogId) {
+        <li>
+          <time [attr.datetime]="airing.start">{{ pastAiringWhen(airing.start) }}</time>
+          · <a [routerLink]="channelCanonicalPath({ id: airing.channelId, normalizedName: airing.channelNormalizedName }, airing.channelId)">{{ airing.channelName }}</a>
+          @if (airing.title && airing.title !== content.title) {<span class="fd__past-ep"> · {{ airing.title }}</span>}
+        </li>
+        }
+      </ol>
+    </section>
+    }
+
     @if (hasWhereToWatch(content)) {
     <section id="donde-ver" class="fd__anchor" aria-labelledby="fd-where">
       <h2 id="fd-where" class="fd__h2">Dónde ver {{ content.title }}</h2>
