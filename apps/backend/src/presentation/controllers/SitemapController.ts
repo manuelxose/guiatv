@@ -195,8 +195,12 @@ export class SitemapController {
     const cached = cache.get(key);
     if (cached && cached.expiresAt > now) return cached.value;
 
+    // A rebuild never makes a crawler wait when a recent good copy exists: the programmes build takes ~2 min, past
+    // Cloudflare's 100 s origin timeout (Googlebot got 504s after every expiry and EPG invalidation).
+    const good = lastGood.get(key);
+    const stale = stepName === 'sitemap.build.programs' && good && now - good.at < STALE_MAX_AGE_MS ? good.xml : undefined;
     const existing = inflightMap.get(key);
-    if (existing) return existing;
+    if (existing) return stale ?? existing;
 
     const started = generation;
     const promise = timeStep(stepName, builder, { background: true, minMs: 100 })
@@ -225,7 +229,16 @@ export class SitemapController {
         throw err;
       });
     inflightMap.set(key, promise);
+    if (stale !== undefined) {
+      promise.catch(() => undefined);
+      return stale;
+    }
     return promise;
+  }
+
+  /** Builds the slow programmes sitemap at boot so the first crawler request after a deploy does not wait for it. */
+  warm(): void {
+    this.getCached('programs', () => this.buildProgramsSitemap()).catch(() => undefined);
   }
 
   private sendXml(res: Response, xml: string): void {

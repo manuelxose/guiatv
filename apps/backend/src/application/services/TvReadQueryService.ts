@@ -1060,7 +1060,7 @@ export class TvReadQueryService {
     const rows = (await this.readAiringModel.find({
       'program.brandKey': brandKey,
       date: { $lte: DateUtils.formatYYYYMMDD(before) },
-      'airing.end': { $lte: before },
+      'airing.end': { $lte: before.toISOString() }, // stored as an ISO string: a Date never matches
     })
       .sort({ date: -1, 'airing.start': -1 })
       .limit(limit * 2)
