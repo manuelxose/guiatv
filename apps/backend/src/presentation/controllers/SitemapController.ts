@@ -208,11 +208,13 @@ export class SitemapController {
         // M10-E: a build from a shared snapshot expires with it (TTL, Madrid midnight), never later.
         const xml = typeof built === 'string' ? built : built.xml;
         const expiresAt = Math.min(Date.now() + CACHE_TTL_MS, typeof built === 'string' ? Infinity : built.validUntil);
+        // An outage answer is not a fresh build: it must not extend the 24 h stale window past its own day.
+        // Kept even when invalidated meanwhile: it is a complete build, and EPG precomputes invalidate more often than
+        // the ~2 min programmes build takes, so without it the stale copy was never there and every request hit a 504.
+        if (typeof built === 'string' || !built.fallback) lastGood.set(key, { xml, at: Date.now() });
         // Invalidated while building (a guide went live meanwhile): answer this request, cache nothing.
         if (started !== generation && inflightMap.get(key) !== promise) return xml;
         cache.set(key, { value: xml, expiresAt });
-        // An outage answer is not a fresh build: it must not extend the 24 h stale window past its own day.
-        if (typeof built === 'string' || !built.fallback) lastGood.set(key, { xml, at: Date.now() });
         inflightMap.delete(key);
         return xml;
       })
