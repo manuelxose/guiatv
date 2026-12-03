@@ -127,15 +127,74 @@
   }
 }
 
+.tv__filters svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+// Row 1: views take the room, the format toggle sits at the end.
+.tv__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tv__formats {
+  margin-left: auto;
+}
+
+// Selected day (when not today) on the "Más filtros" button — phones only, where the day lives inside it.
+.tv__day {
+  display: none;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--sv2-text);
+  color: var(--sv2-surface-1);
+  font-size: var(--sv2-fs-xs);
+  line-height: 18px;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.tv__chips--seg a {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tv__formats a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// Row 2: day + genre share one scroller; the fade says there is more to the right.
+.tv__scroll {
+  align-items: center;
+  margin-inline: -2px;
+  padding: 2px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  scroll-padding-inline: 2px;
+}
+
 .tv__more {
   summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     width: max-content;
     padding: 6px 12px;
     border-radius: 999px;
-    border: 1px dashed var(--sv2-border);
-    color: var(--sv2-text-muted);
+    border: 1px solid var(--sv2-border);
+    color: var(--sv2-text);
     font-size: var(--sv2-fs-sm);
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     list-style: none;
 
@@ -143,18 +202,111 @@
       display: none;
     }
 
-    &::after {
-      content: ' ▾';
+    &:hover {
+      background: var(--sv2-surface-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sv2-focus);
+      outline-offset: 2px;
     }
   }
 
-  &[open] summary::after {
-    content: ' ▴';
+  &[open] summary {
+    background: var(--sv2-surface-2);
+  }
+}
+
+.tv__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--section-accent);
+  color: var(--section-accent-ink);
+  font-size: var(--sv2-fs-xs);
+  line-height: 18px;
+  text-align: center;
+}
+
+// Phones: one compact block so the grid starts high on the screen.
+@media (max-width: 767.98px) {
+  .tv {
+    gap: 12px;
+  }
+
+  // Full text stays in the DOM (SEO); two lines on screen.
+  .tv__intro p:not(.tv__date) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: var(--sv2-fs-sm);
+  }
+
+  // Views get the full first row; the format toggle shares the "Más filtros" row (empty on the right).
+  .tv__filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .tv__bar {
+    display: contents;
+  }
+
+  .tv__dates {
+    display: none;
+  }
+
+  .tv__day {
+    display: inline-block;
+  }
+
+  .tv__views,
+  .tv__scroll,
+  .tv__more,
+  .tv__active {
+    grid-column: 1 / -1;
+  }
+
+  .tv__formats {
+    grid-row: 3;
+    grid-column: 2;
+    align-self: start;
+    position: relative;
+    z-index: 1; // above the full-width <details> that shares its row
+  }
+
+  .tv__more {
+    grid-row: 3;
+  }
+
+  .tv__views {
+    width: auto;
+
+    a {
+      flex: 1 1 auto;
+      padding-inline: 8px;
+      text-align: center;
+    }
+  }
+
+  // Icon-only format toggle; the label stays for screen readers.
+  .tv__formats a {
+    padding-inline: 9px;
+  }
+
+  .tv__flabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 
 @media (min-width: 768px) {
-  .tv__subnav {
+  .tv__subnav,
+  .tv__more-day {
     display: none;
   }
 }
@@ -364,17 +516,29 @@
   }
 }
 
+// EPG images are mostly 2:3 posters: show the whole image, blurred copy fills the sides (same as app-panel-tile).
 .tvc__thumb {
+  position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--sv2-r-sm);
   background: linear-gradient(135deg, var(--sv2-surface-3), var(--sv2-surface-1));
 
   img {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
+    object-fit: contain;
+  }
+
+  .tvc__thumb-bg {
+    position: absolute;
+    inset: 0;
     object-fit: cover;
+    transform: scale(1.2);
+    filter: blur(18px) saturate(1.15);
+    opacity: 0.9;
   }
 }
 

@@ -434,6 +434,13 @@ export class TvGuideComponent {
     this.retryNonce.update((n) => n + 1);
   }
 
+  /** The wide backdrop 404'd: swap both thumb images (sharp + blurred) to the EPG poster, once. */
+  onThumbError(event: Event, poster: string): void {
+    const img = event.target as HTMLImageElement;
+    if (!poster || img.getAttribute('src') === poster) return;
+    img.parentElement?.querySelectorAll('img').forEach((i) => (i.src = poster));
+  }
+
   openAssistant(): void {
     this.chat.requestOpenChat('portal-assistant');
   }
