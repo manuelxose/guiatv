@@ -185,6 +185,13 @@ export interface CatalogDetailDTO extends CatalogItemDTO {
   enrichment?: CatalogLegacyEnrichmentDTO;
   cast?: Array<{ name: string; character?: string; profile?: string }>;
   director?: string;
+  /** A5, TMDB series credits: cast whose role names a presenter, `created_by`, season count and networks. */
+  presenters?: string[];
+  creators?: string[];
+  seasons?: number;
+  networks?: string[];
+  /** A5: 'en' when `synopsis` is TMDB's English overview because it has no Spanish one. */
+  synopsisLanguage?: 'en';
   related?: CatalogItemDTO[];
   socialSummary?: {
     friendsWhoWatched: number;

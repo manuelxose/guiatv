@@ -50,6 +50,12 @@ export interface MediaCatalogEntryProps {
   backdropPath?: string;
   castSummary: MediaCastMemberProps[];
   directors: string[];
+  /** TV only: TMDB `created_by`, `number_of_seasons` and `networks` names. */
+  creators?: string[];
+  numberOfSeasons?: number;
+  networks?: string[];
+  /** 'en' when TMDB had no Spanish overview and `synopsis` is the English one. */
+  synopsisLanguage?: 'es' | 'en';
   metadataSource: MediaMetadataSource;
   /** Set only when this entry was populated from a full TMDB detail fetch.
    * Absent/undefined means the entry only has lightweight EPG/search data and
@@ -172,6 +178,22 @@ export class MediaCatalogEntry {
 
   get directors(): string[] {
     return [...this.props.directors];
+  }
+
+  get creators(): string[] {
+    return [...(this.props.creators ?? [])];
+  }
+
+  get numberOfSeasons(): number | undefined {
+    return this.props.numberOfSeasons;
+  }
+
+  get networks(): string[] {
+    return [...(this.props.networks ?? [])];
+  }
+
+  get synopsisLanguage(): 'es' | 'en' | undefined {
+    return this.props.synopsisLanguage;
   }
 
   get metadataSource(): MediaMetadataSource {

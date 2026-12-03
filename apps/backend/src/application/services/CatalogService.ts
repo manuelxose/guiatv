@@ -53,6 +53,7 @@ import { TVReadAiringModel } from '@/infrastructure/database/models/TVReadAiring
 import type { ProgrammeEditorial } from '@/domain/services/programmeEditorial';
 import { TVProgramBrandModel } from '@/infrastructure/database/models/TVProgramBrand.model';
 import { MediaCatalogService } from './MediaCatalogService';
+import { tmdbPresenters } from './TmdbDetailEnrichment';
 import { addPhaseReport, measureTiming } from '@/shared/utils/performanceTiming';
 import { PhaseRecorder } from '@/shared/utils/phaseTimer';
 import { timeStep } from '@/shared/utils/stepTimeline';
@@ -1015,6 +1016,7 @@ export class CatalogService {
         item.backdrop || this.tmdbService.getImageUrl(tmdbDetail?.backdrop_path || null, 'original'),
       cast: this.mapCast(tmdbDetail),
       director: this.extractDirector(tmdbDetail),
+      ...this.mapSeriesCredits(tmdbDetail),
       airings,
       channelAirings,
       pastAirings,
@@ -1117,6 +1119,7 @@ export class CatalogService {
       originalTitle: original && titleIdentityKey(original) !== titleIdentityKey(item.title) ? original : undefined,
       cast: this.mapCast(detail),
       director: this.extractDirector(detail),
+      ...this.mapSeriesCredits(detail),
       airings,
       enrichmentPending: true,
     };
@@ -2305,6 +2308,21 @@ export class CatalogService {
       character: person.character,
       profile: this.tmdbService.getImageUrl(person.profile_path || null),
     }));
+  }
+
+  /** A5: series credits for the detail DTO; each key only when TMDB has a value. */
+  private mapSeriesCredits(detail: TMDBDetailResult | null | undefined): Pick<CatalogDetailDTO, 'presenters' | 'creators' | 'seasons' | 'networks' | 'synopsisLanguage'> {
+    const names = (list?: Array<{ name: string }>) => (list || []).map((item) => item.name).filter(Boolean);
+    const presenters = tmdbPresenters(detail);
+    const creators = names(detail?.created_by);
+    const networks = names(detail?.networks);
+    return {
+      ...(presenters.length ? { presenters } : {}),
+      ...(creators.length ? { creators } : {}),
+      ...(detail?.number_of_seasons ? { seasons: detail.number_of_seasons } : {}),
+      ...(networks.length ? { networks } : {}),
+      ...(detail?.overview_language === 'en' ? { synopsisLanguage: 'en' as const } : {}),
+    };
   }
 
   private extractDirector(detail: TMDBDetailResult | null | undefined) {

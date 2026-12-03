@@ -27,6 +27,12 @@ export interface TMDBDetailResult extends TMDBResult {
   genres?: Array<{ id: number; name: string }>;
   runtime?: number;
   episode_run_time?: number[];
+  /** TV only. */
+  created_by?: Array<{ name: string }>;
+  number_of_seasons?: number;
+  networks?: Array<{ name: string }>;
+  /** Local catalogue only (never from TMDB): 'en' when `overview` is the English fallback. */
+  overview_language?: 'en';
   credits?: {
     cast?: Array<{
       name: string;
@@ -260,12 +266,12 @@ export class TMDBService {
     return this.discover('/discover/tv', options);
   }
 
-  async getMovieById(tmdbId: number): Promise<TMDBDetailResult | null> {
-    return this.getById('movie', tmdbId);
+  async getMovieById(tmdbId: number, language = 'es-ES'): Promise<TMDBDetailResult | null> {
+    return this.getById('movie', tmdbId, language);
   }
 
-  async getTVById(tmdbId: number): Promise<TMDBDetailResult | null> {
-    return this.getById('tv', tmdbId);
+  async getTVById(tmdbId: number, language = 'es-ES'): Promise<TMDBDetailResult | null> {
+    return this.getById('tv', tmdbId, language);
   }
 
   async getMovieWatchProviders(tmdbId: number): Promise<WatchProvidersResult | null> {
@@ -291,9 +297,10 @@ export class TMDBService {
 
   private async getById(
     type: 'movie' | 'tv',
-    tmdbId: number
+    tmdbId: number,
+    language: string
   ): Promise<TMDBDetailResult | null> {
-    const cacheKey = this.getDetailCacheKey(type, tmdbId);
+    const cacheKey = `${this.getDetailCacheKey(type, tmdbId)}:${language}`;
     if (this.detailCache.has(cacheKey)) {
       return this.detailCache.get(cacheKey) ?? null;
     }
@@ -301,7 +308,7 @@ export class TMDBService {
     try {
       const response = await this.http.get(`/${type}/${tmdbId}`, {
         params: {
-          language: 'es-ES',
+          language,
           append_to_response: 'credits',
         },
       });

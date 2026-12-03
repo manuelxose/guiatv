@@ -28,6 +28,10 @@ export interface MediaCatalogUpsertInput {
   backdropPath?: string;
   castSummary?: MediaCastMemberProps[];
   directors?: string[];
+  creators?: string[];
+  numberOfSeasons?: number;
+  networks?: string[];
+  synopsisLanguage?: 'es' | 'en';
   metadataSource: MediaMetadataSource;
   /** Set true only when this write comes from a full TMDB detail fetch, so
    * freshness rules can distinguish "fully enriched" from "seen once via EPG/search". */
