@@ -95,7 +95,9 @@ test('M07 programme keeps its broadcasts separate and retains programme SEO iden
   await expect(page.locator('section[aria-labelledby="channel-programmes-heading"]')).toContainText(next.program.title);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://guiaprogramaciontv.com/programas/m07-program');
   const schema = await page.locator('script[type="application/ld+json"]').evaluateAll(els => els.flatMap(el => [JSON.parse(el.textContent || '[]')].flat()));
-  expect(schema.some(x => ['Movie', 'TVSeries', 'TVEpisode'].includes(x['@type']))).toBe(false);
+  // Since #226 the programme declares itself as one TVSeries at its own URL; it never takes a work's Movie/TVEpisode identity.
+  const entities = schema.filter(x => ['Movie', 'TVSeries', 'TVEpisode'].includes(x['@type']));
+  expect(entities.map(x => [x['@type'], x.url])).toEqual([['TVSeries', 'https://guiaprogramaciontv.com/programas/m07-program']]);
 });
 
 test('M07 empty and unavailable channels are distinct', async ({ page, request }) => {
