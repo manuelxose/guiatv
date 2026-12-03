@@ -1,0 +1,11 @@
+[
+  { "platform": "RTVE Play", "url": "https://www.rtve.es/play/", "channels": ["la_1", "la_2", "24_horas", "clan", "teledeporte", "la_1_catalunya", "la1_cat_tv", "la2_cat_tv", "24h_cat_tv", "24h_can_tv"] },
+  { "platform": "Atresplayer", "url": "https://www.atresplayer.com/", "channels": ["antena_3", "la_sexta", "neox", "nova", "mega", "atreseries"] },
+  { "platform": "Mitele", "url": "https://www.mitele.es/", "channels": ["telecinco", "cuatro", "fdf", "divinity", "energy", "be_mad", "boing"] },
+  { "platform": "3Cat", "url": "https://www.3cat.cat/", "channels": ["tv3", "tv3_tv", "canal_33", "c33_tv", "super_3", "sx3_tv", "esport_3", "3_24", "324_tv", "3catinfo"] },
+  { "platform": "EITB", "url": "https://www.eitb.eus/", "channels": ["etb_1", "etb_2", "etb_3", "etb1_tv", "etb2_tv", "etb1on_tv", "etb2on_tv", "etbsat_tv", "eitb_basque"] },
+  { "platform": "À Punt", "url": "https://www.apuntmedia.es/", "channels": ["a_punt", "apunt_tv"] },
+  { "platform": "Telemadrid", "url": "https://www.telemadrid.es/", "channels": ["telemadrid", "telemadrid_tv", "telemadridint_tv", "la_otra"] },
+  { "platform": "Canal Sur Más", "url": "https://www.canalsurmas.es/", "channels": ["canal_sur", "canal_sur_andalucia", "canalsura_tv", "andalucia_tv"] },
+  { "platform": "IB3", "url": "https://ib3.org/", "channels": ["ib3", "ib3_tv"] }
+]
