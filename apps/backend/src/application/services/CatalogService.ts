@@ -50,6 +50,7 @@ import { l1Cache } from '@/infrastructure/cache/L1Cache';
 import { TvReadItemDTO, TvReadView } from '../dto/TvReadDTO';
 import { TvReadQueryService, isConsumerVisibleTvReadItem } from './TvReadQueryService';
 import { TVReadAiringModel } from '@/infrastructure/database/models/TVReadAiring.model';
+import { TVProgramBrandModel } from '@/infrastructure/database/models/TVProgramBrand.model';
 import { MediaCatalogService } from './MediaCatalogService';
 import { addPhaseReport, measureTiming } from '@/shared/utils/performanceTiming';
 import { PhaseRecorder } from '@/shared/utils/phaseTimer';
@@ -647,6 +648,23 @@ export class CatalogService {
   }
 
   private readonly standalonePaths = new Map<string, { path?: string; until: number }>();
+
+  /**
+   * B2: where a dead `/programas/:slug` moved. A2 merged per-episode brands and kept their keys in `legacyBrandKeys`;
+   * the target is the canonical brand's page, or straight its work page when that page canonicalises there (no chain).
+   * null = no merged brand owns the slug, or the canonical page would not load either.
+   */
+  async programmeRedirect(slug: string): Promise<string | null> {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
+    const brand = await TVProgramBrandModel.findOne({ legacyBrandKeys: slug.replace(/-/g, '_') }, { _id: 0, title: 1 }).lean();
+    const target = brand ? slugifyTitle(brand.title) : '';
+    if (!target || target === slug || target === 'sin-titulo') return null;
+    const found = await this.programmeSlugItem(target.replace(/-/g, ' '), target);
+    if (!found || !isConsumerVisibleTvReadItem(found as TvReadItemDTO)) return null;
+    const p = (found as TvReadItemDTO).program;
+    const page = { title: p.title, workPath: p.workPath, tmdbId: p.tmdbId, synopsis: cleanEpgDescription(p.description) };
+    return programmeSeo(target, { ...page, workIndexable: await this.workPathIndexable(page) }).canonicalPath;
+  }
 
   /** The title and disposition of the row `/programas/:slug` loads; null = the page 404s. M10-E: ProgrammeEligibility's lookup. */
   async programSlugPage(slug: string): Promise<{ title: string; disposition: ProgrammeDisposition } | null> {
