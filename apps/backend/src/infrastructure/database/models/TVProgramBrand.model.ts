@@ -9,6 +9,7 @@ export interface ITVProgramBrandDocument {
   editorialCategory?: string;
   genre?: string;
   tmdbId?: number;
+  mediaId?: string;
   assets?: Record<string, any>;
   sourceProvenance?: Record<string, any>;
   updatedFromDates?: string[];
@@ -25,6 +26,7 @@ const TVProgramBrandSchema = new Schema<ITVProgramBrandDocument>(
     editorialCategory: { type: String, trim: true, index: true },
     genre: { type: String, trim: true },
     tmdbId: { type: Number, sparse: true, index: true },
+    mediaId: { type: String },
     assets: { type: Schema.Types.Mixed as any },
     sourceProvenance: { type: Schema.Types.Mixed as any },
     updatedFromDates: { type: [String], default: [] },
