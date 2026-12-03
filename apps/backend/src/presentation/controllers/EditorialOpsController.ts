@@ -12,7 +12,7 @@ import {
 import { evaluateEditorialQuality, policyGateFailures, PUBLIC_EDITORIAL_FILTER } from '../../application/services/EditorialReviewPolicy';
 import { LIVE_PROVIDERS, routesFromEnv } from '../../application/services/EditorialAgentPipeline';
 import type { IStorageRepository } from '../../domain/repositories/IStorageRepository';
-import { EditorialMediaRejected, storeEditorialCover } from '../../infrastructure/storage/EditorialMediaStore';
+import { EditorialMediaRejected, storeAuctorioImage, storeEditorialCover } from '../../infrastructure/storage/EditorialMediaStore';
 import { generatedImageFindings } from '../../application/services/EditorialImages';
 import { editorialCoverPreview } from '../middlewares/editorialMediaGate';
 import { runSearchConsoleMonitor, searchConsoleOverview } from '../../application/services/SearchConsoleMonitor';
@@ -134,6 +134,21 @@ export class EditorialOpsController {
       res.status(201).json(successResponse(stored));
     } catch (error) {
       if (error instanceof EditorialMediaRejected) throw new ValidationError('Cover rejected', [{ field: 'body', message: error.message, value: sha }]);
+      throw error;
+    }
+  };
+
+  uploadAuctorioImage = async (req: Request, res: Response): Promise<void> => {
+    const sha = String(req.params.sha256 || '');
+    if (!/^[0-9a-f]{64}$/.test(sha) || !Buffer.isBuffer(req.body)) {
+      throw new ValidationError('Invalid image upload', [{ field: 'body', message: 'Raw PNG, JPEG or WebP body to /media/auctorio/<sha256>', value: sha }]);
+    }
+    try {
+      const stored = await storeAuctorioImage(this.storage, req.body, sha);
+      await audit().insertOne({ at: new Date(), action: 'auctorio-image-upload', by: actor(req), sha256: sha });
+      res.status(201).json(successResponse(stored));
+    } catch (error) {
+      if (error instanceof EditorialMediaRejected) throw new ValidationError('Image rejected', [{ field: 'body', message: error.message, value: sha }]);
       throw error;
     }
   };

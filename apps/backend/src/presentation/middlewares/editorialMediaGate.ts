@@ -4,6 +4,7 @@ import { Request, Response, NextFunction } from 'express';
 import { BlogPostModel } from '../../infrastructure/database/models/BlogPost.model';
 import { PUBLIC_EDITORIAL_FILTER } from '../../application/services/EditorialReviewPolicy';
 import { coverUrl } from '../../application/services/EditorialImages';
+import { AUCTORIO_MEDIA_PREFIX } from '../../infrastructure/storage/EditorialMediaStore';
 
 /** Same directory LocalStorageRepository writes to: STORAGE_LOCAL_PATH, otherwise <cwd>/tmp-storage. */
 export const storageRoot = (): string => (process.env.STORAGE_LOCAL_PATH
@@ -11,6 +12,13 @@ export const storageRoot = (): string => (process.env.STORAGE_LOCAL_PATH
   : path.join(process.cwd(), 'tmp-storage'));
 
 const FILE = /^\/editorial\/([0-9a-f]{64})(?:-\d+)?\.(?:webp|png|jpg)$/;
+const AUCTORIO_FILE = /^\/auctorio\/([0-9a-f]{64})\.webp$/;
+
+/** An Auctorio image is public once a public post uses it as its cover or links it in its text. */
+const isLinkedByPublicPost = (url: string) => BlogPostModel.exists({
+  ...PUBLIC_EDITORIAL_FILTER,
+  $or: [{ 'featuredImage.sourceUrl': url }, { content: { $regex: url.replace(/\./g, '\\.') } }],
+}).exec();
 
 /** Published means a public post points at the cover or carries it in its provenance. */
 const isPublished = (sha256: string) => BlogPostModel.exists({
@@ -32,6 +40,12 @@ export const editorialMediaGate = async (req: Request, res: Response, next: Next
       resolved = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, '/')).toLowerCase();
     } catch {
       res.status(400).end();
+      return;
+    }
+    if (/^\/+auctorio(?:\/|$)/.test(resolved)) {
+      const sha = AUCTORIO_FILE.exec(resolved)?.[1];
+      if (sha && (await isLinkedByPublicPost(`${AUCTORIO_MEDIA_PREFIX}/${sha}.webp`))) { next(); return; }
+      res.set('Cache-Control', 'no-store').status(404).end();
       return;
     }
     if (!/^\/+editorial(?:\/|$)/.test(resolved)) { next(); return; }

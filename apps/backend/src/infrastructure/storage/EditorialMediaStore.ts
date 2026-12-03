@@ -6,6 +6,8 @@ export class EditorialMediaRejected extends Error {}
 
 const WIDTHS = [COVER.width, 800] as const;
 const MAX_SIDE = 4096;
+/** Article images Auctorio publishes: served once a public post links them (editorialMediaGate). */
+export const AUCTORIO_MEDIA_PREFIX = '/storage/auctorio';
 
 /**
  * Stores a generated cover: the original, then WebP derivatives at fixed widths, content-addressed by the
@@ -39,4 +41,28 @@ export async function storeEditorialCover(storage: IStorageRepository, bytes: Bu
     await storage.upload(original, bytes, { contentType: info.contentType, public: true });
   }
   return { url: coverUrl(sha256), width: info.width, height: info.height, sha256 };
+}
+
+/**
+ * Stores an image an Auctorio article links: one WebP (max COVER.width wide), content-addressed by the original's
+ * SHA-256 with the same checks as a cover, so a re-upload is a no-op and a corrupt file never reaches /storage.
+ */
+export async function storeAuctorioImage(storage: IStorageRepository, bytes: Buffer, expectedSha256: string): Promise<{ url: string; width: number; height: number; sha256: string }> {
+  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) throw new EditorialMediaRejected(`size ${bytes.length} outside 1..${MAX_IMAGE_BYTES} bytes`);
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  if (sha256 !== expectedSha256) throw new EditorialMediaRejected('sha256 does not match the uploaded bytes');
+  const info = imageInfo(bytes);
+  if (info && (info.width > MAX_SIDE || info.height > MAX_SIDE)) throw new EditorialMediaRejected(`${info.width}×${info.height} exceeds ${MAX_SIDE} px`);
+  const sharp = (await import('sharp')).default;
+  const meta = await sharp(bytes).metadata().catch(() => null);
+  if (!info || !meta || meta.width !== info.width || meta.height !== info.height || !['png', 'jpeg', 'webp'].includes(String(meta.format))) {
+    throw new EditorialMediaRejected('not a decodable PNG, JPEG or WebP image');
+  }
+  const key = `auctorio/${sha256}.webp`;
+  if (!(await storage.exists(key))) {
+    const webp = await sharp(bytes).resize({ width: COVER.width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer()
+      .catch((error: Error) => { throw new EditorialMediaRejected(`cannot decode: ${error.message}`); });
+    await storage.upload(key, webp, { contentType: 'image/webp', public: true });
+  }
+  return { url: `${AUCTORIO_MEDIA_PREFIX}/${sha256}.webp`, width: info.width, height: info.height, sha256 };
 }

@@ -361,6 +361,19 @@ test('M11-C Admin: emergency stop, duplicates, jobs, overview, detail, covers an
       await BlogPostModel.updateOne({ _id: coverId }, { status: 'publish', reviewState: 'approved' });
       const published = await get(asset.url);
       assert.deepEqual([published.status, published.headers.get('content-type')], [200, 'image/webp']);
+
+      // Auctorio images: stored as one WebP, a 404 while no public post links them, served once one does.
+      const auctorioSha = (await import('node:crypto')).createHash('sha256').update(bytes).digest('hex');
+      assert.match(String((await call(ops.uploadAuctorioImage, { params: { sha256: 'a'.repeat(64) }, body: bytes })).error?.details?.[0]?.message), /sha256 does not match/);
+      const uploaded = await call(ops.uploadAuctorioImage, { params: { sha256: auctorioSha }, body: bytes });
+      assert.equal(uploaded.code, 201, JSON.stringify(uploaded.error));
+      const auctorioUrl = `/storage/auctorio/${auctorioSha}.webp`;
+      assert.equal(uploaded.body.data.url, auctorioUrl);
+      assert.equal((await get(auctorioUrl)).status, 404, 'not linked by any public post yet');
+      await BlogPostModel.updateOne({ _id: coverId }, { content: `<p>x</p><img src="${auctorioUrl}" alt="">` });
+      assert.deepEqual([(await get(auctorioUrl)).status, (await get(`/storage//auctorio/${auctorioSha}.webp`)).status], [200, 200]);
+      await BlogPostModel.updateOne({ _id: coverId }, { status: 'draft' });
+      assert.equal((await get(auctorioUrl)).status, 404, 'a draft does not make it public');
     } finally {
       media.close();
     }

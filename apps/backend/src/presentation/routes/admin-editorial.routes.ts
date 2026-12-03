@@ -61,6 +61,11 @@ export const createAdminEditorialRoutes = (controller: EditorialOpsController, a
   router.get('/ledger/:jobId', asyncHandler(controller.ledgerGet));
   router.post('/ledger/:jobId/:action', strictRateLimit, asyncHandler(controller.ledgerAction));
   router.post(
+    '/media/auctorio/:sha256',
+    express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '10mb' }),
+    asyncHandler(controller.uploadAuctorioImage)
+  );
+  router.post(
     '/media/:sha256',
     express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '10mb' }),
     asyncHandler(controller.uploadCover)
