@@ -20,6 +20,17 @@ test('a dead episode slug redirects to the brand the API names', async () => {
   assert.equal(target, '/programas/aida');
 });
 
+test('a noindex page under a merged episode slug redirects to the brand', async () => {
+  const html = `<meta name="robots" content="noindex, follow">${page('/programas/rosalinda-t1-e3')}`;
+  const target = await programmeRedirectTarget({ path: '/programas/rosalinda-t1-e3', statusCode: 200, html, lookup: async () => '/programas/rosalinda' });
+  assert.equal(target, '/programas/rosalinda');
+});
+
+test('a noindex page that no brand merged is served', async () => {
+  const html = `<meta name="robots" content="noindex, follow">${page('/programas/the-regime')}`;
+  assert.equal(await programmeRedirectTarget({ path: '/programas/the-regime', statusCode: 200, html, lookup: async () => null }), null);
+});
+
 test('a dead slug without a merged brand stays 404', async () => {
   assert.equal(await programmeRedirectTarget({ path: '/programas/nada', statusCode: 404, html: '', lookup: async () => null }), null);
 });

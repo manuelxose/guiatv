@@ -21,9 +21,10 @@ export async function programmeRedirectTarget({ path, statusCode, html, lookup }
   if (!slug) return null;
   if (statusCode === 200) {
     const canonical = canonicalPath(html);
-    return canonical && WORK.test(canonical) ? canonical : null;
-  }
-  if (statusCode !== 404) return null;
+    if (canonical && WORK.test(canonical)) return canonical;
+    // An airing still titled as its episode ("Rosalinda T1 E3") renders a noindex page under the merged slug.
+    if (!/<meta[^>]+name="robots"[^>]+content="noindex/i.test(html)) return null;
+  } else if (statusCode !== 404) return null;
   const target = await lookup(slug).catch(() => null);
   // Same-site content paths only, never the page itself.
   return typeof target === 'string' && (WORK.test(target) || PROGRAMME.test(target)) && target !== path ? target : null;
