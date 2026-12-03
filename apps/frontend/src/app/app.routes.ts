@@ -281,8 +281,8 @@ export const routes: Routes = [
       import('./pages/embed-page/embed-page.component').then(
         (m) => m.EmbedPageComponent
       ),
-    title: 'Widget Embebible - Guía TV',
-    data: { layout: 'minimal-shell' },
+    title: 'Widget de parrilla de programación TV para tu web | Guía TV',
+    data: { layout: 'portal-page' },
   },
   {
     path: 'tendencias',
