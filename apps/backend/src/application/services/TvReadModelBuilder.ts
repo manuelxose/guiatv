@@ -1,5 +1,6 @@
 import { cleanEpgDescription } from '../../shared/utils/epgDescription';
 import { runContentIdentity } from './ContentIdentityIngestion';
+import { applyBrandLinksToDay } from './BrandCatalogLink';
 import { ICacheRepository } from '@/domain/repositories/ICacheRepository';
 import { IProgramRepository } from '@/domain/repositories/IProgramRepository';
 import { ChannelModel } from '@/infrastructure/database/models/Channel.model';
@@ -546,6 +547,8 @@ export class TvReadModelBuilder {
       // Configured feeds the ranking does not know still rank, after the ranked ones.
       [...new Set([...TIMELINE_SOURCE_PRIORITY, ...getConfiguredEpgSourceUrls()])]
     );
+    // A3: brands whose title already has one catalogue work get it, and their unlinked airings inherit it (guarded below).
+    await applyBrandLinksToDay(brands, airings);
     // M03-L2: drop a carried mediaId whose catalogue row is missing, foreign or of the other kind (built airing only).
     await guardExistingMediaIds(airings.map((airing) => airing.program));
     // M10: link the work page only on full identity proof; otherwise cards keep the airing route.
