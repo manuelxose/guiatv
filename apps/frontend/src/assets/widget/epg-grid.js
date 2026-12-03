@@ -11,14 +11,15 @@
  * Attributes: src, country, channels (csv), category, hours (1-24), limit
  * (1-100), refresh (seconds, ≥60, 0 = off), theme (light|dark|auto),
  * channel-href (template with {id}), time-zone (IANA), lang.
- * Event: `programme-select` → detail { channel, programme }.
+ * Event: `programme-select` → detail { channel, programme }. Clicking a programme opens its detail
+ * panel inside the widget; call preventDefault() on the event to handle the click yourself instead.
  * Theming: --epg-bg --epg-surface --epg-fg --epg-muted --epg-line --epg-accent --epg-live --epg-font.
  */
 const CSS = `
 :host{--epg-bg:#fff;--epg-surface:#f5f6f8;--epg-fg:#15181e;--epg-muted:#5d6573;--epg-line:#e2e5ea;
 --epg-accent:#4f46e5;--epg-live:#e11d48;--epg-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 --ppm:4px;--ch:150px;--row:56px;display:block;font:14px/1.3 var(--epg-font);color:var(--epg-fg)}
-:host([theme=dark]){--epg-bg:#0f1218;--epg-surface:#171b24;--epg-fg:#eef0f4;--epg-muted:#9aa3b2;--epg-line:#262c38;--epg-accent:#818cf8;--epg-live:#fb7185}
+:host([theme=dark]){color-scheme:dark;--epg-bg:#0f1218;--epg-surface:#171b24;--epg-fg:#eef0f4;--epg-muted:#9aa3b2;--epg-line:#262c38;--epg-accent:#818cf8;--epg-live:#fb7185}
 @media (prefers-color-scheme:dark){:host([theme=auto]){--epg-bg:#0f1218;--epg-surface:#171b24;--epg-fg:#eef0f4;--epg-muted:#9aa3b2;--epg-line:#262c38;--epg-accent:#818cf8;--epg-live:#fb7185}}
 @media (max-width:640px){:host{--ppm:3px;--ch:104px}}
 .box{background:var(--epg-bg);border:1px solid var(--epg-line);border-radius:12px;overflow:auto;max-height:var(--epg-height,70vh);position:relative;scroll-behavior:smooth}
@@ -47,6 +48,18 @@ padding:6px 8px;border-radius:8px;background:var(--epg-surface);border:1px solid
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px;color:var(--epg-muted);font-size:12px}
 .more{all:unset;cursor:pointer;padding:6px 12px;border-radius:99px;border:1px solid var(--epg-line);color:var(--epg-fg);font-weight:600}
 .more:hover{border-color:var(--epg-accent)}
+.detail{box-sizing:border-box;width:min(28rem,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:1px solid var(--epg-line);border-radius:12px;background:var(--epg-bg);color:var(--epg-fg);font:14px/1.45 var(--epg-font);overflow:auto}
+.detail::backdrop{background:rgba(0,0,0,.55)}
+.detail img{display:block;width:100%;aspect-ratio:16/9;max-height:min(38vh,240px);object-fit:cover;background:var(--epg-surface)}
+.detail-body{display:grid;gap:8px;padding:16px 18px 18px}
+.detail-ch{margin:0;color:var(--epg-muted);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.detail h2{margin:0;font-size:18px;line-height:1.25}
+.detail-when{margin:0;color:var(--epg-muted);font-variant-numeric:tabular-nums}
+.detail-live{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:99px;background:var(--epg-live);color:#fff;font-size:11px;font-weight:700}
+.detail-desc{margin:0}
+.detail-link{justify-self:start;margin-top:4px;color:var(--epg-fg);font-weight:600}
+.detail-close{all:unset;position:absolute;top:8px;right:8px;width:36px;height:36px;display:grid;place-items:center;border-radius:99px;background:var(--epg-bg);border:1px solid var(--epg-line);cursor:pointer;font-size:18px;line-height:1}
+.detail-close:focus-visible,.detail-link:focus-visible{outline:2px solid var(--epg-accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.box{scroll-behavior:auto}}
 `;
 
@@ -74,7 +87,12 @@ class EpgGrid extends HTMLElement {
 
   constructor() {
     super();
-    this.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS}</style><div part="root"></div>`;
+    // The dialog lives outside [part=root] so a refresh re-render does not close it.
+    this.attachShadow({ mode: 'open' }).innerHTML =
+      `<style>${CSS}</style><div part="root"></div><dialog class="detail" part="detail" aria-labelledby="epg-detail-title"></dialog>`;
+    const dialog = this.shadowRoot.querySelector('dialog');
+    // A click on the backdrop lands on the <dialog> itself.
+    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
   }
 
   /** Data in the Widget Grid v1 shape; setting it renders without fetching. */
@@ -266,12 +284,11 @@ class EpgGrid extends HTMLElement {
         const from = Math.max(s, start);
         const to = Math.min(e, end);
         if (!(to > from)) return;
-        // A programme with its own page is a real link (works in iframes, crawlable); otherwise a button.
-        const programmeUrl = safeUrl(programme.url, base);
-        const cell = el(programmeUrl ? 'a' : 'button', 'prog');
-        if (programmeUrl) cell.href = programmeUrl;
-        else cell.type = 'button';
+        // A button: it opens the detail panel in place; the programme's own page is linked from there.
+        const cell = el('button', 'prog');
+        cell.type = 'button';
         cell.setAttribute('role', 'gridcell');
+        cell.setAttribute('aria-haspopup', 'dialog');
         cell.dataset.cell = `${rowIndex}-${colIndex}`;
         cell.dataset.start = String(s);
         cell.dataset.end = String(e);
@@ -284,11 +301,10 @@ class EpgGrid extends HTMLElement {
         cell.append(el('b', '', programme.title), el('small', '', programme.genre ? `${label} · ${programme.genre}` : label));
         cell.classList.toggle('live', s <= now && now < e);
         cell.classList.toggle('past', e <= now);
-        cell.addEventListener('click', () =>
-          this.dispatchEvent(
-            new CustomEvent('programme-select', { detail: { channel, programme }, bubbles: true, composed: true }),
-          ),
-        );
+        cell.addEventListener('click', () => {
+          const select = new CustomEvent('programme-select', { detail: { channel, programme }, bubbles: true, composed: true, cancelable: true });
+          if (this.dispatchEvent(select)) this.#detail(channel, programme, base);
+        });
         cell.addEventListener('keydown', (event) => this.#key(event));
         track.append(cell);
       });
@@ -329,6 +345,52 @@ class EpgGrid extends HTMLElement {
       box.scrollLeft = scrollLeft;
       box.scrollTop = scrollTop;
     }
+  }
+
+  /** Detail panel of one programme, inside the widget (text via textContent only). */
+  #detail(channel, programme, base) {
+    const dialog = this.shadowRoot.querySelector('dialog');
+    const fmt = this.#formatter();
+    const s = Date.parse(programme.start);
+    const e = Date.parse(programme.end);
+    const el = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const close = el('button', 'detail-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Cerrar');
+    close.addEventListener('click', () => dialog.close());
+    const nodes = [close];
+    const image = safeUrl(programme.image, base);
+    if (image) {
+      const img = el('img');
+      Object.assign(img, { src: image, alt: '', decoding: 'async' });
+      img.onerror = () => img.remove();
+      nodes.push(img);
+    }
+    const body = el('div', 'detail-body');
+    const title = el('h2', '', programme.title);
+    title.id = 'epg-detail-title';
+    const when = el('p', 'detail-when');
+    const now = Date.now();
+    if (s <= now && now < e) when.append(el('span', 'detail-live', 'En directo'));
+    when.append(`${fmt.format(s)} – ${fmt.format(e)}${programme.genre ? ` · ${programme.genre}` : ''}`);
+    body.append(el('p', 'detail-ch', channel.name), title, when);
+    if (programme.description) body.append(el('p', 'detail-desc', programme.description));
+    const url = safeUrl(programme.url, base);
+    if (url) {
+      const link = el('a', 'detail-link', 'Ver ficha completa');
+      // A new tab: the visitor stays on the page that embeds the widget.
+      Object.assign(link, { href: url, target: '_blank', rel: 'noopener' });
+      body.append(link);
+    }
+    nodes.push(body);
+    dialog.replaceChildren(...nodes);
+    if (!dialog.open) dialog.showModal();
+    close.focus();
   }
 
   /** Moves the "now" line and the live/past states without re-rendering. */

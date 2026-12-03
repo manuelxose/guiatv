@@ -48,10 +48,13 @@ export class EmbedProgramGuideComponent implements OnInit {
     }
   }
 
-  /** Inside an iframe, channel and programme links open in the embedding page, not inside the frame. */
+  /**
+   * Programmes open their detail inside the widget. Inside an iframe, the few links that leave it (channel
+   * pages, "Ver ficha completa") open in a new tab, so the visitor never leaves the embedding page.
+   */
   onGridClick(event: Event): void {
     if (!this.isBrowser || window.top === window.self) return;
     const link = event.composedPath().find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement);
-    if (link) link.target = '_top';
+    if (link) Object.assign(link, { target: '_blank', rel: 'noopener' });
   }
 }

@@ -12,6 +12,13 @@ const madridDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', 
 /** YYYYMMDD of an instant in Madrid: the key the guide's broadcast days use. */
 export const madridDateKey = (ms: number): string => madridDay.format(new Date(ms)).replace(/-/g, '');
 
+/** Synopsis for the widget panel: trimmed and capped so a full grid stays light. */
+const widgetText = (value: unknown, max = 320): string | null => {
+  const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+  if (!text) return null;
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+};
+
 export interface WidgetGridQuery {
   from: Date;
   hours: number;
@@ -134,7 +141,7 @@ export class TvController {
     const schedules = await Promise.all(
       dates.map((date) =>
         // One group is filtered by the service (cached per group); several are filtered here.
-        this.tvReadQueryService.getSchedule({ date, group: query.groups?.length === 1 ? query.groups[0] : undefined, category: query.category, fields: 'grid', itemsPerChannel: 200 })
+        this.tvReadQueryService.getSchedule({ date, group: query.groups?.length === 1 ? query.groups[0] : undefined, category: query.category, itemsPerChannel: 200 })
       )
     );
 
@@ -178,6 +185,9 @@ export class TvController {
             end: item.airing.end,
             genre: item.program?.genre || item.program?.editorialCategory || null,
             url: item.program?.workPath || item.program?.programmePath || item.detailPath || null,
+            // For the widget's own detail panel; full items (no 'grid' projection) carry them at no extra read cost.
+            description: widgetText(item.program?.description),
+            image: (item.assets?.backdrop || item.assets?.poster || item.assets?.primary)?.url || null,
           })),
       })),
       page: { page: query.page, limit: query.limit, hasMore: query.page * query.limit < total },

@@ -1,123 +1,170 @@
-<div class="min-h-screen bg-[var(--hero-bg)] text-[var(--hero-text)]">
-  <div class="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
-    <section
-      class="relative overflow-hidden rounded-[2rem] border border-[var(--hero-border)] bg-[radial-gradient(circle_at_top_left,_var(--hero-success-soft),_var(--hero-bg)_55%)] p-6 shadow-[var(--shadow-lg)] md:p-10"
-    >
-      <div class="absolute inset-0 bg-[linear-gradient(135deg,color-mix(in_oklch,var(--hero-text)_4%,transparent),transparent_35%,transparent_65%,var(--hero-accent-soft))]"></div>
-      <div class="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
-        <div class="space-y-6">
-          <div class="inline-flex items-center gap-2 rounded-full border border-transparent bg-[var(--hero-success-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.32em] text-[var(--hero-success)]">
-            Widget
-          </div>
-          <div class="space-y-4">
-            <h1 class="max-w-4xl text-4xl font-black tracking-tight text-[var(--hero-text)] md:text-6xl">
-              Widget de programación de TV para tu web
-            </h1>
-            <p class="max-w-2xl text-base leading-7 text-[var(--hero-text-muted)] md:text-lg">
-              Inserta la parrilla de Guía TV en tu sitio: canales en filas, horas en columnas y la emisión
-              en directo marcada. Con un iframe o como Web Component, sin depender de ningún framework.
-            </p>
-          </div>
-        </div>
+<app-panel-shell sideLabel="Programación TV" contextLabel="Widget" [contextHidden]="true">
+<app-panel-nav panelSide title="Programación TV" [links]="sideLinks"></app-panel-nav>
 
-        <div class="rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)] p-5">
-          <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Contrato público</p>
-          <div class="mt-4 space-y-3 text-sm text-[var(--hero-text-muted)]">
-            <p>`theme`, `channels`, `channelIds`, `hours`, `date`, `timeSlot`, `channelTypes`, `category`, `autorefresh`.</p>
-            <p>API JSON: <code>/v2/widget/grid</code> (contrato v1, CORS abierto).</p>
-          </div>
-        </div>
+<article class="embed-doc">
+  <header class="embed-doc__masthead">
+    <p class="embed-doc__eyebrow">Widget</p>
+    <h1>Parrilla de programación para tu web</h1>
+    <p class="embed-doc__lead">
+      Los canales en filas, las horas en columnas y lo que se emite ahora, marcado. Insértala con un iframe o como
+      Web Component; se actualiza sola y no depende de ningún framework.
+    </p>
+    <nav class="embed-doc__jump" aria-label="En esta página">
+      <a href="/embed#vista-previa">Vista previa</a>
+      <a href="/embed#insertar">Insertar</a>
+      <a href="/embed#parametros">Parámetros</a>
+      <a href="/embed#api">API</a>
+    </nav>
+  </header>
+
+  <!-- Configurador: las mismas opciones mueven la vista previa y el código -->
+  <section class="embed-doc__section" id="vista-previa" aria-labelledby="preview-title">
+    <div class="embed-doc__section-head">
+      <h2 id="preview-title">Vista previa</h2>
+      <p>Elige las opciones; el código de abajo se actualiza con ellas.</p>
+    </div>
+
+    <div class="embed-doc__options">
+      <div class="embed-doc__option" role="group" aria-labelledby="opt-theme">
+        <span id="opt-theme" class="embed-doc__option-label">Tema</span>
+        @for (option of themes; track option.value) {
+          <button type="button" class="embed-doc__chip" [attr.aria-pressed]="theme() === option.value" (click)="theme.set(option.value)">{{ option.label }}</button>
+        }
       </div>
-    </section>
-
-    <section class="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[420px_minmax(0,1fr)]">
-      <div class="space-y-4">
-        <div>
-          <p class="text-[11px] uppercase tracking-[0.35em] text-[var(--hero-text-muted)]">Vista previa</p>
-          <h2 class="mt-2 text-2xl font-semibold text-[var(--hero-text)]">Iframe real</h2>
-        </div>
-        <div class="overflow-hidden rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.35)]">
-          <iframe
-            [src]="previewSrc"
-            title="Vista previa del widget"
-            class="h-[720px] w-full rounded-[1.25rem] border border-[var(--hero-border)] bg-[var(--portal-surface)]"
-            loading="lazy"
-          ></iframe>
-        </div>
+      <div class="embed-doc__option" role="group" aria-labelledby="opt-category">
+        <span id="opt-category" class="embed-doc__option-label">Canales</span>
+        @for (option of categories; track option.value) {
+          <button type="button" class="embed-doc__chip" [attr.aria-pressed]="category() === option.value" (click)="category.set(option.value)">{{ option.label }}</button>
+        }
       </div>
-
-      <div class="space-y-8">
-        <section class="rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)]">
-          <div class="flex items-center justify-between border-b border-[var(--hero-border)] px-5 py-4">
-            <div>
-              <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Código</p>
-              <h2 class="mt-1 text-lg font-semibold text-[var(--hero-text)]">Snippet de inserción</h2>
-            </div>
-            <button
-              type="button"
-              (click)="copyCode()"
-              class="rounded-full border border-[var(--hero-border)] px-4 py-2 text-sm font-semibold text-[var(--hero-text)] transition-colors hover:border-[var(--hero-accent-strong)] hover:text-[var(--hero-text)]"
-            >
-              {{ copied ? 'Copiado' : 'Copiar código' }}
-            </button>
-          </div>
-          <pre tabindex="0" aria-label="Snippet de inserción" class="overflow-x-auto p-5 text-sm leading-7 text-[var(--hero-success)]"><code>{{ embedCode }}</code></pre>
-        </section>
-
-        <section class="rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)]">
-          <div class="border-b border-[var(--hero-border)] px-5 py-4">
-            <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Sin iframe</p>
-            <h2 class="mt-1 text-lg font-semibold text-[var(--hero-text)]">Web Component &lt;epg-grid&gt;</h2>
-            <p class="mt-2 text-sm text-[var(--hero-text-muted)]">
-              Funciona en HTML, React, Vue o Angular. Hereda la tipografía de tu web y se tematiza con variables CSS
-              (<code>--epg-bg</code>, <code>--epg-accent</code>…). Lee cualquier API que sirva el mismo contrato JSON.
-            </p>
-          </div>
-          <pre tabindex="0" aria-label="Código del Web Component" class="overflow-x-auto p-5 text-sm leading-7 text-[var(--hero-success)]"><code>{{ componentCode }}</code></pre>
-        </section>
-        <section class="rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)] overflow-hidden">
-          <div class="border-b border-[var(--hero-border)] px-5 py-4">
-            <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Parámetros</p>
-            <h2 class="mt-1 text-lg font-semibold text-[var(--hero-text)]">Opciones reales del widget</h2>
-          </div>
-          <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Opciones del widget">
-            <table class="w-full min-w-[680px] text-sm">
-              <thead>
-                <tr class="border-b border-[var(--hero-border)] bg-[var(--hero-bg-soft)]">
-                  <th class="px-5 py-3 text-left font-semibold text-[var(--hero-text)]">Parámetro</th>
-                  <th class="px-5 py-3 text-left font-semibold text-[var(--hero-text)]">Tipo</th>
-                  <th class="px-5 py-3 text-left font-semibold text-[var(--hero-text)]">Descripción</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let param of params; let last = last" [class.border-b]="!last" class="border-[var(--hero-border)]">
-                  <td class="px-5 py-3">
-                    <code class="rounded bg-[var(--hero-bg-soft)] px-2 py-1 text-xs text-[var(--hero-text)]">{{ param.name }}</code>
-                  </td>
-                  <td class="px-5 py-3 text-[var(--hero-text-muted)]">{{ param.type }}</td>
-                  <td class="px-5 py-3 text-[var(--hero-text-muted)]">{{ param.description }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="space-y-4">
-          <div>
-            <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Ejemplos</p>
-            <h2 class="mt-1 text-lg font-semibold text-[var(--hero-text)]">Casos de uso</h2>
-          </div>
-          <div class="space-y-4">
-            <article
-              *ngFor="let example of examples"
-              class="rounded-[1.5rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)] p-5"
-            >
-              <h3 class="text-sm font-semibold text-[var(--hero-text)]">{{ example.title }}</h3>
-              <pre tabindex="0" [attr.aria-label]="'Código: ' + example.title" class="mt-3 overflow-x-auto text-xs leading-6 text-[var(--hero-success)]"><code>{{ example.code }}</code></pre>
-            </article>
-          </div>
-        </section>
+      <div class="embed-doc__option" role="group" aria-labelledby="opt-hours">
+        <span id="opt-hours" class="embed-doc__option-label">Horas</span>
+        @for (option of hourOptions; track option.value) {
+          <button type="button" class="embed-doc__chip" [attr.aria-pressed]="hours() === option.value" (click)="hours.set(option.value)">{{ option.label }}</button>
+        }
       </div>
-    </section>
-  </div>
-</div>
+      <div class="embed-doc__option" role="group" aria-labelledby="opt-channels">
+        <span id="opt-channels" class="embed-doc__option-label">Por página</span>
+        @for (option of channelOptions; track option.value) {
+          <button type="button" class="embed-doc__chip" [attr.aria-pressed]="channels() === option.value" (click)="channels.set(option.value)">{{ option.label }}</button>
+        }
+      </div>
+    </div>
+
+    <div class="embed-doc__preview">
+      <iframe [src]="previewSrc()" title="Vista previa del widget de parrilla" loading="lazy"></iframe>
+    </div>
+  </section>
+
+  <section class="embed-doc__section" id="insertar" aria-labelledby="insert-title">
+    <div class="embed-doc__section-head">
+      <h2 id="insert-title">Insertar</h2>
+      <p>
+        El <strong>iframe</strong> no necesita JavaScript en tu página. El <strong>Web Component</strong> se integra en
+        tu maquetación, hereda tu tipografía y funciona en HTML, React, Vue o Angular.
+      </p>
+    </div>
+
+    <div class="embed-doc__code">
+      <div class="embed-doc__code-bar">
+        <div class="embed-doc__tabs" role="group" aria-label="Forma de insertar">
+          <button type="button" class="embed-doc__chip" [attr.aria-pressed]="tab() === 'iframe'" (click)="selectTab('iframe')">Iframe</button>
+          <button type="button" class="embed-doc__chip" [attr.aria-pressed]="tab() === 'component'" (click)="selectTab('component')">Web Component</button>
+        </div>
+        <button type="button" class="embed-doc__copy" (click)="copy()">{{ copied() ? 'Copiado' : 'Copiar código' }}</button>
+        <span class="sr-only" role="status">{{ copied() ? 'Código copiado al portapapeles' : '' }}</span>
+      </div>
+      <pre tabindex="0" aria-label="Código para insertar"><code>{{ activeCode() }}</code></pre>
+    </div>
+
+    <p class="embed-doc__note">
+      Los iframes que ya usaban <code>/embed/programacion</code> siguen funcionando con sus parámetros de siempre y ahora
+      muestran esta parrilla. Al pulsar un programa, su ficha se abre dentro del widget; los enlaces a Guía TV se abren en una pestaña nueva, así que nadie sale de tu página.
+    </p>
+  </section>
+
+  <section class="embed-doc__section" id="parametros" aria-labelledby="params-title">
+    <div class="embed-doc__section-head">
+      <h2 id="params-title">Parámetros</h2>
+    </div>
+
+    <h3 class="embed-doc__table-title">Iframe · parámetros de <code>/embed/programacion</code></h3>
+    <div class="embed-doc__table" role="region" aria-label="Parámetros del iframe" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Parámetro</th><th scope="col">Valores</th><th scope="col">Por defecto</th><th scope="col">Uso</th></tr></thead>
+        <tbody>
+          @for (row of iframeParams; track row.name) {
+            <tr><td><code>{{ row.name }}</code></td><td>{{ row.type }}</td><td>{{ row.value }}</td><td>{{ row.description }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="embed-doc__table-title">Web Component · atributos de <code>&lt;epg-grid&gt;</code></h3>
+    <div class="embed-doc__table" role="region" aria-label="Atributos del Web Component" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Atributo</th><th scope="col">Valores</th><th scope="col">Por defecto</th><th scope="col">Uso</th></tr></thead>
+        <tbody>
+          @for (row of componentAttrs; track row.name) {
+            <tr><td><code>{{ row.name }}</code></td><td>{{ row.type }}</td><td>{{ row.value }}</td><td>{{ row.description }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="embed-doc__note">
+      Eventos: <code>programme-select</code> (<code>detail: {{ '{' }} channel, programme {{ '}' }}</code>; llama a <code>preventDefault()</code> para gestionar tú el clic en lugar de abrir la ficha) y <code>epg-error</code>.
+      Estilo con variables CSS: <code>--epg-bg</code>, <code>--epg-surface</code>, <code>--epg-fg</code>, <code>--epg-muted</code>,
+      <code>--epg-line</code>, <code>--epg-accent</code>, <code>--epg-live</code>, <code>--epg-font</code>, <code>--epg-height</code>.
+    </p>
+  </section>
+
+  <section class="embed-doc__section" id="api" aria-labelledby="api-title">
+    <div class="embed-doc__section-head">
+      <h2 id="api-title">API del widget</h2>
+      <p>
+        El widget lee una API pública en JSON que también puedes usar directamente. Es de solo lectura, admite peticiones
+        desde cualquier origen (CORS abierto, sin credenciales) y se cachea 60 segundos.
+      </p>
+    </div>
+
+    <dl class="embed-doc__facts">
+      <div><dt>Endpoint</dt><dd><code>GET /v2/widget/grid</code></dd></div>
+      <div><dt>Formato</dt><dd>Contrato <em>Widget Grid</em> versión 1</dd></div>
+      <div><dt>Cabeceras</dt><dd><code>Access-Control-Allow-Origin: *</code> · <code>Cache-Control: public, max-age=60</code></dd></div>
+    </dl>
+
+    <h3 class="embed-doc__table-title">Parámetros de consulta</h3>
+    <div class="embed-doc__table" role="region" aria-label="Parámetros de la API" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Parámetro</th><th scope="col">Tipo</th><th scope="col">Por defecto</th><th scope="col">Uso</th></tr></thead>
+        <tbody>
+          @for (row of apiParams; track row.name) {
+            <tr><td><code>{{ row.name }}</code></td><td>{{ row.type }}</td><td>{{ row.value }}</td><td>{{ row.description }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="embed-doc__table-title">Respuesta</h3>
+    <div class="embed-doc__code">
+      <pre tabindex="0" aria-label="Ejemplo de petición"><code>{{ requestExample }}</code></pre>
+      <pre tabindex="0" aria-label="Ejemplo de respuesta"><code>{{ responseExample }}</code></pre>
+    </div>
+    <ul class="embed-doc__list">
+      <li><code>window</code>: la ventana pedida, en UTC. Solo aparecen canales con emisiones dentro de ella.</li>
+      <li><code>programmes</code>: las emisiones que la solapan, ordenadas; <code>genre</code>, <code>url</code>, <code>description</code> (máx. 320 caracteres) e <code>image</code> pueden ser <code>null</code>.</li>
+      <li><code>logo</code>, <code>image</code> y <code>url</code> pueden ser relativas: se resuelven contra el origen de la API.</li>
+      <li>Los alias de un mismo canal no se repiten: cada canal aparece una vez.</li>
+    </ul>
+
+    <h3 class="embed-doc__table-title">Errores</h3>
+    <div class="embed-doc__code">
+      <pre tabindex="0" aria-label="Ejemplo de error"><code>{{ errorExample }}</code></pre>
+    </div>
+    <p class="embed-doc__note">
+      Cualquier servidor que responda este mismo contrato puede alimentar el Web Component: basta con apuntar
+      <code>src</code> a él.
+    </p>
+  </section>
+</article>
+</app-panel-shell>

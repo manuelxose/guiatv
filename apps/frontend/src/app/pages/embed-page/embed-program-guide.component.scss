@@ -76,4 +76,26 @@
   // The frame height minus the header: the grid scrolls inside, the page does not.
   --epg-height: calc(100vh - 120px);
   --epg-font: inherit;
+  // Live = the TV/live accent (spotify-negative), never the green CTA colour (MASTER §2).
+  --epg-live: var(--spotify-negative);
+}
+
+// Same fixed primitives as the frame chrome above, so the grid matches the theme the embedding site asked for.
+.embed-widget--light .embed-widget__grid {
+  --epg-bg: var(--spotify-light);
+  --epg-surface: var(--spotify-light-surface);
+  --epg-fg: var(--spotify-bg-base);
+  --epg-muted: #5c5c5c;
+  --epg-line: #dedede;
+  --epg-accent: var(--spotify-bg-base);
+  --epg-live: var(--spotify-negative-text);
+}
+
+.embed-widget--dark .embed-widget__grid {
+  --epg-bg: var(--spotify-bg-base);
+  --epg-surface: var(--spotify-bg-highlight);
+  --epg-fg: var(--spotify-white);
+  --epg-muted: var(--spotify-silver);
+  --epg-line: #2a2a2a;
+  --epg-accent: var(--spotify-white);
 }
