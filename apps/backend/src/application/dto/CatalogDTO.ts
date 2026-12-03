@@ -1,6 +1,7 @@
 import type { EntityBroadcast } from '../services/EntityBroadcastService';
 import type { ProgrammeSeo } from '../services/ProgrammeSeoPolicy';
 import type { WorkSeo } from '../services/WorkSeoPolicy';
+import type { ProgrammeEditorial } from '../../domain/services/programmeEditorial';
 
 export type CatalogSource = 'program' | 'tmdb';
 export type CatalogContentType = 'movie' | 'series' | 'program';
@@ -196,6 +197,8 @@ export interface CatalogDetailDTO extends CatalogItemDTO {
   enrichmentPending?: boolean;
   /** M09-B, `/programas/:slug` lookups only: the canonical and robots the page declares. */
   seo?: ProgrammeSeo | WorkSeo;
+  /** A6, programme details only: the brand's editorial record (usual slot, channels, where to watch, curated facts). */
+  editorial?: ProgrammeEditorial;
 }
 
 /** Secondary, deferrable detail data: never required to render the main

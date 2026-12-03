@@ -1,0 +1,802 @@
+[
+  {
+    "brandKey": "noticias_24h",
+    "title": "Noticias 24H",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "noticies_3catinfo",
+    "title": "Notícies 3CatInfo",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "td_internacional_24_horas",
+    "title": "Td internacional 24 horas",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "a_bocados",
+    "title": "A bocados",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "kult_planak",
+    "title": "KULT_planak",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "eguraldia",
+    "title": "Eguraldia",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "historias_a_bocados",
+    "title": "Historias a Bocados",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "noticias_24_h",
+    "title": "Noticias 24 H",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "en_xogo",
+    "title": "En xogo",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "telenoticias_2",
+    "title": "Telenoticias 2",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "kirolak",
+    "title": "Kirolak",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "els_barrufets",
+    "title": "Els barrufets",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "o_faro",
+    "title": "O faro",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "telenoticies_vespre",
+    "title": "Telenotícies vespre",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "programacion_local",
+    "title": "Programación Local",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "cuines",
+    "title": "Cuines",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "txoriene",
+    "title": "Txoriene",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "atrapame_si_puedes_celebrity",
+    "title": "Atrápame si puedes Celebrity",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_mic_i_els_seus_amics",
+    "title": "El Mic i els seus amics",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "euskadi_quedate",
+    "title": "Euskadi quédate",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "telenoticies_migdia",
+    "title": "Telenotícies migdia",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "armintz_gorrotxategi_sukalerrian",
+    "title": "Armintz Gorrotxategi Sukalerrian",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "mihiluze",
+    "title": "Mihiluze",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "conexion_extremadura",
+    "title": "Conexión Extremadura",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "deportes_fin_de_semana",
+    "title": "Deportes fin de semana",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "cyltv_noticias",
+    "title": "CyLTV Noticias",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "kirolak_etb2",
+    "title": "Kirolak ETB2",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_asombroso_mundo_de_gumball_single_story",
+    "title": "El asombroso mundo de Gumball Single Story",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "final",
+    "title": "T2 Final",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "l_abella_maia",
+    "title": "L'abella Maia",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_campo_es_vida",
+    "title": "El campo es vida",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "aragon_noticias_2",
+    "title": "Aragón Noticias 2",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "gaur_egun",
+    "title": "Gaur Egun",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "euskal_herria_hegan_paisaiak",
+    "title": "Euskal Herria hegan. Paisaiak",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "conexion_asturias",
+    "title": "Conexión Asturias",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "a_nuestra_salud",
+    "title": "A nuestra salud",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "telenoticias_1",
+    "title": "Telenoticias 1",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "euskal_herritik",
+    "title": "Euskal Herritik",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "pildoras_pintxo_pote",
+    "title": "Píldoras Pintxo & Pote",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "teleberri",
+    "title": "Teleberri",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_tiempo_fin_de_semana",
+    "title": "El tiempo. Fin de semana",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "extremadura_noticias",
+    "title": "Extremadura Noticias",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "telenoticies_comarques",
+    "title": "Telenotícies comarques",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_campo",
+    "title": "El campo",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "canal_sur_noticias_1",
+    "title": "Canal Sur Noticias 1",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "euskal_herria_hegan",
+    "title": "Euskal Herria Hegan",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "madrid_directo",
+    "title": "Madrid directo",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "euskal_herria_desde_el_aire_paisajes",
+    "title": "Euskal Herria desde el aire. Paisajes",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "madrid_mejora_tu_vida",
+    "title": "Madrid mejora tu vida",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_analisis_el_diario_de_la_noche",
+    "title": "El análisis: el diario de la noche",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "vida_bajo_cero",
+    "title": "Vida bajo cero",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "eguraldia_etb2",
+    "title": "Eguraldia ETB2",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "territorio_extremadura",
+    "title": "Territorio Extremadura",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "sabor_a_madrid",
+    "title": "Sabor a Madrid",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "eitb_kultura",
+    "title": "EITB Kultura",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "la_renaixenca",
+    "title": "La Renaixença",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "espn_combates_historicos",
+    "title": "ESPN Combates históricos",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "lo_mejor_de_aragon_tv",
+    "title": "Lo mejor de Aragón TV",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "euskal_herria_desde_el_aire",
+    "title": "Euskal Herria Desde el Aire",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_campo_es_nuestro",
+    "title": "El campo es nuestro",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "telediario_matinal",
+    "title": "Telediario Matinal",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "cine",
+    "title": "Cine",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "kult_agenda",
+    "title": "KULT Agenda",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "xarxa_natura",
+    "title": "Xarxa Natura",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "telexornal_seran",
+    "title": "Telexornal serán",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "redifusion",
+    "title": "Redifusión",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "aragon_deportes_2",
+    "title": "Aragón deportes 2",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "a_punt_noticies_nit",
+    "title": "À Punt Notícies nit",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "melilla_repor",
+    "title": "Melilla Repor",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "cinc_dies",
+    "title": "Cinc dies",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "conexion_aragon",
+    "title": "Conexión Aragón",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "programacion_noche",
+    "title": "Programación Noche",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "murcia_conecta",
+    "title": "Murcia conecta",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "despierta_andalucia",
+    "title": "Despierta Andalucía",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_pinchazo",
+    "title": "El pinchazo",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "resumenes_uefa_champions_league",
+    "title": "Resúmenes UEFA Champions League",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "videoclips",
+    "title": "Videoclips",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "deportes_palencia",
+    "title": "Deportes Palencia",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "asi_se_hace",
+    "title": "Así se hace",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "informativo",
+    "title": "Informativo",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "el_lince_con_botas_3_0",
+    "title": "El lince con botas 3.0",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "flash_campo_al_dia",
+    "title": "Flash campo al día",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "informativo_amazige",
+    "title": "Informativo Amazige",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "tentol",
+    "title": "Téntol",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "extremadura_deportes_1",
+    "title": "Extremadura deportes 1",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "eguraldia_etb1",
+    "title": "Eguraldia ETB1",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "laliga_tv_hypermotion_3",
+    "title": "LALIGA TV HYPERMOTION 3",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "mucho_viaje",
+    "title": "Mucho Viaje",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "resumenes_liga_de_campeones_f",
+    "title": "Resúmenes Liga de Campeones F",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "baserri_gourmet",
+    "title": "Baserri Gourmet",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "momentos_de_historias_a_bocados",
+    "title": "Momentos de \"Historias a bocados",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "viatges_pokemon",
+    "title": "Viatges Pokémon",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "cifras_y_letras",
+    "title": "Cifras y letras",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "coma_un_allo",
+    "title": "Coma un allo",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "buenos_dias_castilla_y_leon",
+    "title": "Buenos días, Castilla y León",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "toma_salami_la_tv_que_nos_pario",
+    "title": "¡Toma Salami!: La tv que nos parió",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "resumenes_laliga_hypermotion",
+    "title": "Resúmenes LALIGA HyperMotion",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "de_compras",
+    "title": "De compras",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "o_campo_e_noso",
+    "title": "O campo é noso",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  },
+  {
+    "brandKey": "la_via_verda",
+    "title": "La via verda",
+    "presenters": [],
+    "format": "",
+    "summary": "",
+    "source": ""
+  }
+]
