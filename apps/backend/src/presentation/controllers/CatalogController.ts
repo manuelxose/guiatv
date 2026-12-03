@@ -70,6 +70,16 @@ export class CatalogController {
     res.status(200).json(successResponse(result));
   }
 
+  /** B2: the SSR asks this when `/programas/:slug` 404s; a hit becomes a 301. */
+  async getProgrammeRedirect(req: Request, res: Response): Promise<void> {
+    const redirect = await this.catalogService.programmeRedirect(String(req.params.slug || ''));
+    if (!redirect) {
+      res.status(404).json({ success: false, error: { message: 'No redirect' } });
+      return;
+    }
+    res.status(200).json(successResponse({ redirect }));
+  }
+
   async suggest(req: Request, res: Response): Promise<void> {
     const q = String(req.query.q || '').trim();
     const limit = req.query.limit ? Number(req.query.limit) : 8;
