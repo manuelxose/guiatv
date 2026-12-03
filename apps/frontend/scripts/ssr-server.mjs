@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { finalizeCanonical } from './ssr-canonical.mjs';
 import { createSsrCache, isEditorialPath, isLivePath } from './ssr-cache.mjs';
+import { createProgrammeRedirectLookup, programmeRedirectTarget } from './ssr-programme-redirect.mjs';
 
 const require = createRequire(import.meta.url);
 try {
@@ -39,6 +40,7 @@ const serverDistPath = join(distFolder, 'server');
 const port = Number(process.env.PORT || 3000);
 const BASE_SITE_URL = 'https://guiaprogramaciontv.com';
 const backendOrigin = process.env.API_ORIGIN || 'http://127.0.0.1:4000';
+const programmeRedirectLookup = createProgrammeRedirectLookup(backendOrigin);
 const backendUrl = new URL(backendOrigin);
 const backendClient = backendUrl.protocol === 'https:' ? https : http;
 const SSR_TIMEOUT_MS = 20000;
@@ -536,6 +538,9 @@ app.get('*', async (req, res) => {
     } else if (statusCode === 200 && !isKnownRoute(req.originalUrl)) {
       statusCode = 404;
     }
+
+    const movedProgramme = await programmeRedirectTarget({ path: req.path, statusCode, html, lookup: programmeRedirectLookup });
+    if (movedProgramme) return movedTo(req, res, movedProgramme);
 
     if (!html.trim() || html.includes('<app-root></app-root>')) {
       // Private/auth pages (noindex, rendered client-side) are not a server failure: serve the shell with 200 + noindex
