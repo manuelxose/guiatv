@@ -74,7 +74,7 @@ function viewAfter(before: MediaCatalogEntry, input: MediaCatalogUpsertInput): D
 
 /**
  * Fetches the full TMDB detail (credits, created_by, seasons, networks, es-ES overview with an English fallback) of each
- * catalogue row, in the given order, and writes it unless this is a dry run. One row's failure never stops the batch.
+ * catalogue row (English overview only when the row has no synopsis at all), in the given order, and writes it unless this is a dry run. One row's failure never stops the batch.
  */
 export async function enrichCatalogDetails(entries: MediaCatalogEntry[], deps: TmdbDetailDeps, exampleCount = 10): Promise<TmdbDetailReport> {
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
@@ -95,7 +95,8 @@ export async function enrichCatalogDetails(entries: MediaCatalogEntry[], deps: T
       continue;
     }
     report.fetched += 1;
-    const english = detail.overview?.trim() ? undefined : (await call(type, id, 'en-US'))?.overview;
+    // English only fills an empty row: a Spanish EPG synopsis beats a foreign-language one.
+    const english = detail.overview?.trim() || entry.synopsis?.trim() ? undefined : (await call(type, id, 'en-US'))?.overview;
     const input = detailToUpsert(detail, type, english);
     if (!input) continue;
     if (input.synopsisLanguage === 'en') report.englishSynopsis += 1;

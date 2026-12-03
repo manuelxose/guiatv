@@ -66,8 +66,8 @@ test('without a Spanish overview the English one is stored and flagged', async (
   assert.equal(report.englishSynopsis, 1);
 });
 
-test('an empty overview in both languages keeps the stored synopsis', async () => {
-  const tmdb = stubTmdb({ 'tv:6809:es-ES': { ...hormiguero, overview: '' } });
+test('a stored Spanish synopsis is kept rather than replaced by an English overview', async () => {
+  const tmdb = stubTmdb({ 'tv:6809:es-ES': { ...hormiguero, overview: '' }, 'tv:6809:en-US': { ...hormiguero, overview: 'Talk show.' } });
   const written: MediaCatalogUpsertInput[] = [];
 
   await enrichCatalogDetails([entry({ synopsis: 'Sinopsis de la EPG.' })], { tmdb, delayMs: 0, sleep: noSleep, upsert: async (input) => written.push(input) });
