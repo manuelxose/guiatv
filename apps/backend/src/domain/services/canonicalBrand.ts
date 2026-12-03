@@ -16,11 +16,15 @@ export interface EpisodeParts {
 
 const NEVER_SPLIT = new Set((exceptions as string[]).map((t) => normalizeTvToken(t, ' ')));
 const TRAILING_PART = /\bparte\s+\d{1,2}\)?$/i;
-const EPISODE_MARKER = /^(?:cap[ií]tulo|episodio|ep\.?)\s*\d+\b|\b[ST]\d{1,2}\s*E\d{1,4}\b/i;
+const SPORTS_SEASON = /^(.+?)\s*\(T\d{2}\/\d{2}\)(?::\s*(.+))?$/;
+const EPISODE_MARKER =/^(?:cap[ií]tulo|episodio|ep\.?)\s*\d+\b|\b[ST]\d{1,2}\s*E\d{1,4}\b/i;
 
 export function parseEpisodeTitle(title: string | null | undefined): EpisodeParts {
   const raw = String(title ?? '').trim();
   if (!raw || NEVER_SPLIT.has(normalizeTvToken(raw, ' '))) return { seriesTitle: raw };
+  // "Liga F (T26/27): Atlético - Badalona": a sports season (2026/27), not season 26 of a series.
+  const sport = SPORTS_SEASON.exec(raw);
+  if (sport) return { seriesTitle: sport[1], ...(sport[2] ? { episodeTitle: sport[2] } : {}) };
   const p = parseEpgTitle(raw);
   // "Atrápame si puedes · Capítulo 114": the separator is confirmed by the marker after it.
   const markedSeparator = p.evidenceSource === 'title_separator' && EPISODE_MARKER.test(p.episodeTitle ?? '');

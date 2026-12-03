@@ -59,6 +59,13 @@ test('parseEpisodeTitle keeps the installment as data', () => {
   });
 });
 
+test('parseEpisodeTitle reads "(T26/27)" as a sports season, not season 26', () => {
+  assert.deepEqual(parseEpisodeTitle('Liga F (T26/27): Atlético de Madrid - Badalona Women'), {
+    seriesTitle: 'Liga F', episodeTitle: 'Atlético de Madrid - Badalona Women',
+  });
+  assert.deepEqual(parseEpisodeTitle('Manchester City TV (T26/27)'), { seriesTitle: 'Manchester City TV' });
+});
+
 test('buildCanonicalBrandKey gives every episode of a series the same key', () => {
   assert.equal(buildCanonicalBrandKey('Aída T6 E92 · Héroe por delincuente'), 'aida');
   assert.equal(buildCanonicalBrandKey('Aída T3 E1 · Otro capítulo'), 'aida');
