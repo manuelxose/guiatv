@@ -150,6 +150,21 @@ export function initializeJobs(options: {
   );
   console.log('  - syncArticleFeeds: cada hora en el minuto 20 (20 * * * *)');
 
+  // A5: refreshes TMDB details of brand-linked works (30-day window). It writes to media_catalog, so it stays off until
+  // TMDB_DETAIL_REFRESH_CRON=1 is set after the first production run has been reviewed.
+  if (process.env.TMDB_DETAIL_REFRESH_CRON === '1') {
+    const runTmdbDetails = createIsolatedJobRunner(join(__dirname, '../scripts/tmdb-detail-enrichment.js'));
+    const cronTmdbDetails = register('tmdbDetailEnrichment', 'Detalles TMDB de obras enlazadas', '30 4 * * *', runTmdbDetails);
+    cron.schedule('30 4 * * *', async () => {
+      try {
+        await cronTmdbDetails();
+      } catch (error) {
+        console.error('Error ejecutando tmdbDetailEnrichment:', error);
+      }
+    }, { timezone: 'Europe/Madrid' });
+    console.log('  - tmdbDetailEnrichment: cada dia a las 4:30 (30 4 * * *)');
+  }
+
   if (options.refreshFootballHome) {
     register('footballHomeReadModel', 'Modelo de portada de fútbol', '* * * * *', async () => options.refreshFootballHome?.(), false);
     const refresh = async () => {

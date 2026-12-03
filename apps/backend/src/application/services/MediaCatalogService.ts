@@ -1,6 +1,6 @@
 import { ICacheRepository } from '@/domain/repositories/ICacheRepository';
-import { IMediaCatalogRepository } from '@/domain/repositories/IMediaCatalogRepository';
-import { MediaCatalogEntry, MediaContentType } from '@/domain/entities/MediaCatalogEntry';
+import { IMediaCatalogRepository, MediaCatalogUpsertInput } from '@/domain/repositories/IMediaCatalogRepository';
+import { MediaCatalogEntry } from '@/domain/entities/MediaCatalogEntry';
 import { TMDBDetailResult, TMDBService } from '@/infrastructure/external/TMDBService';
 import { StaleWhileRevalidateCache } from '@/infrastructure/cache/StaleWhileRevalidateCache';
 import { l1Cache } from '@/infrastructure/cache/L1Cache';
@@ -192,8 +192,6 @@ export class MediaCatalogService {
     tmdbId: number,
     tmdbType: 'movie' | 'tv'
   ): Promise<TMDBDetailResult | null> {
-    const contentType: MediaContentType = tmdbType === 'tv' ? 'series' : 'movie';
-
     let existing: MediaCatalogEntry | null = null;
     try {
       existing = await measureTiming('media', () => this.repository.findByTmdbId(tmdbType, tmdbId));
@@ -219,7 +217,7 @@ export class MediaCatalogService {
       if (detail) {
         // Write-through is fire-and-forget: a slow/failed persist must never
         // block the response that triggered it.
-        this.persist(detail, tmdbType, contentType).catch((error) => {
+        this.persist(detail, tmdbType).catch((error) => {
           serviceLogger.warn('Failed to persist TMDB detail to media catalog', {
             tmdbId,
             tmdbType,
@@ -246,44 +244,63 @@ export class MediaCatalogService {
 
   private async persist(
     detail: TMDBDetailResult,
-    tmdbType: 'movie' | 'tv',
-    contentType: MediaContentType
+    tmdbType: 'movie' | 'tv'
   ): Promise<void> {
-    const title = detail.title || detail.name || '';
-    if (!title) return;
-
-    await this.repository.upsert({
-      tmdbId: detail.id,
-      tmdbType,
-      contentType,
-      title,
-      originalTitle: detail.original_title || detail.original_name,
-      canonicalGenres: (detail.genres || []).map((genre) => genre.name).filter(Boolean),
-      tmdbGenres: (detail.genres || []).map((genre) => ({ id: genre.id, name: genre.name })),
-      synopsis: detail.overview,
-      year: extractYear(detail.release_date || detail.first_air_date),
-      runtimeMinutes:
-        typeof detail.runtime === 'number'
-          ? detail.runtime
-          : Array.isArray(detail.episode_run_time)
-            ? detail.episode_run_time[0]
-            : undefined,
-      rating: detail.vote_average,
-      voteCount: detail.vote_count,
-      posterPath: detail.poster_path || undefined,
-      backdropPath: detail.backdrop_path || undefined,
-      castSummary: (detail.credits?.cast || []).slice(0, 10).map((member) => ({
-        name: member.name,
-        character: member.character,
-        profilePath: member.profile_path || undefined,
-      })),
-      directors: (detail.credits?.crew || [])
-        .filter((member) => member.job === 'Director' || member.job === 'Creator')
-        .map((member) => member.name),
-      metadataSource: 'tmdb',
-      markEnrichedNow: true,
-    });
+    const input = detailToUpsert(detail, tmdbType);
+    if (input) await this.repository.upsert(input);
   }
+}
+
+/**
+ * The catalogue row a full TMDB detail fetch produces. `englishOverview` fills `synopsis` (flagged 'en') only when
+ * TMDB has no Spanish overview; an empty overview never blanks a synopsis already stored.
+ */
+export function detailToUpsert(
+  detail: TMDBDetailResult,
+  tmdbType: 'movie' | 'tv',
+  englishOverview?: string
+): MediaCatalogUpsertInput | null {
+  const title = detail.title || detail.name || '';
+  if (!title) return null;
+  const spanish = detail.overview?.trim();
+  const english = !spanish && englishOverview?.trim() ? englishOverview.trim() : undefined;
+  const names = (list?: Array<{ name: string }>) => (list || []).map((item) => item.name).filter(Boolean);
+
+  return {
+    tmdbId: detail.id,
+    tmdbType,
+    contentType: tmdbType === 'tv' ? 'series' : 'movie',
+    title,
+    originalTitle: detail.original_title || detail.original_name,
+    canonicalGenres: (detail.genres || []).map((genre) => genre.name).filter(Boolean),
+    tmdbGenres: (detail.genres || []).map((genre) => ({ id: genre.id, name: genre.name })),
+    synopsis: spanish || english,
+    synopsisLanguage: spanish ? 'es' : english ? 'en' : undefined,
+    year: extractYear(detail.release_date || detail.first_air_date),
+    runtimeMinutes:
+      typeof detail.runtime === 'number'
+        ? detail.runtime
+        : Array.isArray(detail.episode_run_time)
+          ? detail.episode_run_time[0]
+          : undefined,
+    rating: detail.vote_average,
+    voteCount: detail.vote_count,
+    posterPath: detail.poster_path || undefined,
+    backdropPath: detail.backdrop_path || undefined,
+    castSummary: (detail.credits?.cast || []).slice(0, 10).map((member) => ({
+      name: member.name,
+      character: member.character,
+      profilePath: member.profile_path || undefined,
+    })),
+    directors: (detail.credits?.crew || [])
+      .filter((member) => member.job === 'Director' || member.job === 'Creator')
+      .map((member) => member.name),
+    ...(tmdbType === 'tv'
+      ? { creators: names(detail.created_by), numberOfSeasons: detail.number_of_seasons, networks: names(detail.networks) }
+      : {}),
+    metadataSource: 'tmdb',
+    markEnrichedNow: true,
+  };
 }
 
 function buildDetailKey(tmdbType: 'movie' | 'tv', tmdbId: number): string {
@@ -323,6 +340,10 @@ function toTmdbDetailResult(entry: MediaCatalogEntry): TMDBDetailResult {
       : entry.canonicalGenres.map((name, index) => ({ id: -1 - index, name })),
     runtime: !isTv ? entry.runtimeMinutes : undefined,
     episode_run_time: isTv && entry.runtimeMinutes ? [entry.runtimeMinutes] : undefined,
+    created_by: isTv ? entry.creators.map((name) => ({ name })) : undefined,
+    number_of_seasons: isTv ? entry.numberOfSeasons : undefined,
+    networks: isTv ? entry.networks.map((name) => ({ name })) : undefined,
+    overview_language: entry.synopsisLanguage === 'en' ? 'en' : undefined,
     credits: {
       cast: entry.castSummary.map((member) => ({
         name: member.name,

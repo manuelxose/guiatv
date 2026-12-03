@@ -131,6 +131,10 @@ export class MongoMediaCatalogRepository implements IMediaCatalogRepository {
     if (input.backdropPath !== undefined) set.backdropPath = input.backdropPath;
     if (input.castSummary !== undefined) set.castSummary = input.castSummary;
     if (input.directors !== undefined) set.directors = input.directors;
+    if (input.creators !== undefined) set.creators = input.creators;
+    if (input.numberOfSeasons !== undefined) set.numberOfSeasons = input.numberOfSeasons;
+    if (input.networks !== undefined) set.networks = input.networks;
+    if (input.synopsisLanguage !== undefined) set.synopsisLanguage = input.synopsisLanguage;
     if (input.markEnrichedNow) set.lastEnrichedAt = new Date();
 
     const filter = input.tmdbId
@@ -212,6 +216,10 @@ export class MongoMediaCatalogRepository implements IMediaCatalogRepository {
       backdropPath: doc.backdropPath,
       castSummary: Array.isArray(doc.castSummary) ? doc.castSummary : [],
       directors: Array.isArray(doc.directors) ? doc.directors : [],
+      creators: Array.isArray(doc.creators) ? doc.creators : [],
+      numberOfSeasons: doc.numberOfSeasons,
+      networks: Array.isArray(doc.networks) ? doc.networks : [],
+      synopsisLanguage: doc.synopsisLanguage,
       metadataSource: doc.metadataSource || 'epg',
       lastEnrichedAt: doc.lastEnrichedAt,
       createdAt: doc.createdAt,

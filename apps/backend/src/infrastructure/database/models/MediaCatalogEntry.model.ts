@@ -36,6 +36,10 @@ export interface IMediaCatalogDocument {
   backdropPath?: string;
   castSummary: IMediaCastMember[];
   directors: string[];
+  creators: string[];
+  numberOfSeasons?: number;
+  networks: string[];
+  synopsisLanguage?: 'es' | 'en';
   metadataSource: 'tmdb' | 'epg' | 'manual' | 'backfill';
   lastEnrichedAt?: Date;
   createdAt: Date;
@@ -79,6 +83,10 @@ const MediaCatalogSchema = new Schema<IMediaCatalogDocument>(
     backdropPath: { type: String, trim: true },
     castSummary: { type: [MediaCastMemberSchema], default: [] },
     directors: { type: [String], default: [] },
+    creators: { type: [String], default: [] },
+    numberOfSeasons: { type: Number },
+    networks: { type: [String], default: [] },
+    synopsisLanguage: { type: String, enum: ['es', 'en'] },
     metadataSource: {
       type: String,
       enum: ['tmdb', 'epg', 'manual', 'backfill'],
