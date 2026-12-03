@@ -71,3 +71,9 @@
 .embed-widget--dark .embed-widget__brand {
   color: var(--spotify-white);
 }
+
+.embed-widget__grid {
+  // The frame height minus the header: the grid scrolls inside, the page does not.
+  --epg-height: calc(100vh - 120px);
+  --epg-font: inherit;
+}

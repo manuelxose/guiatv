@@ -1,17 +1,26 @@
-<div
-  class="embed-widget"
-  [class.embed-widget--light]="config.theme === 'light'"
-  [class.embed-widget--dark]="config.theme === 'dark'"
->
+@let a = attrs();
+<div class="embed-widget" [class.embed-widget--light]="a.theme === 'light'" [class.embed-widget--dark]="a.theme === 'dark'">
   <header class="embed-widget__header">
     <div>
       <p class="embed-widget__eyebrow">Guía TV</p>
-      <h1 class="embed-widget__title">Programación en directo</h1>
+      <h1 class="embed-widget__title">Parrilla de programación</h1>
     </div>
     <a href="https://guiaprogramaciontv.com" target="_blank" rel="noopener noreferrer" class="embed-widget__brand">
       Powered by Guía TV
     </a>
   </header>
 
-  <app-program-list mode="embed" [embedConfig]="config"></app-program-list>
+  <epg-grid
+    class="embed-widget__grid"
+    [attr.src]="a.src"
+    [attr.theme]="a.theme"
+    [attr.limit]="a.limit"
+    [attr.hours]="a.hours"
+    [attr.refresh]="a.refresh"
+    [attr.from]="a.from"
+    [attr.channels]="a.channels"
+    time-zone="Europe/Madrid"
+    lang="es"
+    (click)="onGridClick($event)"
+  ></epg-grid>
 </div>

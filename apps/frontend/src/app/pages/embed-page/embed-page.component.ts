@@ -23,43 +23,56 @@ interface EmbedParam {
 })
 export class EmbedPageComponent implements OnInit {
   public copied = false;
-  private readonly previewPath =
-    '/embed/programacion?theme=light&channels=5&date=today&autorefresh=300&lang=es';
+  private readonly previewPath = '/embed/programacion?theme=light&channels=8&category=tdt&hours=4';
   public readonly previewSrc: SafeResourceUrl;
 
   public readonly embedCode = `<iframe
-  src="https://guiaprogramaciontv.com/embed/programacion?theme=light&channels=5&date=today&autorefresh=300&lang=es"
-  width="390"
-  height="720"
+  src="https://guiaprogramaciontv.com/embed/programacion?theme=light&channels=8&category=tdt&hours=4"
+  width="100%"
+  height="640"
   frameborder="0"
-  title="Programación TV embebida"
+  title="Parrilla de programación TV"
   loading="lazy">
 </iframe>`;
 
+  /** The same grid without an iframe: a framework-agnostic Web Component fed by the public widget API. */
+  public readonly componentCode = `<script type="module" src="https://guiaprogramaciontv.com/assets/widget/epg-grid.js"></script>
+<epg-grid
+  src="https://guiaprogramaciontv.com/v2/widget/grid?group=tdt"
+  limit="8"
+  hours="4"
+  theme="light"
+  time-zone="Europe/Madrid">
+</epg-grid>`;
+
   public readonly params: EmbedParam[] = [
     { name: 'theme', type: 'string', description: '"light" o "dark". Por defecto: light.' },
-    { name: 'channels', type: 'number', description: 'Límite visible de canales (1-20). Por defecto: 5.' },
-    { name: 'channelIds', type: 'csv', description: 'Ids exactos de canal; tiene prioridad sobre el límite numérico.' },
+    { name: 'channels', type: 'number', description: 'Canales por página (1-100); «Cargar más» trae los siguientes. Por defecto: 5.' },
+    { name: 'channelIds', type: 'csv', description: 'Ids exactos de canal, en ese orden.' },
+    { name: 'hours', type: 'number', description: 'Horas visibles en la parrilla (1-24). Por defecto: 6.' },
     { name: 'date', type: 'string', description: '"yesterday", "today", "tomorrow", "after_tomorrow" o YYYYMMDD.' },
-    { name: 'timeSlot', type: 'number', description: 'Franja inicial de 0 a 7.' },
+    { name: 'timeSlot', type: 'number', description: 'Hora de inicio en tramos de 3 h: 0 = 00:00 … 6 = 18:00, 7 = 21:00. Sin él, la hora actual.' },
     { name: 'channelTypes', type: 'csv', description: 'TDT,AUTONOMICO,MOVISTAR,CABLE,OTT.' },
-    { name: 'category', type: 'string', description: 'Alias legacy de tipo: "tdt", "autonomicos", "tvpago" o "todos".' },
-    { name: 'autorefresh', type: 'number', description: 'Autorefresco en segundos. Mínimo 60.' },
-    { name: 'lang', type: 'string', description: 'Compatibilidad actual: solo "es".' },
+    { name: 'category', type: 'string', description: 'Alias de tipo: "tdt", "autonomicos", "tvpago" o "todos".' },
+    { name: 'autorefresh', type: 'number', description: 'Autorrefresco en segundos (60-3600). Por defecto: 300.' },
   ];
 
   public readonly examples: EmbedExample[] = [
     {
-      title: 'Widget claro con cinco canales',
-      code: '<iframe src="https://guiaprogramaciontv.com/embed/programacion?theme=light&channels=5&date=today" width="390" height="720" frameborder="0" loading="lazy"></iframe>',
+      title: 'Parrilla TDT de esta noche',
+      code: '<iframe src="https://guiaprogramaciontv.com/embed/programacion?theme=light&category=tdt&channels=8&timeSlot=7" width="100%" height="640" frameborder="0" loading="lazy"></iframe>',
     },
     {
-      title: 'Widget oscuro con TV de pago',
-      code: '<iframe src="https://guiaprogramaciontv.com/embed/programacion?theme=dark&category=tvpago&channels=8&timeSlot=6" width="420" height="760" frameborder="0"></iframe>',
+      title: 'TV de pago en tema oscuro',
+      code: '<iframe src="https://guiaprogramaciontv.com/embed/programacion?theme=dark&category=tvpago&channels=10&hours=6" width="100%" height="700" frameborder="0" loading="lazy"></iframe>',
     },
     {
       title: 'Selección exacta de canales',
-      code: '<iframe src="https://guiaprogramaciontv.com/embed/programacion?theme=light&channelIds=la_1,antena_3,telecinco&autorefresh=300" width="420" height="760" frameborder="0"></iframe>',
+      code: '<iframe src="https://guiaprogramaciontv.com/embed/programacion?theme=light&channelIds=la_1,antena_3,telecinco&autorefresh=300" width="100%" height="420" frameborder="0" loading="lazy"></iframe>',
+    },
+    {
+      title: 'API pública del widget (JSON, CORS abierto)',
+      code: 'GET https://guiaprogramaciontv.com/v2/widget/grid?group=tdt&hours=6&limit=30&page=1&from=2026-12-03T20:00:00Z',
     },
   ];
 
