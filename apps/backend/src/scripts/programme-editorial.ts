@@ -16,18 +16,21 @@ import { TVProgramBrandModel } from '../infrastructure/database/models/TVProgram
 import { TVReadAiringModel } from '../infrastructure/database/models/TVReadAiring.model';
 import { buildProgrammeEditorial, type CuratedEditorial } from '../domain/services/programmeEditorial';
 import { logger } from '../shared/utils/logger';
+// Imported, not read from src/: tsc copies it into dist, and a release ships dist only.
+import seedData from '../shared/data/programme-editorial.json';
 
 const SPANISH_SCOPES = ['national_tdt', 'regional', 'spanish_pay', 'spanish_ott'];
 const TOP100_SCOPES = ['national_tdt', 'regional'];
 // EPG fillers, not programmes.
 const PLACEHOLDERS = ['no_data', 'no_game_today', 'signing_off', 'sin_emision', 'fin_de_emision'];
+// --top100 edits the source file; it runs from a checkout.
 const SEED = path.resolve(__dirname, '../../src/shared/data/programme-editorial.json');
 const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '');
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 const since = () => ymd(new Date(Date.now() - 30 * 864e5));
 
 type SeedEntry = CuratedEditorial & { brandKey: string; title: string };
-const readSeed = (): SeedEntry[] => (fs.existsSync(SEED) ? JSON.parse(fs.readFileSync(SEED, 'utf8')) : []);
+export const readSeed = (): SeedEntry[] => seedData as SeedEntry[];
 
 async function top100(csvPath: string): Promise<void> {
   const rows = await TVReadAiringModel.aggregate([
