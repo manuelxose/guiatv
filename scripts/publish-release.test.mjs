@@ -24,7 +24,10 @@ test('a release includes and runs the editorial runner from the same checkout', 
     mkdirSync(join(root, 'apps/backend'), { recursive: true });
     cpSync(resolve('apps/backend/dist'), join(root, 'apps/backend/dist'), { recursive: true });
     put('apps/frontend/dist/guiatv/browser/index.html', 'frontend');
-    for (const file of ['ssr-server.mjs', 'ssr-canonical.mjs', 'ssr-cache.mjs']) put(`apps/frontend/scripts/${file}`, '');
+    const ssrServer = readFileSync(resolve('apps/frontend/scripts/ssr-server.mjs'), 'utf8');
+    const ssrHelpers = [...ssrServer.matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map((m) => m[1]);
+    put('apps/frontend/scripts/ssr-server.mjs', ssrServer);
+    for (const file of ssrHelpers) put(`apps/frontend/scripts/${file}`, '');
     put('releases/20261104000000/release.json', '{}');
     put('releases/20261104000000/artifacts/m11b/runs/evidence.json', 'previous evidence');
     symlinkSync(join(root, 'releases/20261104000000'), join(root, 'current'), 'junction');
@@ -33,6 +36,8 @@ test('a release includes and runs the editorial runner from the same checkout', 
     assert.equal(published.status, 0, published.stderr);
     assert.equal(readFileSync(join(root, 'releases/20261104000000/artifacts/m11b/runs/evidence.json'), 'utf8'), 'previous evidence');
     assert.deepEqual(readFileSync(join(root, 'current/scripts/editorial-agents.mjs')), runner);
+    assert.ok(ssrHelpers.includes('ssr-programme-redirect.mjs'));
+    for (const file of ssrHelpers) assert.ok(existsSync(join(root, 'current/apps/frontend/scripts', file)), `release misses ${file}, which ssr-server.mjs imports`);
     const cwd = join(root, 'current');
     const entrypoint = spawnSync(process.execPath, ['scripts/editorial-agents.mjs', 'invalid'], { cwd, encoding: 'utf8' });
     assert.equal(entrypoint.status, 2, entrypoint.stderr);
