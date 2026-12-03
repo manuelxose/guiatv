@@ -20,6 +20,11 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '');
 const arg = (name: string, fallback: number) => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]) || fallback;
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : 0);
 
+/** A row is due when never fully enriched, older than the refresh window, or a series written before A5 (no series fields). */
+export function isDetailDue(row: { lastEnrichedAt?: Date | string | null; preA5Series?: boolean }, cutoff: number): boolean {
+  return Boolean(row.preA5Series) || !row.lastEnrichedAt || new Date(row.lastEnrichedAt).getTime() < cutoff;
+}
+
 export async function tmdbDetailEnrichment(dryRun: boolean, limit: number, delayMs: number): Promise<void> {
   if (dryRun) installReadOnlyGuard();
   await connectMongoDB();
@@ -39,7 +44,11 @@ export async function tmdbDetailEnrichment(dryRun: boolean, limit: number, delay
 
     const rows = await MediaCatalogModel.find(
       { _id: { $in: linkedIds }, tmdbId: { $ne: null }, tmdbType: { $ne: null } },
-      { tmdbId: 1, tmdbType: 1, lastEnrichedAt: 1, hasCast: { $gt: [{ $size: { $ifNull: ['$castSummary', []] } }, 0] } }
+      {
+        tmdbId: 1, tmdbType: 1, lastEnrichedAt: 1, hasCast: { $gt: [{ $size: { $ifNull: ['$castSummary', []] } }, 0] },
+        // Series enriched before A5 lack the series fields; every A5 write sets `networks` (even []), so this queues them once.
+        preA5Series: { $and: [{ $eq: ['$tmdbType', 'tv'] }, { $eq: [{ $type: '$networks' }, 'missing'] }] },
+      }
     ).lean();
     const withCast = new Set(rows.filter((r: any) => r.hasCast).map((r) => String(r._id)));
     const brandsWithCast = (cast: Set<string>) => rowOfBrand.filter((id) => id && cast.has(id)).length;
@@ -49,8 +58,9 @@ export async function tmdbDetailEnrichment(dryRun: boolean, limit: number, delay
     const upcomingTmdb = new Set((await TVReadAiringModel.distinct('program.tmdbId', { date: { $gte: today }, 'program.tmdbId': { $ne: null } })).map(Number));
     const cutoff = Date.now() - REFRESH_DAYS * 864e5;
     const isUpcoming = (r: any) => upcoming.has(String(r._id)) || upcomingTmdb.has(r.tmdbId);
+    const isDue = (r: any) => isDetailDue(r, cutoff);
     const queue = rows
-      .filter((r) => !r.lastEnrichedAt || new Date(r.lastEnrichedAt).getTime() < cutoff)
+      .filter(isDue)
       .sort((a, b) => Number(isUpcoming(b)) - Number(isUpcoming(a)) || (a.lastEnrichedAt ? +new Date(a.lastEnrichedAt) : 0) - (b.lastEnrichedAt ? +new Date(b.lastEnrichedAt) : 0))
       .slice(0, limit);
 
@@ -80,7 +90,7 @@ export async function tmdbDetailEnrichment(dryRun: boolean, limit: number, delay
       // pct: of every brand with a tmdbId; pctOfResolved: of those whose tmdbId names a catalogue row (the rest have no work to enrich).
       coverageBefore: { brandsWithCast: brandsWithCast(withCast), pct: pct(brandsWithCast(withCast), brands.length), pctOfResolved: pct(brandsWithCast(withCast), resolved) },
       coverageAfter: { brandsWithCast: brandsWithCast(castAfter), pct: pct(brandsWithCast(castAfter), brands.length), pctOfResolved: pct(brandsWithCast(castAfter), resolved) },
-      queue: { due: rows.filter((r) => !r.lastEnrichedAt || new Date(r.lastEnrichedAt).getTime() < cutoff).length, upcoming: queue.filter(isUpcoming).length, processed: entries.length, limit },
+      queue: { due: rows.filter(isDue).length, preA5Series: rows.filter((r: any) => r.preA5Series).length, upcoming: queue.filter(isUpcoming).length, processed: entries.length, limit },
       ...report,
     }, null, 1));
   } finally {
