@@ -251,8 +251,10 @@ cpSync(frontendServerScript, join(releaseFrontendRoot, 'scripts/ssr-server.mjs')
 cpSync(editorialRunnerScript, join(releaseDir, 'scripts/editorial-agents.mjs'));
 cpSync(editorialLedgerScript, join(releaseDir, 'scripts/editorial-job-ledger.mjs'));
 cpSync(editorialDrafts, join(releaseDir, 'docs/seo/editorial-drafts/publish.json'));
-// Imported by ssr-server.mjs.
-for (const helper of ['ssr-canonical.mjs', 'ssr-cache.mjs']) {
+// Every sibling module ssr-server.mjs imports ships with it: a hand-kept list missed B2's helper and the new SSR
+// could not start, so every deploy rolled back (2026-12-03). Helpers import no siblings of their own.
+const ssrHelpers = [...readFileSync(frontendServerScript, 'utf8').matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map((m) => m[1]);
+for (const helper of ssrHelpers) {
   cpSync(resolve(projectRoot, 'apps/frontend/scripts', helper), join(releaseFrontendRoot, 'scripts', helper));
 }
 const carriedBrowserAssetCount = carryForwardBrowserAssets(
