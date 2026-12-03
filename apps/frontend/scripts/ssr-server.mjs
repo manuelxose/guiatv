@@ -339,8 +339,15 @@ app.get('/canales/:slug', async (req, res, next) => {
 });
 
 app.get('/canales/:id', (req, res, next) =>
-  req.params.id.includes('_') ? movedTo(req, res, `/canales/${encodeURIComponent(req.params.id.replace(/_/g, '-'))}`) : next()
+  /[_A-Z]/.test(req.params.id) ? movedTo(req, res, `/canales/${encodeURIComponent(req.params.id.replace(/_/g, '-').toLowerCase())}`) : next()
 );
+// Slugs are lowercase: `/programas/El-Senor-…` answered 200 as a duplicate of the lowercase page.
+app.get('/programas/:slug', (req, res, next) =>
+  /[A-Z]/.test(req.params.slug) ? movedTo(req, res, `/programas/${encodeURIComponent(req.params.slug.toLowerCase())}`) : next()
+);
+// The standings hub picks its first competition client-side, which SSR answered as a 302 to a duplicate.
+// shortcut: LaLiga is the first competition with a table (prioritizeSpanishLeague); revisit if that ordering changes.
+app.get('/deportes/futbol/clasificaciones', (req, res) => movedTo(req, res, '/deportes/futbol/clasificaciones/laliga'));
 // Editorial posts merged into one canonical guide (docs/seo/editorial-drafts/consolidation-map.md): old slug -> new slug.
 const PLAN_GUIDE = 'netflix-hbo-max-disney-prime-video-que-plan-elegir';
 const EDITORIAL_REDIRECTS = {
