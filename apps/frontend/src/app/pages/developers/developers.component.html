@@ -1,0 +1,85 @@
+<app-panel-shell sideLabel="Programación TV" contextLabel="Desarrolladores" [contextHidden]="true">
+<app-panel-nav panelSide title="Programación TV" [links]="sideLinks"></app-panel-nav>
+
+<article class="embed-doc">
+  <header class="embed-doc__masthead">
+    <p class="embed-doc__eyebrow">Desarrolladores</p>
+    <h1>API pública y widget de Guía TV</h1>
+    <p class="embed-doc__lead">
+      Los mismos datos que usa la web: canales, programación y catálogo en JSON, y una parrilla de programación lista
+      para insertar en cualquier página.
+    </p>
+    <div class="embed-doc__actions">
+      <a class="embed-doc__copy" href="/v2/docs">Referencia OpenAPI</a>
+      <a class="embed-doc__chip" routerLink="/embed">Widget de parrilla</a>
+    </div>
+  </header>
+
+  <section class="embed-doc__section" aria-labelledby="dev-endpoints">
+    <div class="embed-doc__section-head">
+      <h2 id="dev-endpoints">Endpoints públicos</h2>
+      <p>Solo lectura, sin clave. Las fechas van en ISO 8601 y la zona horaria de la guía es <code>Europe/Madrid</code>.</p>
+    </div>
+    <div class="embed-doc__table" role="region" aria-label="Endpoints públicos" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Método</th><th scope="col">Ruta</th><th scope="col">Uso</th></tr></thead>
+        <tbody>
+          @for (endpoint of endpoints; track endpoint.path) {
+            <tr><td>GET</td><td><code>{{ endpoint.path }}</code></td><td>{{ endpoint.description }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="embed-doc__note">
+      La referencia completa, con parámetros y esquemas, está en <a href="/v2/docs">/v2/docs</a>.
+    </p>
+  </section>
+
+  <section class="embed-doc__section" aria-labelledby="dev-widget">
+    <div class="embed-doc__section-head">
+      <h2 id="dev-widget">Widget de parrilla</h2>
+      <p>
+        Canales en filas y horas en columnas. Al pulsar un programa se abre su ficha dentro del propio widget, sin salir
+        de tu página. Configúralo y copia el código en <a routerLink="/embed">la página del widget</a>.
+      </p>
+    </div>
+    <dl class="embed-doc__facts">
+      <div><dt>Iframe</dt><dd><code>/embed/programacion</code></dd></div>
+      <div><dt>Web Component</dt><dd><code>/assets/widget/epg-grid.js</code></dd></div>
+      <div><dt>API del widget</dt><dd><code>GET /v2/widget/grid</code></dd></div>
+      <div><dt>oEmbed</dt><dd><code>GET /v2/oembed?url=…</code></dd></div>
+    </dl>
+  </section>
+
+  <section class="embed-doc__section" aria-labelledby="dev-examples">
+    <div class="embed-doc__section-head">
+      <h2 id="dev-examples">Ejemplos</h2>
+    </div>
+    <h3 class="embed-doc__table-title">cURL · parrilla del widget</h3>
+    <pre tabindex="0" aria-label="Ejemplo cURL"><code>{{ curlExample }}</code></pre>
+    <h3 class="embed-doc__table-title">JavaScript · programación de un canal</h3>
+    <pre tabindex="0" aria-label="Ejemplo JavaScript"><code>{{ jsExample }}</code></pre>
+    <h3 class="embed-doc__table-title">Python</h3>
+    <pre tabindex="0" aria-label="Ejemplo Python"><code>{{ pythonExample }}</code></pre>
+  </section>
+
+  <section class="embed-doc__section" aria-labelledby="dev-response">
+    <div class="embed-doc__section-head">
+      <h2 id="dev-response">Formato de respuesta</h2>
+      <p>
+        Los endpoints de <code>/v2</code> responden con un sobre común. La excepción es <code>/v2/widget/grid</code>, que
+        devuelve directamente el contrato del widget.
+      </p>
+    </div>
+    <pre tabindex="0" aria-label="Ejemplo de respuesta"><code>{{ responseExample }}</code></pre>
+    <ul class="embed-doc__list">
+      <li>Los endpoints personalizados, como <code>/v2/discovery/for-you</code>, necesitan sesión.</li>
+      <li>Hay límite de peticiones por IP: cachea las respuestas en tu lado cuando puedas.</li>
+      <li>
+        Para integraciones, incidencias o acuerdos de uso, escribe a
+        <a href="mailto:dev@tecnoriasl.com">dev&#64;tecnoriasl.com</a>.
+      </li>
+    </ul>
+  </section>
+</article>
+</app-panel-shell>

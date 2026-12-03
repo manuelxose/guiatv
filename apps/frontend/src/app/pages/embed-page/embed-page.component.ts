@@ -160,7 +160,9 @@ export class EmbedPageComponent implements OnInit {
           "start": "2026-12-03T19:55:00Z",
           "end": "2026-12-03T20:50:00Z",
           "genre": "Noticias",
-          "url": "/programas/telediario-2"
+          "url": "/programas/telediario-2",
+          "description": "Información nacional e internacional, deportes y el tiempo.",
+          "image": "/storage/programs/telediario-2.webp"
         }
       ]
     }

@@ -79,7 +79,7 @@
 
     <p class="embed-doc__note">
       Los iframes que ya usaban <code>/embed/programacion</code> siguen funcionando con sus parámetros de siempre y ahora
-      muestran esta parrilla. Los enlaces de canales y programas se abren en tu página, no dentro del marco.
+      muestran esta parrilla. Al pulsar un programa, su ficha se abre dentro del widget; los enlaces a Guía TV se abren en una pestaña nueva, así que nadie sale de tu página.
     </p>
   </section>
 
@@ -112,7 +112,7 @@
       </table>
     </div>
     <p class="embed-doc__note">
-      Eventos: <code>programme-select</code> (<code>detail: {{ '{' }} channel, programme {{ '}' }}</code>) y <code>epg-error</code>.
+      Eventos: <code>programme-select</code> (<code>detail: {{ '{' }} channel, programme {{ '}' }}</code>; llama a <code>preventDefault()</code> para gestionar tú el clic en lugar de abrir la ficha) y <code>epg-error</code>.
       Estilo con variables CSS: <code>--epg-bg</code>, <code>--epg-surface</code>, <code>--epg-fg</code>, <code>--epg-muted</code>,
       <code>--epg-line</code>, <code>--epg-accent</code>, <code>--epg-live</code>, <code>--epg-font</code>, <code>--epg-height</code>.
     </p>
@@ -152,8 +152,8 @@
     </div>
     <ul class="embed-doc__list">
       <li><code>window</code>: la ventana pedida, en UTC. Solo aparecen canales con emisiones dentro de ella.</li>
-      <li><code>programmes</code>: las emisiones que la solapan, ordenadas; <code>genre</code> y <code>url</code> pueden ser <code>null</code>.</li>
-      <li><code>logo</code> y <code>url</code> pueden ser relativas: se resuelven contra el origen de la API.</li>
+      <li><code>programmes</code>: las emisiones que la solapan, ordenadas; <code>genre</code>, <code>url</code>, <code>description</code> (máx. 320 caracteres) e <code>image</code> pueden ser <code>null</code>.</li>
+      <li><code>logo</code>, <code>image</code> y <code>url</code> pueden ser relativas: se resuelven contra el origen de la API.</li>
       <li>Los alias de un mismo canal no se repiten: cada canal aparece una vez.</li>
     </ul>
 

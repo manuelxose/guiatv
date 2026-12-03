@@ -167,6 +167,29 @@
   }
 }
 
+a.embed-doc__chip,
+a.embed-doc__copy {
+  text-decoration: none;
+}
+
+.embed-doc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+
+  .embed-doc__copy {
+    margin-left: 0;
+  }
+}
+
+.embed-doc__section-head a,
+.embed-doc__note a,
+.embed-doc__list a {
+  color: var(--portal-text);
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .embed-doc__chip:active,
   .embed-doc__copy:active {

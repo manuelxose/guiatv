@@ -263,8 +263,8 @@ export const routes: Routes = [
       import('./pages/developers/developers.component').then(
         (m) => m.DevelopersComponent
       ),
-    title: 'API para Desarrolladores - Guía TV',
-    data: { layout: 'public-shell' },
+    title: 'API pública y widget para desarrolladores | Guía TV',
+    data: { layout: 'portal-page' },
   },
   {
     path: 'embed/programacion',

@@ -51,7 +51,10 @@ test('widget grid: contract v1, window overlap, channel order, aliases hidden', 
   const { c, dates } = controller([
     { channel: { id: 'la_1', name: 'LA 1', normalizedName: 'la_1', icon: '/storage/la_1.webp' }, items: [
       item('before', '2026-12-03T10:00:00Z', '2026-12-03T17:00:00Z'),
-      item('live', '2026-12-03T17:30:00Z', '2026-12-03T19:00:00Z'),
+      item('live', '2026-12-03T17:30:00Z', '2026-12-03T19:00:00Z', {
+        program: { title: 'live', genre: 'Series', programmePath: '/programas/live', description: `  Una  ${'x'.repeat(400)}` },
+        assets: { poster: { url: '/p.jpg' }, backdrop: { url: '/b.jpg' } },
+      }),
     ] },
     { channel: { id: 'antena_3', name: 'Antena 3' }, items: [item('a3', '2026-12-03T18:00:00Z', '2026-12-03T20:00:00Z')] },
     { channel: { id: 'la_1_alias', name: 'LA 1 alias' }, items: [item('dup', '2026-12-03T18:00:00Z', '2026-12-03T19:00:00Z')] },
@@ -65,9 +68,15 @@ test('widget grid: contract v1, window overlap, channel order, aliases hidden', 
   const la1 = body.channels[1];
   assert.equal(la1.url, '/canales/la-1');
   assert.equal(la1.logo, '/storage/la_1.webp');
-  assert.deepEqual(la1.programmes, [
-    { title: 'live', start: '2026-12-03T17:30:00Z', end: '2026-12-03T19:00:00Z', genre: 'Series', url: '/programas/live' },
-  ]);
+  const [live] = la1.programmes;
+  assert.equal(la1.programmes.length, 1);
+  assert.deepEqual(
+    { title: live.title, start: live.start, end: live.end, genre: live.genre, url: live.url, image: live.image },
+    { title: 'live', start: '2026-12-03T17:30:00Z', end: '2026-12-03T19:00:00Z', genre: 'Series', url: '/programas/live', image: '/b.jpg' },
+  );
+  assert.equal(live.description.length, 320);
+  assert.ok(live.description.startsWith('Una x') && live.description.endsWith('…'));
+  assert.equal(body.channels[0].programmes[0].description, null);
   assert.deepEqual(dates, ['20261202', '20261203']);
   assert.deepEqual(body.page, { page: 1, limit: 30, hasMore: false });
 });
