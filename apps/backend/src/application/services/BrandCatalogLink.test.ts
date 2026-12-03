@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decideBrandLink, decideBrandLinks, type CatalogCandidate } from './BrandCatalogLink';
+import { applyBrandLinksToDay, decideBrandLink, decideBrandLinks, type CatalogCandidate } from './BrandCatalogLink';
 
 const work = (id: string, tmdbId: number, contentType: 'movie' | 'series', normalizedTitle: string, year?: string): CatalogCandidate =>
   ({ id, tmdbId, contentType, title: normalizedTitle, normalizedTitle, year });
@@ -59,4 +59,29 @@ test('decideBrandLinks reads the catalogue once for every brand title and alias'
 
   assert.deepEqual(asked, [['a', 'a2', 'b']]);
   assert.deepEqual(decisions.map((d) => d.outcome), ['linked', 'no_match']);
+});
+
+test('applyBrandLinksToDay links every airing of a brand that one airing gave a tmdbId without a mediaId', async () => {
+  const { TVProgramBrandModel } = await import('@/infrastructure/database/models/TVProgramBrand.model');
+  const original = TVProgramBrandModel.find;
+  (TVProgramBrandModel as any).find = () => ({ lean: async () => [
+    { brandKey: 'aida', tmdbId: 1032, mediaId: 'm-aida' },
+    { brandKey: 'fbi', tmdbId: 32390, mediaId: 'm-fbi' },
+  ] });
+  try {
+    const brands = new Map<string, any>([
+      ['aida', { brandKey: 'aida', title: 'Aída', tmdbId: 1032 }],
+      ['fbi', { brandKey: 'fbi', title: 'FBI', tmdbId: 80748 }],
+    ]);
+    const airings = [
+      { program: { brandKey: 'aida', tmdbId: 1032 } },
+      { program: { brandKey: 'aida' } },
+      { program: { brandKey: 'fbi' } },
+    ];
+    await applyBrandLinksToDay(brands, airings);
+
+    assert.deepEqual(airings.map((a: any) => [a.program.tmdbId, a.program.mediaId]), [[1032, undefined], [1032, 'm-aida'], [undefined, undefined]]);
+  } finally {
+    TVProgramBrandModel.find = original;
+  }
 });

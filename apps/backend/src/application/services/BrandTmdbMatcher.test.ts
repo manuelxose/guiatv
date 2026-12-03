@@ -75,6 +75,19 @@ test('a title that only contains the brand is not a match', async () => {
   assert.equal(d.status, 'no_match');
 });
 
+test('a short programme is never matched to a film of the same title', async () => {
+  const { tmdb, calls } = stubTmdb([], [work(11378, 'Tráfico', { release_date: '1971-04-14' })]);
+  const d = await matchBrandToTmdb({ brandKey: 'trafico', title: 'Trafico', category: 'Otros', durationMinutes: 25 }, tmdb);
+  assert.equal(d.status, 'no_match');
+  assert.deepEqual(calls, ['tv:Trafico']);
+});
+
+test('a slot that airs daily is never matched to a film', async () => {
+  const { tmdb } = stubTmdb([], [work(587219, 'Alienígenas', { release_date: '2017-01-01' })]);
+  const d = await matchBrandToTmdb({ brandKey: 'alienigenas', title: 'Alienígenas', category: 'Documental', durationMinutes: 90, airings: 95 }, tmdb);
+  assert.equal(d.status, 'no_match');
+});
+
 test('the original title also counts as exact', async () => {
   const { tmdb } = stubTmdb([work(82728, 'Bluey', { name: 'Bluey', original_name: 'Bluey' })]);
   const d = await matchBrandToTmdb({ brandKey: 'bluey', title: 'BLUEY' }, tmdb);

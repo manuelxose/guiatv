@@ -14,6 +14,8 @@ export interface BrandForTmdb {
   category?: string;
   durationMinutes?: number;
   year?: number;
+  /** Airings in the candidate window (30 days). */
+  airings?: number;
 }
 
 export interface TmdbSearch {
@@ -31,6 +33,8 @@ const TELESHOPPING = /(teletienda|televenta|infocomercial|shopping|tarot|horosco
 // shortcut: popularity ratio and vote floor tuned on the A4 dry run; revisit if manual review finds false positives.
 const DOMINANCE = 3;
 const MIN_VOTES = 20;
+const MIN_FILM_MINUTES = 70;
+const MAX_FILM_AIRINGS = 20;
 
 const norm = (t: string | undefined) => normalizeTvToken(t ?? '', ' ');
 const yearOf = (r: TMDBResult) => Number((r.release_date || r.first_air_date || '').slice(0, 4)) || undefined;
@@ -88,6 +92,8 @@ export async function matchBrandToTmdb(b: BrandForTmdb, tmdb: TmdbSearch): Promi
   const skip = brandSkipReason(b);
   if (skip) return { status: 'skipped', reason: skip };
   for (const type of searchOrder(b)) {
+    // A short or daily slot is a programme, not a film: "Tráfico" (25 min, daily) is not Tati's 1971 film.
+    if (type === 'movie' && ((b.durationMinutes ?? 0) < MIN_FILM_MINUTES || (b.airings ?? 0) > MAX_FILM_AIRINGS)) continue;
     const results = type === 'tv' ? await tmdb.searchTV(b.title) : await tmdb.searchMovies(b.title);
     const d = pickExact(b, results);
     if (d.status === 'matched') return { ...d, type };
