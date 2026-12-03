@@ -1,43 +1,31 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { Subject, map, takeUntil } from 'rxjs';
-import { ProgramListComponent } from '../../components/program-list/program-list.component';
-import { ProgramListEmbedConfig } from '../../interfaces/program-list.interface';
 import { MetaService } from '../../services/meta.service';
+import { EpgGridAttrs, embedWidgetAttrs } from './embed-widget-params';
 
-const CATEGORY_ALIASES: Record<string, string[] | undefined> = {
-  tdt: ['TDT'],
-  autonomicos: ['AUTONOMICO'],
-  autonomicas: ['AUTONOMICO'],
-  tvpago: ['MOVISTAR', 'OTT', 'CABLE'],
-  tematicos: ['MOVISTAR', 'OTT', 'CABLE'],
-  todos: undefined,
-};
+/** The <epg-grid> element ships as a static asset: the same file third parties load (assets/widget/epg-grid.js). */
+const WIDGET_SCRIPT = '/assets/widget/epg-grid.js';
 
+/**
+ * /embed/programacion — the iframe widget. It now renders the framework-agnostic <epg-grid> grid
+ * fed by /v2/widget/grid; the legacy query parameters are translated, so existing embeds keep working.
+ */
 @Component({
   selector: 'app-embed-program-guide',
   standalone: true,
-  imports: [CommonModule, ProgramListComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './embed-program-guide.component.html',
   styleUrls: ['./embed-program-guide.component.scss'],
 })
-export class EmbedProgramGuideComponent implements OnInit, OnDestroy {
-  public config: ProgramListEmbedConfig = {
-    theme: 'light',
-    date: 'today',
-    channelLimit: 5,
-    autorefreshSeconds: 300,
-    language: 'es',
-    showCategoryFilter: false,
-  };
+export class EmbedProgramGuideComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly metaService = inject(MetaService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  private readonly destroy$ = new Subject<void>();
-
-  constructor(
-    private readonly route: ActivatedRoute,
-    private readonly metaService: MetaService
-  ) {}
+  public readonly attrs = signal<EpgGridAttrs>(embedWidgetAttrs({ get: () => null }));
 
   ngOnInit(): void {
     this.metaService.setMetaTags({
@@ -48,82 +36,22 @@ export class EmbedProgramGuideComponent implements OnInit, OnDestroy {
     });
 
     this.route.queryParamMap
-      .pipe(
-        map((params) => this.parseConfig(params)),
-        takeUntil(this.destroy$)
-      )
-      .subscribe((config) => {
-        this.config = config;
-      });
-  }
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.attrs.set(embedWidgetAttrs(params)));
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
-  private parseConfig(params: any): ProgramListEmbedConfig {
-    const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
-    const date = String(params.get('date') || 'today').trim() || 'today';
-    const timeSlot = this.normalizeTimeSlot(params.get('timeSlot'));
-    const channelLimit = this.clampNumber(params.get('channels'), 1, 20, 5);
-    const channelIds = this.readCsv(params.get('channelIds'));
-    const autorefreshSeconds = this.clampNumber(
-      params.get('autorefresh'),
-      60,
-      3600,
-      300
-    );
-    const explicitChannelTypes = this.readCsv(params.get('channelTypes')).map((value) =>
-      value.toUpperCase()
-    );
-    const categoryAlias = String(params.get('category') || '')
-      .trim()
-      .toLowerCase();
-    const channelTypes =
-      explicitChannelTypes.length > 0
-        ? explicitChannelTypes
-        : CATEGORY_ALIASES[categoryAlias];
-
-    return {
-      theme,
-      date,
-      timeSlot,
-      channelTypes,
-      channelIds: channelIds.length > 0 ? channelIds : undefined,
-      channelLimit,
-      autorefreshSeconds,
-      language: 'es',
-      showCategoryFilter: false,
-    };
-  }
-
-  private readCsv(rawValue: string | null): string[] {
-    return String(rawValue || '')
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean);
-  }
-
-  private clampNumber(
-    rawValue: string | null,
-    min: number,
-    max: number,
-    fallback: number
-  ): number {
-    const parsed = Number(rawValue);
-    if (!Number.isFinite(parsed)) {
-      return fallback;
+    if (this.isBrowser && !customElements.get('epg-grid') && !document.getElementById('epg-grid-js')) {
+      const script = document.createElement('script');
+      script.id = 'epg-grid-js';
+      script.type = 'module';
+      script.src = WIDGET_SCRIPT;
+      document.head.append(script);
     }
-    return Math.max(min, Math.min(max, Math.round(parsed)));
   }
 
-  private normalizeTimeSlot(rawValue: string | null): string | null {
-    if (rawValue == null || rawValue.trim() === '') return null; // absent → current slot, not Number(null) === 0
-    const parsed = Number(rawValue);
-    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 7) {
-      return null;
-    }
-    return String(parsed);
+  /** Inside an iframe, channel and programme links open in the embedding page, not inside the frame. */
+  onGridClick(event: Event): void {
+    if (!this.isBrowser || window.top === window.self) return;
+    const link = event.composedPath().find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement);
+    if (link) link.target = '_top';
   }
 }

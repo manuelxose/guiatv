@@ -44,7 +44,8 @@ export const createApp = (dependencies: RoutesDependencies): Application => {
   app.use('/storage', express.static(storageRoot()));
 
   // Middlewares globales
-  app.use(corsMiddleware);
+  // The embeddable widget API answers every origin with its own CORS (widget.routes.ts).
+  app.use((req, res, next) => (req.path.startsWith('/v2/widget/') ? next() : corsMiddleware(req, res, next)));
   app.use(compressionMiddleware);
   // Analytics batches are parsed by their route with a 64 kB limit (a public endpoint must not accept 1 MB bodies).
   const jsonParser = express.json({ limit: '1mb' });

@@ -14,8 +14,8 @@
               Widget de programación de TV para tu web
             </h1>
             <p class="max-w-2xl text-base leading-7 text-[var(--hero-text-muted)] md:text-lg">
-              Inserta la parrilla de Guía TV en tu sitio con un iframe y elige los canales, la fecha,
-              la franja horaria y el tema.
+              Inserta la parrilla de Guía TV en tu sitio: canales en filas, horas en columnas y la emisión
+              en directo marcada. Con un iframe o como Web Component, sin depender de ningún framework.
             </p>
           </div>
         </div>
@@ -23,7 +23,8 @@
         <div class="rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)] p-5">
           <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Contrato público</p>
           <div class="mt-4 space-y-3 text-sm text-[var(--hero-text-muted)]">
-            <p>`theme`, `channels`, `channelIds`, `date`, `timeSlot`, `channelTypes`, `category`, `autorefresh`, `lang`.</p>
+            <p>`theme`, `channels`, `channelIds`, `hours`, `date`, `timeSlot`, `channelTypes`, `category`, `autorefresh`.</p>
+            <p>API JSON: <code>/v2/widget/grid</code> (contrato v1, CORS abierto).</p>
           </div>
         </div>
       </div>
@@ -63,6 +64,17 @@
           <pre tabindex="0" aria-label="Snippet de inserción" class="overflow-x-auto p-5 text-sm leading-7 text-[var(--hero-success)]"><code>{{ embedCode }}</code></pre>
         </section>
 
+        <section class="rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)]">
+          <div class="border-b border-[var(--hero-border)] px-5 py-4">
+            <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Sin iframe</p>
+            <h2 class="mt-1 text-lg font-semibold text-[var(--hero-text)]">Web Component &lt;epg-grid&gt;</h2>
+            <p class="mt-2 text-sm text-[var(--hero-text-muted)]">
+              Funciona en HTML, React, Vue o Angular. Hereda la tipografía de tu web y se tematiza con variables CSS
+              (<code>--epg-bg</code>, <code>--epg-accent</code>…). Lee cualquier API que sirva el mismo contrato JSON.
+            </p>
+          </div>
+          <pre tabindex="0" aria-label="Código del Web Component" class="overflow-x-auto p-5 text-sm leading-7 text-[var(--hero-success)]"><code>{{ componentCode }}</code></pre>
+        </section>
         <section class="rounded-[1.75rem] border border-[var(--hero-border)] bg-[var(--hero-bg-soft)] overflow-hidden">
           <div class="border-b border-[var(--hero-border)] px-5 py-4">
             <p class="text-[11px] uppercase tracking-[0.28em] text-[var(--hero-text-muted)]">Parámetros</p>

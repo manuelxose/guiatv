@@ -7,6 +7,45 @@ import {
 import { TvSurfaceService } from '@/application/services/TvSurfaceService';
 import type { ChannelFeedAliasResolver } from '@/application/services/ChannelFeedAliases';
 
+const HOUR_MS = 3_600_000;
+const madridDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** YYYYMMDD of an instant in Madrid: the key the guide's broadcast days use. */
+export const madridDateKey = (ms: number): string => madridDay.format(new Date(ms)).replace(/-/g, '');
+
+export interface WidgetGridQuery {
+  from: Date;
+  hours: number;
+  limit: number;
+  page: number;
+  channels?: string[];
+  /** One or more channel groups (tdt, autonomico, movistar, cable, online…). */
+  groups?: string[];
+  category?: string;
+}
+
+/** Validates the public widget query; null means 400. */
+export function parseWidgetGridQuery(raw: Record<string, unknown>): WidgetGridQuery | null {
+  const text = (key: string) => (typeof raw[key] === 'string' && raw[key] !== '' ? String(raw[key]) : undefined);
+  const int = (key: string, min: number, max: number, fallback: number) => {
+    const value = text(key);
+    if (value === undefined) return fallback;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= min && n <= max ? n : NaN;
+  };
+  const from = text('from') ? new Date(text('from')!) : new Date();
+  const hours = int('hours', 1, 24, 6);
+  const limit = int('limit', 1, 100, 30);
+  const page = int('page', 1, 1000, 1);
+  const channels = text('channels')?.split(',').map((id) => id.trim()).filter(Boolean);
+  const token = /^[\w-]{1,60}$/;
+  if (Number.isNaN(from.getTime()) || [hours, limit, page].some(Number.isNaN)) return null;
+  if (channels && (channels.length > 100 || !channels.every((id) => token.test(id)))) return null;
+  const groups = text('group')?.split(',').map((g) => g.trim()).filter(Boolean);
+  if (groups && (groups.length > 10 || !groups.every((g) => token.test(g)))) return null;
+  if (text('category') !== undefined && !token.test(text('category')!)) return null;
+  return { from, hours, limit, page, channels: channels?.length ? channels : undefined, groups: groups?.length ? groups : undefined, category: text('category') };
+}
+
 export class TvController {
   constructor(
     private readonly tvReadQueryService: TvReadQueryService,
@@ -76,6 +115,74 @@ export class TvController {
     const alias = req.query.channelId ? () => false : this.isAlias();
     const shown = { ...result, channels: result.channels.filter((entry) => !alias(entry.channel?.id)) };
     res.status(200).json(successResponse(shown, result.meta));
+  }
+
+  /**
+   * Embeddable grid (<epg-grid>, Widget Grid contract v1): one time window across channels.
+   * Reads the same broadcast-day schedules as the guide; a window can straddle two of them.
+   */
+  async widgetGrid(req: Request, res: Response): Promise<void> {
+    const query = parseWidgetGridQuery(req.query as Record<string, unknown>);
+    if (!query) {
+      res.status(400).json({ error: { code: 'validation_failed', message: 'Parámetros del widget no válidos.' } });
+      return;
+    }
+    const start = new Date(Math.floor(query.from.getTime() / HOUR_MS) * HOUR_MS);
+    const end = new Date(start.getTime() + query.hours * HOUR_MS);
+    // The day before too: a broadcast day starts late at night of the previous calendar day.
+    const dates = [...new Set([start.getTime() - 24 * HOUR_MS, start.getTime(), end.getTime()].map(madridDateKey))];
+    const schedules = await Promise.all(
+      dates.map((date) =>
+        // One group is filtered by the service (cached per group); several are filtered here.
+        this.tvReadQueryService.getSchedule({ date, group: query.groups?.length === 1 ? query.groups[0] : undefined, category: query.category, fields: 'grid', itemsPerChannel: 200 })
+      )
+    );
+
+    const alias = this.isAlias();
+    const rows = new Map<string, { channel: any; items: Map<string, any> }>();
+    for (const schedule of schedules) {
+      for (const entry of schedule.channels as any[]) {
+        const id = entry.channel?.id;
+        if (!id || alias(id) || (query.channels && !query.channels.includes(id))) continue;
+        if (query.groups && query.groups.length > 1 && !query.groups.includes(entry.channel.group)) continue;
+        const row = rows.get(id) ?? { channel: entry.channel, items: new Map() };
+        for (const item of entry.items || []) {
+          const s = Date.parse(item.airing?.start);
+          const e = Date.parse(item.airing?.end);
+          if (s < end.getTime() && e > start.getTime()) row.items.set(item.id, item);
+        }
+        rows.set(id, row);
+      }
+    }
+    let channels = [...rows.values()].filter((row) => row.items.size > 0);
+    if (query.channels) channels.sort((a, b) => query.channels!.indexOf(a.channel.id) - query.channels!.indexOf(b.channel.id));
+    const total = channels.length;
+    channels = channels.slice((query.page - 1) * query.limit, query.page * query.limit);
+
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.status(200).json({
+      version: 1,
+      window: { start: start.toISOString(), end: end.toISOString() },
+      channels: channels.map(({ channel, items }) => ({
+        id: channel.id,
+        name: channel.name,
+        logo: channel.icon || null,
+        country: null,
+        // Same canonical as the frontend's channelCanonicalPath (/canales/<normalizedName>).
+        url: `/canales/${encodeURIComponent(String(channel.normalizedName || channel.id).replace(/_/g, '-'))}`,
+        programmes: [...items.values()]
+          .sort((a, b) => Date.parse(a.airing.start) - Date.parse(b.airing.start))
+          .map((item) => ({
+            title: item.program?.title ?? '',
+            start: item.airing.start,
+            end: item.airing.end,
+            genre: item.program?.genre || item.program?.editorialCategory || null,
+            url: item.program?.workPath || item.program?.programmePath || item.detailPath || null,
+          })),
+      })),
+      page: { page: query.page, limit: query.limit, hasMore: query.page * query.limit < total },
+      attribution: null,
+    });
   }
 
   async readChannelDetail(req: Request, res: Response): Promise<void> {
