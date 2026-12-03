@@ -14,7 +14,7 @@ import { TVReadAiringModel } from '../infrastructure/database/models/TVReadAirin
 import { TMDBService } from '../infrastructure/external/TMDBService';
 import { MongoMediaCatalogRepository } from '../infrastructure/repositories/MongoMediaCatalogRepository';
 import { MediaCatalogService } from '../application/services/MediaCatalogService';
-import { matchBrandToTmdb, verifyStoredTmdbId, type BrandForTmdb, type BrandTmdbDecision, type CatalogEntry } from '../application/services/BrandTmdbMatcher';
+import { matchBrandToTmdb, regionalLanguage, verifyStoredTmdbId, type BrandForTmdb, type BrandTmdbDecision, type CatalogEntry } from '../application/services/BrandTmdbMatcher';
 import { MediaCatalogModel } from '../infrastructure/database/models/MediaCatalogEntry.model';
 import { mapTmdbGenreIdsToTags } from '../shared/taxonomy/genreTaxonomy';
 import { logger } from '../shared/utils/logger';
@@ -30,16 +30,18 @@ async function candidates(limit: number): Promise<Array<BrandForTmdb & { airings
     { $group: {
       _id: '$program.brandKey', airings: { $sum: 1 }, category: { $first: '$program.editorialCategory' },
       durationMinutes: { $max: '$airing.durationMinutes' }, year: { $max: '$program.year' },
+      channels: { $addToSet: { id: '$channel.id', region: '$channel.market.region' } },
     } },
     { $match: { airings: { $gte: 3 }, _id: { $type: 'string' } } },
     { $sort: { airings: -1 } },
-  ]).allowDiskUse(true)) as Array<{ _id: string; airings: number; category?: string; durationMinutes?: number; year?: unknown }>;
+  ]).allowDiskUse(true)) as Array<{ _id: string; airings: number; category?: string; durationMinutes?: number; year?: unknown; channels: Array<{ id?: string; region?: string }> }>;
   const titles = new Map((await TVProgramBrandModel.find(
     { brandKey: { $in: rows.map((r) => r._id) }, tmdbId: null }, { _id: 0, brandKey: 1, title: 1 }
   ).lean()).map((b: any) => [b.brandKey, b.title as string]));
   return rows.filter((r) => titles.has(r._id)).slice(0, limit).map((r) => ({
     brandKey: r._id, title: titles.get(r._id)!, airings: r.airings, category: r.category,
     durationMinutes: r.durationMinutes, year: Number(r.year) || undefined,
+    language: r.channels.map(regionalLanguage).find(Boolean),
   }));
 }
 
@@ -98,16 +100,16 @@ export async function tmdbBrandMatching(dryRun: boolean, limit: number, csvPath?
       const batch = brands.slice(i, i + CONCURRENCY);
       decisions.push(...await Promise.all(batch.map(async (brand) => ({
         brand,
-        d: await matchBrandToTmdb(brand, { searchTV: (q) => tmdb.searchTV(q), searchMovies: (q) => tmdb.searchMovies(q) }),
+        d: await matchBrandToTmdb(brand, { searchTV: (q, language) => tmdb.searchTV(q, { language }), searchMovies: (q, language) => tmdb.searchMovies(q, { language }) }),
       }))));
     }
 
     const counts: Record<string, number> = {};
     for (const { d } of decisions) counts[d.status] = (counts[d.status] || 0) + 1;
     if (csvPath) {
-      fs.writeFileSync(csvPath, ['brand,airings,category,status,reason,type,tmdbId,tmdb_title,year,popularity,votes', ...decisions.map(({ brand, d }) => {
+      fs.writeFileSync(csvPath, ['brand,airings,category,language,status,reason,type,tmdbId,tmdb_title,year,popularity,votes', ...decisions.map(({ brand, d }) => {
         const r = d.status === 'matched' ? d.result : undefined;
-        return [brand.title, brand.airings, brand.category, d.status, d.status === 'matched' ? '' : d.reason, d.status === 'matched' ? d.type : '',
+        return [brand.title, brand.airings, brand.category, brand.language, d.status, d.status === 'matched' ? '' : d.reason, d.status === 'matched' ? d.type : '',
           r?.id, r?.title || r?.name, (r?.release_date || r?.first_air_date || '').slice(0, 4), r?.popularity, r?.vote_count].map(csvCell).join(',');
       })].join('\n') + '\n');
     }

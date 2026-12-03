@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { TMDBResult } from '@/infrastructure/external/TMDBService';
-import { matchBrandToTmdb, verifyStoredTmdbId, type TmdbSearch } from './BrandTmdbMatcher';
+import { matchBrandToTmdb, regionalLanguage, verifyStoredTmdbId, type TmdbSearch } from './BrandTmdbMatcher';
 
 test('a stored tmdbId links to its catalogue entry when the titles agree', () => {
   assert.deepEqual(verifyStoredTmdbId('Caso cerrado', [{ id: 'm1', tmdbId: 3957, title: 'Caso cerrado' }]), { entry: { id: 'm1', tmdbId: 3957, title: 'Caso cerrado' } });
@@ -19,14 +19,36 @@ const work = (id: number, title: string, extra: Partial<TMDBResult> = {}): TMDBR
   vote_average: 7, vote_count: 100, popularity: 10, ...extra,
 });
 
-function stubTmdb(tv: TMDBResult[], movies: TMDBResult[] = []) {
+function stubTmdb(tv: TMDBResult[], movies: TMDBResult[] = [], byLanguage: Record<string, TMDBResult[]> = {}) {
   const calls: string[] = [];
   const tmdb: TmdbSearch = {
-    searchTV: async (q) => (calls.push(`tv:${q}`), tv),
-    searchMovies: async (q) => (calls.push(`movie:${q}`), movies),
+    searchTV: async (q, lang) => (calls.push(`tv:${q}${lang ? `@${lang}` : ''}`), lang ? byLanguage[lang] ?? [] : tv),
+    searchMovies: async (q, lang) => (calls.push(`movie:${q}${lang ? `@${lang}` : ''}`), lang ? [] : movies),
   };
   return { tmdb, calls };
 }
+
+test('a regional brand matches in its own language when the Spanish title differs', async () => {
+  const kratts = work(43138, 'Els germans Kratt', { original_name: 'Wild Kratts' });
+  const { tmdb, calls } = stubTmdb([work(43138, 'Los Hermanos Kratt', { original_name: 'Wild Kratts' })], [], { 'ca-ES': [kratts] });
+  const d = await matchBrandToTmdb({ brandKey: 'els_germans_kratt', title: 'Els germans Kratt', category: 'Infantil', language: 'ca-ES' }, tmdb);
+  assert.deepEqual(d.status === 'matched' && [d.type, d.result.id], ['tv', 43138]);
+  assert.deepEqual(calls, ['tv:Els germans Kratt', 'tv:Els germans Kratt@ca-ES']);
+});
+
+test('a brand with no regional channel is searched in Spanish only', async () => {
+  const { tmdb, calls } = stubTmdb([]);
+  await matchBrandToTmdb({ brandKey: 'x', title: 'Directo al grano', category: 'Otros' }, tmdb);
+  assert.deepEqual(calls, ['tv:Directo al grano']);
+});
+
+test('regionalLanguage reads the channel region, or its id when the region is unknown', () => {
+  assert.equal(regionalLanguage({ id: 'sx3_tv', region: 'Cataluña' }), 'ca-ES');
+  assert.equal(regionalLanguage({ id: 'canal_33', region: 'unknown' }), 'ca-ES');
+  assert.equal(regionalLanguage({ id: 'etb2_tv', region: 'País Vasco' }), 'eu-ES');
+  assert.equal(regionalLanguage({ id: 'tvg_2' }), 'gl-ES');
+  assert.equal(regionalLanguage({ id: 'telemadrid', region: 'Madrid' }), undefined);
+});
 
 test('a brand matches TMDB whatever its EPG image or category', async () => {
   const { tmdb } = stubTmdb([work(204095, 'Valle salvaje')]);

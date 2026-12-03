@@ -16,11 +16,31 @@ export interface BrandForTmdb {
   year?: number;
   /** Airings in the candidate window (30 days). */
   airings?: number;
+  /** TMDB locale of a regional channel the brand airs on ("Els germans Kratt" is Wild Kratts in ca-ES). */
+  language?: RegionalLanguage;
 }
 
+export type RegionalLanguage = 'ca-ES' | 'eu-ES' | 'gl-ES';
+
 export interface TmdbSearch {
-  searchTV(query: string): Promise<TMDBResult[]>;
-  searchMovies(query: string): Promise<TMDBResult[]>;
+  searchTV(query: string, language?: RegionalLanguage): Promise<TMDBResult[]>;
+  searchMovies(query: string, language?: RegionalLanguage): Promise<TMDBResult[]>;
+}
+
+const REGION_LANGUAGE: Record<string, RegionalLanguage> = {
+  'cataluna': 'ca-ES', 'comunidad valenciana': 'ca-ES', 'valencia': 'ca-ES', 'islas baleares': 'ca-ES', 'baleares': 'ca-ES',
+  'pais vasco': 'eu-ES', 'galicia': 'gl-ES',
+};
+// Channel ids whose stored region is missing ("canal_33": unknown).
+const CHANNEL_LANGUAGE: Array<[RegExp, RegionalLanguage]> = [
+  [/^(tv3|3cat|canal_33|c33|super3|sx3|esport_?3|24h_cat|la2_cat|beteve|a_?punt|ib3)/, 'ca-ES'],
+  [/^(etb|eitb)/, 'eu-ES'],
+  [/^tvg/, 'gl-ES'],
+];
+
+/** The co-official language of a regional channel, from its region or, when that is unknown, its id. */
+export function regionalLanguage(channel: { id?: string; region?: string }): RegionalLanguage | undefined {
+  return REGION_LANGUAGE[norm(channel.region)] ?? CHANNEL_LANGUAGE.find(([re]) => re.test(channel.id ?? ''))?.[1];
 }
 
 export type TmdbType = 'tv' | 'movie';
@@ -91,14 +111,18 @@ export function verifyStoredTmdbId(brandTitle: string, entries: CatalogEntry[]):
 export async function matchBrandToTmdb(b: BrandForTmdb, tmdb: TmdbSearch): Promise<BrandTmdbDecision> {
   const skip = brandSkipReason(b);
   if (skip) return { status: 'skipped', reason: skip };
-  for (const type of searchOrder(b)) {
-    // A short or daily slot is a programme, not a film: "Tráfico" (25 min, daily) is not Tati's 1971 film.
-    if (type === 'movie' && ((b.durationMinutes ?? 0) < MIN_FILM_MINUTES || (b.airings ?? 0) > MAX_FILM_AIRINGS)) continue;
-    const results = type === 'tv' ? await tmdb.searchTV(b.title) : await tmdb.searchMovies(b.title);
-    const d = pickExact(b, results);
-    if (d.status === 'matched') return { ...d, type };
-    // Same title twice in the preferred type: the other type would only add a third guess.
-    if (d.status === 'ambiguous') return d;
+  // Spanish first; a regional channel's brand then gets one more pass in its own language, where TMDB's titles match it.
+  for (const language of [undefined, b.language]) {
+    for (const type of searchOrder(b)) {
+      // A short or daily slot is a programme, not a film: "Tráfico" (25 min, daily) is not Tati's 1971 film.
+      if (type === 'movie' && ((b.durationMinutes ?? 0) < MIN_FILM_MINUTES || (b.airings ?? 0) > MAX_FILM_AIRINGS)) continue;
+      const results = type === 'tv' ? await tmdb.searchTV(b.title, language) : await tmdb.searchMovies(b.title, language);
+      const d = pickExact(b, results);
+      if (d.status === 'matched') return { ...d, type };
+      // Same title twice: another type or language would only add a third guess.
+      if (d.status === 'ambiguous') return d;
+    }
+    if (!b.language) break;
   }
   return { status: 'no_match', reason: 'no_exact_title' };
 }
