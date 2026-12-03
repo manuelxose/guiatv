@@ -16,7 +16,7 @@
       </div>
       <!-- Wide (TMDB backdrop) art first, like app-panel-tile; the EPG poster if it is missing or fails. -->
       @let thumb = s.card.imageWide || s.card.image;
-      <div class="tvc__thumb">@if (thumb) {<img class="tvc__thumb-bg" [src]="thumb" alt="" aria-hidden="true" decoding="async" /><img [src]="thumb" alt="" loading="lazy" decoding="async" (error)="onThumbError($event, s.card.image)" />}</div>
+      <div class="tvc__thumb">@if (thumb) {<img [src]="thumb" alt="" loading="lazy" decoding="async" (error)="onThumbError($event, s.card.image)" />}</div>
       <h3>{{ s.item.program.title }}</h3>
       <p class="tvc__meta">
         {{ hhmm(s.item.airing.start) }}–{{ hhmm(s.item.airing.end) }}@if (s.card.category) { · {{ s.card.category }}}@if (s.live) { · quedan {{ s.left }} min}
