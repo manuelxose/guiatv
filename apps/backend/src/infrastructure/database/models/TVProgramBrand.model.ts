@@ -1,4 +1,5 @@
 import * as mongoose from 'mongoose';
+import type { ProgrammeEditorial } from '@/domain/services/programmeEditorial';
 import { Schema } from 'mongoose';
 
 export interface ITVProgramBrandDocument {
@@ -12,6 +13,8 @@ export interface ITVProgramBrandDocument {
   /** A2: per-episode keys merged into this brand; B2 301s their old /programas slugs here. */
   legacyBrandKeys?: string[];
   mediaId?: string;
+  /** A6: computed slot/channels/watchOnline plus curated (sourced) presenters/format/summary. */
+  editorial?: ProgrammeEditorial & { computedAt?: Date };
   assets?: Record<string, any>;
   sourceProvenance?: Record<string, any>;
   updatedFromDates?: string[];
@@ -30,6 +33,7 @@ const TVProgramBrandSchema = new Schema<ITVProgramBrandDocument>(
     tmdbId: { type: Number, sparse: true, index: true },
     legacyBrandKeys: { type: [String], default: undefined, index: { name: 'idx_tvbrands_legacyBrandKeys', sparse: true } },
     mediaId: { type: String },
+    editorial: { type: Schema.Types.Mixed as any },
     assets: { type: Schema.Types.Mixed as any },
     sourceProvenance: { type: Schema.Types.Mixed as any },
     updatedFromDates: { type: [String], default: [] },

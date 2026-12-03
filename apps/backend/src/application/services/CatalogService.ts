@@ -50,6 +50,7 @@ import { l1Cache } from '@/infrastructure/cache/L1Cache';
 import { TvReadItemDTO, TvReadView } from '../dto/TvReadDTO';
 import { TvReadQueryService, isConsumerVisibleTvReadItem } from './TvReadQueryService';
 import { TVReadAiringModel } from '@/infrastructure/database/models/TVReadAiring.model';
+import type { ProgrammeEditorial } from '@/domain/services/programmeEditorial';
 import { TVProgramBrandModel } from '@/infrastructure/database/models/TVProgramBrand.model';
 import { MediaCatalogService } from './MediaCatalogService';
 import { addPhaseReport, measureTiming } from '@/shared/utils/performanceTiming';
@@ -994,9 +995,15 @@ export class CatalogService {
     const pastAirings = await measureTiming('epg', () => this.tvReadQueryService.getPastAirings(tvReadDetail.item.program.brandKey, new Date()))
       .then((rows) => rows.filter(sameWork).map((row) => this.mapTvReadItemToAiring(row)))
       .catch(() => [] as CatalogAiringDTO[]);
+    // A6: the brand's editorial record; a read failure only drops it.
+    const stored = await measureTiming('editorial', async () => (await TVProgramBrandModel.findOne(
+      { brandKey: tvReadDetail.item.program.brandKey }, { _id: 0, editorial: 1 }
+    ).lean())?.editorial).catch(() => undefined);
+    const { computedAt: _computedAt, ...editorial } = stored ?? {};
 
     return {
       ...item,
+      ...(stored ? { editorial: editorial as ProgrammeEditorial } : {}),
       programmePath,
       // SEO: an airing whose programme has its own indexable page is a noindex duplicate of it, so the airing URL
       // answers a 301 instead (ssr-server `redirectLegacyCatalog` follows `detailPath`). Every other airing keeps

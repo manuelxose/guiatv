@@ -75,14 +75,19 @@ export async function applyBrandLinksToDay(
 ): Promise<{ stored: number; linked: number; airings: number }> {
   const stats = { stored: 0, linked: 0, airings: 0 };
   try {
-    const unlinked = [...brands.values()].filter((b) => !b.tmdbId);
+    // A brand whose tmdbId came from one airing without a mediaId ("Aída" on FDF) still needs the stored link, or its
+    // other airings ("Aída" on Mitele Comedia) inherit nothing.
+    const unlinked = [...brands.values()].filter((b) => !b.mediaId);
     if (!unlinked.length) return stats;
     const stored = await TVProgramBrandModel.find(
       { brandKey: { $in: unlinked.map((b) => b.brandKey) }, tmdbId: { $ne: null }, mediaId: { $ne: null } },
       { _id: 0, brandKey: 1, tmdbId: 1, mediaId: 1 }
     ).lean();
     for (const s of stored as any[]) {
-      Object.assign(brands.get(s.brandKey), { tmdbId: s.tmdbId, mediaId: s.mediaId });
+      const b = brands.get(s.brandKey);
+      // A different tmdbId on the day's airings is a conflict: keep what the day says, link nothing.
+      if (b.tmdbId && b.tmdbId !== s.tmdbId) continue;
+      Object.assign(b, { tmdbId: s.tmdbId, mediaId: s.mediaId });
       stats.stored++;
     }
 

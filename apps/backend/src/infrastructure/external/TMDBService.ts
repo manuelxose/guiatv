@@ -236,14 +236,14 @@ export class TMDBService {
 
   async searchMovies(
     query: string,
-    options?: { page?: number; limit?: number }
+    options?: { page?: number; limit?: number; language?: string }
   ): Promise<TMDBResult[]> {
     return this.searchList('/search/movie', query, options);
   }
 
   async searchTV(
     query: string,
-    options?: { page?: number; limit?: number }
+    options?: { page?: number; limit?: number; language?: string }
   ): Promise<TMDBResult[]> {
     return this.searchList('/search/tv', query, options);
   }
@@ -321,14 +321,16 @@ export class TMDBService {
   private async searchList(
     path: '/search/movie' | '/search/tv',
     query: string,
-    options?: { page?: number; limit?: number }
+    /** `language`: the locale TMDB titles come back in (A4 searches ca/eu/gl for regional channels). Default es-ES. */
+    options?: { page?: number; limit?: number; language?: string }
   ): Promise<TMDBResult[]> {
     const normalizedQuery = String(query || '').trim();
     if (!normalizedQuery) {
       return [];
     }
 
-    const cacheKey = `list:${path}:${normalizedQuery}:${Number(options?.page || 1)}:${Number(options?.limit || 20)}`;
+    const language = options?.language || 'es-ES';
+    const cacheKey = `list:${path}:${language}:${normalizedQuery}:${Number(options?.page || 1)}:${Number(options?.limit || 20)}`;
     const cached = this.getListCache<TMDBResult[]>(cacheKey);
     if (cached) {
       return cached;
@@ -338,7 +340,7 @@ export class TMDBService {
       const response = await this.http.get(path, {
         params: {
           query: normalizedQuery,
-          language: 'es-ES',
+          language,
           page: Number(options?.page || 1),
           include_adult: false,
         },
