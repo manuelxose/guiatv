@@ -290,6 +290,8 @@ export class TvReadModelBuilder {
         country: channelDoc?.country,
         countryCode: channelDoc?.countryCode,
         region: channelDoc?.region,
+        type: channelDoc?.type,
+        sourceIds: channelDoc?.sourceIds,
       });
       const titleResolution = titleResolutions.get(program.id) || {
         state: isGenericMovieTitle(program.title)

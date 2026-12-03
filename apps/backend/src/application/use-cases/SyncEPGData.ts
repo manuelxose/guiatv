@@ -24,6 +24,7 @@ import {
   buildProgramTitleAliases,
   normalizeTvToken,
 } from '../../shared/utils/tvMetadata';
+import { classifyChannelMarket } from '../../shared/utils/channelMarket';
 import axios from 'axios';
 import https from 'https';
 import { readFileSync } from 'fs';
@@ -524,7 +525,15 @@ export class SyncEPGData {
             operator: identity.operator,
             providers: identity.providers,
             contentFacets: identity.contentFacets,
-            market: identity.market,
+            market: {
+              ...identity.market,
+              scope: classifyChannelMarket({
+                id: newChannelId,
+                name: parsed.displayName,
+                type: inferredType,
+                sourceIds: [parsed.id, ...identity.aliases],
+              }),
+            },
             quality: identity.quality,
             capabilities: identity.capabilities,
             provenance: identity.provenance,
