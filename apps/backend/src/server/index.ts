@@ -48,6 +48,7 @@ async function startServer() {
       contentController: container.get('contentController'),
       catalogController: container.get('catalogController'),
       tvController: container.get('tvController'),
+      tvLiveController: container.get('tvLiveController'),
       footballController: container.get('footballController'),
       footballOpsController: container.get('footballOpsController'),
       blogController: container.get('blogController'),

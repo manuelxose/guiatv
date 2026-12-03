@@ -18,6 +18,7 @@ import { createCatalogRoutes } from './catalog.routes';
 import { TvController } from '../controllers/TvController';
 
 import { createTvRoutes } from './tv.routes';
+import type { TvLiveController } from '../controllers/TvLiveController';
 import { createWidgetRoutes } from './widget.routes';
 import { FootballController } from '../controllers/FootballController';
 import { createFootballRoutes } from './football.routes';
@@ -70,6 +71,7 @@ export interface RoutesDependencies {
   catalogController: CatalogController;
 
   tvController: TvController;
+  tvLiveController?: TvLiveController;
   footballController: FootballController;
   footballOpsController: FootballOpsController;
   blogController: BlogController;
@@ -126,7 +128,7 @@ export const createV2Routes = (dependencies: RoutesDependencies): Router => {
   // Rutas de recursos
   router.use(
     '/tv',
-    createTvRoutes(dependencies.tvController)
+    createTvRoutes(dependencies.tvController, dependencies.tvLiveController)
   );
   router.use('/widget', createWidgetRoutes(dependencies.tvController));
   router.use(

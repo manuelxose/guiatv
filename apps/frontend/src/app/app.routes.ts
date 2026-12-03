@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { BLOG_ROUTES } from './blog/blog.routes';
 import { adminGuard } from './guards/admin.guard';
 import { NotFoundComponent } from './pages/not-found/not-found.component';
@@ -118,7 +119,8 @@ export const routes: Routes = [
   },
   {
     path: 'programacion-tv/ver-canal/:id',
-    redirectTo: 'canales/:id',
+    // Opens the channel page with the online player already playing (D-027).
+    redirectTo: ({ params }) => inject(Router).createUrlTree(['/canales', params['id']], { queryParams: { directo: 1 } }),
     pathMatch: 'full',
   },
   {
@@ -156,7 +158,8 @@ export const routes: Routes = [
   },
   {
     path: 'ver-canal/:id',
-    redirectTo: 'canales/:id',
+    // Opens the channel page with the online player already playing (D-027).
+    redirectTo: ({ params }) => inject(Router).createUrlTree(['/canales', params['id']], { queryParams: { directo: 1 } }),
     pathMatch: 'full',
   },
   // Legacy single-parameter detail routes (redirect to canonical slug routes)
