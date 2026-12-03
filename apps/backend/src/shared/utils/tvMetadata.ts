@@ -1,3 +1,5 @@
+import { classifyChannelMarket, type ChannelMarketScope } from './channelMarket';
+
 export type CanonicalChannelType =
   | 'TDT'
   | 'Cable'
@@ -38,7 +40,7 @@ export interface CanonicalChannelMarket {
   country: string;
   countryCode: string;
   region: string;
-  scope: 'national' | 'regional' | 'international' | 'unknown';
+  scope: ChannelMarketScope | 'unknown';
 }
 
 export interface CanonicalChannelQuality {
@@ -100,6 +102,9 @@ export interface ChannelIdentityInput {
   country?: string;
   countryCode?: string;
   region?: string;
+  /** Stored channel type/sourceIds when known; they sharpen the market scope (A1). */
+  type?: string;
+  sourceIds?: string[];
 }
 
 export interface ChannelIdentityMetadata {
@@ -922,12 +927,12 @@ function inferChannelOperationalMetadata(
   const region = input.region || inferChannelRegion(input) || 'unknown';
   const country = input.country || 'unknown';
   const countryCode = input.countryCode || 'unknown';
-  const scope: CanonicalChannelMarket['scope'] =
-    region !== 'unknown'
-      ? 'regional'
-      : country !== 'unknown' || countryCode !== 'unknown'
-        ? 'national'
-        : 'unknown';
+  const scope = classifyChannelMarket({
+    id: canonicalId,
+    name: input.name,
+    type: input.type || inferredType,
+    sourceIds: [input.sourceId, ...(input.sourceIds || []), ...aliases],
+  });
   const resolution: CanonicalChannelQuality['resolution'] = /\b4k\b/i.test(rawIdentity)
     ? '4k'
     : /\buhd\b/i.test(rawIdentity)
@@ -1236,6 +1241,20 @@ export function buildSearchTokens(values: Array<string | null | undefined>): str
         .filter(Boolean)
     )
   );
+}
+
+/** The searchTokens the `/programas/:slug` lookup queries for a slug, most distinctive first (CatalogService). */
+export function slugLookupTokens(slug: string): string[] {
+  return buildSearchTokens([String(slug || '').replace(/-/g, ' ').trim()])
+    .filter((token) => !token.includes(' ') && !token.includes('_') && token.length >= 3)
+    .sort((left, right) => right.length - left.length)
+    .slice(0, 6);
+}
+
+/** Whether that lookup can find `title` from `slug`: "Aruser@s" is indexed as aruser+s, so "arusers" never resolves. */
+export function slugLocatesTitle(slug: string, title: string): boolean {
+  const titleTokens = new Set(buildSearchTokens([title]));
+  return slugLookupTokens(slug).some((token) => titleTokens.has(token));
 }
 
 export function buildCatalogAssetCandidates(input: {

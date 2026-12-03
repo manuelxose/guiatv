@@ -1,5 +1,6 @@
 import { cleanEpgDescription } from '../../shared/utils/epgDescription';
 import { runContentIdentity } from './ContentIdentityIngestion';
+import { applyBrandLinksToDay } from './BrandCatalogLink';
 import { ICacheRepository } from '@/domain/repositories/ICacheRepository';
 import { IProgramRepository } from '@/domain/repositories/IProgramRepository';
 import { ChannelModel } from '@/infrastructure/database/models/Channel.model';
@@ -23,6 +24,7 @@ import {
   inferSportFacet,
   isGenericMovieTitle,
   normalizeTvToken,
+  slugLocatesTitle,
   TvTitleResolutionState,
 } from '@/shared/utils/tvMetadata';
 import { ProgramDeduplicator } from './ProgramDeduplicator';
@@ -195,7 +197,8 @@ export function attachStandaloneProgrammePaths(airings: any[]): void {
     const program = airing?.program;
     const title = String(program?.title || '').trim();
     const slug = slugifyTitle(title);
-    if (!title || program.programmePath || titlesBySlug.get(slug)?.size !== 1) continue;
+    // B4: never link a slug the page lookup cannot resolve back to this title (it 404s).
+    if (!title || program.programmePath || titlesBySlug.get(slug)?.size !== 1 || !slugLocatesTitle(slug, title)) continue;
     const disposition = programmeDisposition(slug, {
       title,
       workPath: program.workPath,
@@ -291,6 +294,8 @@ export class TvReadModelBuilder {
         country: channelDoc?.country,
         countryCode: channelDoc?.countryCode,
         region: channelDoc?.region,
+        type: channelDoc?.type,
+        sourceIds: channelDoc?.sourceIds,
       });
       const titleResolution = titleResolutions.get(program.id) || {
         state: isGenericMovieTitle(program.title)
@@ -553,6 +558,8 @@ export class TvReadModelBuilder {
       // Configured feeds the ranking does not know still rank, after the ranked ones.
       [...new Set([...TIMELINE_SOURCE_PRIORITY, ...getConfiguredEpgSourceUrls()])]
     );
+    // A3: brands whose title already has one catalogue work get it, and their unlinked airings inherit it (guarded below).
+    await applyBrandLinksToDay(brands, airings);
     // M03-L2: drop a carried mediaId whose catalogue row is missing, foreign or of the other kind (built airing only).
     await guardExistingMediaIds(airings.map((airing) => airing.program));
     // M10: link the work page only on full identity proof; otherwise cards keep the airing route.

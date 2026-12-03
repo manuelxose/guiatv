@@ -7,6 +7,7 @@ import {
 import { ChannelModel, IChannelDocument } from '../database/models/Channel.model';
 import { logger } from '../../shared/utils/logger';
 import { buildChannelIdentityMetadata } from '../../shared/utils/tvMetadata';
+import { CHANNEL_MARKET_SCOPES } from '../../shared/utils/channelMarket';
 
 export class MongoChannelRepository implements IChannelRepository {
   /**
@@ -164,6 +165,8 @@ export class MongoChannelRepository implements IChannelRepository {
       country: doc.country,
       countryCode: doc.countryCode,
       region: doc.region,
+      type: doc.type,
+      sourceIds: doc.sourceIds,
     });
 
     const props: ChannelProps = {
@@ -206,7 +209,8 @@ export class MongoChannelRepository implements IChannelRepository {
           ? (doc.contentFacets as any)
           : metadata.contentFacets,
       market:
-        doc.market && doc.market.scope && doc.market.scope !== 'unknown'
+        // Legacy rows hold national/regional/international; only a current scope beats the classifier.
+        doc.market && CHANNEL_MARKET_SCOPES.includes(doc.market.scope)
           ? (doc.market as any)
           : metadata.market,
       quality:

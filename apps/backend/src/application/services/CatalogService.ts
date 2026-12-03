@@ -45,7 +45,7 @@ import { UserListModel } from '@/infrastructure/database/models/UserList.model';
 import { UserContentInteractionModel } from '@/infrastructure/database/models/UserContentInteraction.model';
 import { aggregateFriendActivity, findFolloweeIds } from './SocialSummaryQuery';
 import { UserProfileModel } from '@/infrastructure/database/models/UserProfile.model';
-import { buildCatalogAssetSet, buildSearchTokens } from '@/shared/utils/tvMetadata';
+import { buildCatalogAssetSet, buildSearchTokens, slugLookupTokens } from '@/shared/utils/tvMetadata';
 import { l1Cache } from '@/infrastructure/cache/L1Cache';
 import { TvReadItemDTO, TvReadView } from '../dto/TvReadDTO';
 import { TvReadQueryService, isConsumerVisibleTvReadItem } from './TvReadQueryService';
@@ -2079,10 +2079,7 @@ export class CatalogService {
     // exact-slug comparison in process. Multiple tokens are intentional:
     // the legacy slugifier drops accented characters ("región" -> "regin"),
     // so another title token may be the one that locates that real program.
-    const tokens = buildSearchTokens([searchText])
-      .filter((token) => !token.includes(' ') && !token.includes('_') && token.length >= 3)
-      .sort((left, right) => right.length - left.length)
-      .slice(0, 6);
+    const tokens = slugLookupTokens(searchText);
     if (!tokens.length) {
       return null;
     }
