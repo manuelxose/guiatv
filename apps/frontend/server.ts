@@ -152,7 +152,8 @@ export function app(): express.Express {
       res.status(404).send('Not found');
       return;
     }
-    res.redirect(301, `/canales/${slug}`);
+    // `ver-canal` opens the channel page with the online player playing (D-027); canonical stays `/canales/<slug>`.
+    res.redirect(301, `/canales/${slug}?directo=1`);
   });
 
   // Todas las rutas regulares usan el motor Universal

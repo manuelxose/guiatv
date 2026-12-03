@@ -395,6 +395,13 @@ smoke_http "http://127.0.0.1:${API_PORT}/v2/tv/surface/guide?date=$(date +%F)&gr
 smoke_http "http://127.0.0.1:${API_PORT}/v2/tv/surface/channels/la_2?date=$(date +%F)" "200"
 smoke_http "http://127.0.0.1:${API_PORT}/v2/catalog/platforms" "200"
 smoke_http "http://127.0.0.1:${API_PORT}/v2/sports/football/competitions" "200"
+# Online streaming (D-027): always 200, the guide degrades without the player. Warn, never roll back, when the
+# streaming platform on this host is unreachable: it deploys and fails on its own.
+smoke_http "http://127.0.0.1:${API_PORT}/v2/tv/live/channels" "200"
+smoke_http "http://127.0.0.1:${API_PORT}/v2/tv/channels/la_2/live" "200"
+if ! curl --max-time 15 -s "http://127.0.0.1:${API_PORT}/v2/tv/live/channels" | grep -q '"serviceAvailable":true'; then
+  echo "WARNING: streaming platform unreachable or not configured (TDT_API_URL/TDT_API_KEY): channel pages show no player"
+fi
 smoke_auth_http "http://127.0.0.1:${API_PORT}/v2/discovery/for-you" "200"
 smoke_auth_http "http://127.0.0.1:${API_PORT}/v2/user/interactions" "200"
 

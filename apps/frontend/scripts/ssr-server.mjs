@@ -463,10 +463,12 @@ app.get('/contenido/:catalogId', async (req, res, next) => {
 app.get('/series/camino-a-la-perdicion', (_req, res) => res.redirect(301, '/peliculas/camino-a-la-perdicion'));
 
 // `/canal/<slug>` (singular) is a natural guess that answered 404: send it to the channel page.
+// `ver-canal` means "watch it": the channel page opens with the online player playing (D-027). The page's canonical
+// stays `/canales/<slug>`, so `?directo=1` never becomes a second indexed URL.
 app.get(['/programacion-tv/ver-canal/:id', '/ver-canal/:id', '/canal/:id'], (req, res) => {
   const slug = encodeURIComponent(String(req.params.id || '').trim());
   if (!slug) return res.status(404).send('Not found');
-  return res.redirect(301, `/canales/${slug}`);
+  return res.redirect(301, req.path.startsWith('/canal/') ? `/canales/${slug}` : `/canales/${slug}?directo=1`);
 });
 
 app.get('*.*', express.static(browserDistPath, { maxAge: '1y', immutable: true }));

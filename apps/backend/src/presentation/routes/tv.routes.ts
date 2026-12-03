@@ -1,9 +1,16 @@
 import { Router } from 'express';
 import { TvController } from '../controllers/TvController';
 import { asyncHandler } from '../../shared/utils/asyncHandler';
+import type { TvLiveController } from '../controllers/TvLiveController';
 
-export const createTvRoutes = (controller: TvController): Router => {
+export const createTvRoutes = (controller: TvController, live?: TvLiveController): Router => {
   const router = Router();
+
+  if (live) {
+    // Online streaming (D-027): served by the streaming platform on this host.
+    router.get('/live/channels', asyncHandler(live.channels.bind(live)));
+    router.get('/channels/:id/live', asyncHandler(live.channel.bind(live)));
+  }
 
   router.get('/read', asyncHandler(controller.read.bind(controller)));
   router.get('/read/channels', asyncHandler(controller.readChannels.bind(controller)));

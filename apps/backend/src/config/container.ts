@@ -676,6 +676,19 @@ export class Container {
     );
     this.dependencies.set('tvController', tvController);
 
+    // D-027: live playback from the streaming platform on this host (disabled when TDT_API_URL is unset).
+    const { StreamingPlatformClient } = await import('../infrastructure/external/StreamingPlatformClient');
+    const { TvLiveController } = await import('../presentation/controllers/TvLiveController');
+    const streamingClient = new StreamingPlatformClient(
+      {
+        baseUrl: process.env.TDT_API_URL,
+        apiKey: process.env.TDT_API_KEY,
+        timeoutMs: Number(process.env.TDT_API_TIMEOUT_MS) || 2500,
+      },
+      this.has('cacheRepository') ? this.get('cacheRepository') : null
+    );
+    this.dependencies.set('tvLiveController', new TvLiveController(streamingClient));
+
     const { FootballController } = await import('../presentation/controllers/FootballController');
     const footballController = new FootballController(
       this.get('footballQueryService'),

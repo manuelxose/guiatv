@@ -26,6 +26,7 @@ import { AffiliateContext, AffiliateResolvedOffer } from 'src/app/interfaces/aff
 import { CatalogContentType } from 'src/app/utils/catalog';
 import { dropOverlappingAirings, normalizeToCard, UnifiedCardData } from 'src/app/utils/tv-normalizers';
 import { PanelTileComponent } from 'src/app/components/panel-tile/panel-tile.component';
+import { LivePlayerComponent } from 'src/app/components/live-player/live-player.component';
 import { normalizePublicImageUrl } from 'src/app/utils/media-url';
 import { generateBreadcrumbSchema, generateItemListSchema, serializeJsonLd, slugify } from 'src/app/utils/utils';
 import { APP_PATHS, channelCanonicalPath } from '../../config/route-map';
@@ -87,6 +88,7 @@ export function genreSlug(value: string): string {
     AffiliateCTAComponent,
     AffiliateDisclosureComponent,
     AffiliateImpressionDirective,
+    LivePlayerComponent,
   ],
 })
 export class CanalCompletoComponent implements OnInit, OnDestroy {
@@ -111,6 +113,8 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
   readonly assistantAsks = ['¿Qué echa este canal esta noche?', '¿Dónde lo veo online?', 'Avísame de lo próximo'];
 
   public query = '';
+  /** `?directo=1` (from `ver-canal/:id`): start the online player straight away. */
+  public autoplay = false;
   public canal = '';
   public logo = '';
   public channel: ChannelMetaDTO | null = null;
@@ -218,6 +222,7 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
         const id = String(params.get('id') || '').trim();
         const day = this.days.find((d) => d.param === queryParams.get('dia'))?.value || 'today';
         this.selectedGenre = queryParams.get('genero') || 'all';
+        this.autoplay = queryParams.get('directo') === '1';
         // A genre link only filters what is loaded; a new channel or day reloads.
         if (id === this.query && day === this.activeDayAlias && (this.channel || this.isLoading)) return;
         this.query = id;

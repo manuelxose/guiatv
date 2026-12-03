@@ -92,6 +92,8 @@
       </button>
     </header>
 
+    @if (channel?.id) {<app-live-player [channelId]="channel!.id" [channelName]="canal" [autoplay]="autoplay"></app-live-player>}
+
     <nav class="cp__filters" aria-label="Elegir día y género">
       <div class="chips">
         @for (d of days; track d.value) {<a [routerLink]="[]" [queryParams]="paramsFor({ dia: d.param })" [class.on]="activeDayAlias === d.value" [attr.aria-current]="activeDayAlias === d.value ? 'true' : null">{{ d.label }}</a>}
