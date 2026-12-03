@@ -64,3 +64,20 @@ test('one early outlier does not move the slot start', () => {
   const airings = days(2, 29).map((d, i) => (i === 7 ? at(d, '19:45', 75) : at(d, '19:55', 55)));
   assert.equal(computeTypicalSlot(airings)?.label, 'todos los días, 20:55–21:50');
 });
+
+test('a national channel seen only a few times does not outrank a busier regional feed', () => {
+  const regional = days(2, 29).filter((d) => weekday(d) >= 1 && weekday(d) <= 5).map((d) => ({ ...at(d, '06:50', 165, '24h_can_tv'), scope: 'regional' }));
+  const national = ['2026-11-12', '2026-11-26'].map((d) => ({ ...at(d, '06:50', 165, '24_horas'), scope: 'national_tdt' }));
+  assert.equal(computeTypicalSlot([...regional, ...national])?.label, 'lunes a viernes, 07:50–10:35');
+});
+
+test('hourly news with a few stray repeats elsewhere still has no slot', () => {
+  const hourly = days(2, 15).flatMap((d) => ['06', '08', '10', '12', '14', '16', '18'].map((h) => at(d, `${h}:00`, 30, '24_horas')));
+  const strays = ['2026-11-06', '2026-11-13', '2026-11-20', '2026-11-27'].map((d) => at(d, '21:00', 175, 'tve_internacional_asia'));
+  assert.equal(computeTypicalSlot([...hourly, ...strays]), null);
+});
+
+test('back-to-back episodes count as one block', () => {
+  const airings = days(2, 29).filter((d) => weekday(d) >= 1 && weekday(d) <= 5).flatMap((d) => [at(d, '20:30', 30), at(d, '21:00', 35)]);
+  assert.equal(computeTypicalSlot(airings)?.label, 'lunes a viernes, 21:30–22:35');
+});

@@ -55,16 +55,36 @@ function daysLabel(days: number[]): string {
 export function computeTypicalSlot(airings: SlotAiring[]): TypicalSlot | null {
   const byChannel = new Map<string, SlotAiring[]>();
   for (const a of airings) (byChannel.get(a.channelId) ?? byChannel.set(a.channelId, []).get(a.channelId)!).push(a);
-  // National channels first, then the busiest; an irregular feed (a simulcast) yields to the next channel with a pattern.
+  // Candidates: channels with at least half the busiest one's airings (a handful of stray repeats never sets the slot).
+  // National first, then the busiest; an irregular feed (a simulcast) yields to the next candidate with a pattern.
+  const busiest = Math.max(...[...byChannel.values()].map((a) => a.length));
   const national = (a: SlotAiring[]) => (a[0].scope === 'national_tdt' ? 1 : 0);
-  for (const [channelId, own] of [...byChannel].sort((x, y) => national(y[1]) - national(x[1]) || y[1].length - x[1].length)) {
+  const candidates = [...byChannel].filter(([, a]) => a.length * 2 >= busiest).sort((x, y) => national(y[1]) - national(x[1]) || y[1].length - x[1].length);
+  for (const [channelId, own] of candidates) {
     const slot = channelSlot(channelId, own);
     if (slot) return slot;
   }
   return null;
 }
 
-function channelSlot(channelId: string, own: SlotAiring[]): TypicalSlot | null {
+// Back-to-back episodes (21:30 + 22:00) are one block: the gap between them is at most this.
+const BACK_TO_BACK_MINUTES = 5;
+
+function mergeBackToBack(own: SlotAiring[]): SlotAiring[] {
+  const out: SlotAiring[] = [];
+  for (const a of [...own].sort((x, y) => Date.parse(x.start) - Date.parse(y.start))) {
+    const prev = out[out.length - 1];
+    const prevEnd = prev ? Date.parse(prev.start) + (Number(prev.durationMinutes) || 0) * 6e4 : NaN;
+    const startsAt = Date.parse(a.start);
+    if (prev && startsAt >= prevEnd - 6e4 && startsAt - prevEnd <= BACK_TO_BACK_MINUTES * 6e4) {
+      out[out.length - 1] = { ...prev, durationMinutes: Math.round((startsAt + (Number(a.durationMinutes) || 0) * 6e4 - Date.parse(prev.start)) / 6e4) };
+    } else out.push(a);
+  }
+  return out;
+}
+
+function channelSlot(channelId: string, airings: SlotAiring[]): TypicalSlot | null {
+  const own = mergeBackToBack(airings);
   if (own.length < MIN_AIRINGS) return null;
 
   const points = own.map((a) => ({ ...local(a.start)!, duration: Number(a.durationMinutes) || 0 })).filter((p) => p.day);

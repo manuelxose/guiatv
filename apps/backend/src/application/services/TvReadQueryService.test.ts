@@ -606,7 +606,7 @@ test('getItem: a missing airing is a 404 NotFoundError; a database failure is no
   });
 });
 
-test('gridTvReadItem keeps what the grid draws and links to, and drops synopsis, image sets and provenance', () => {
+test('gridTvReadItem keeps what the grid draws and links to (poster + wide backdrop), and drops synopsis, image sets and provenance', () => {
   const poster = { kind: 'poster', role: 'primary', source: 'tmdb_poster', url: 'https://img/p.jpg' } as const;
   const item = {
     id: 'a1',
@@ -628,7 +628,8 @@ test('gridTvReadItem keeps what the grid draws and links to, and drops synopsis,
   assert.equal(grid.program.description, undefined);
   assert.equal(grid.channel.icon, '/i.webp');
   assert.equal(grid.channel.provenance, undefined);
-  assert.deepEqual(grid.assets, { poster, fallbackChain: [] });
+  assert.deepEqual(grid.assets, { poster, backdrop: item.assets.backdrop, fallbackChain: [] });
+  assert.equal(gridTvReadItem({ ...item, assets: { poster, fallbackChain: [] } } as TvReadItemDTO).assets.backdrop, undefined);
   assert.deepEqual(grid.availability, item.availability);
   assert.equal(grid.airing, item.airing);
   assert.ok(JSON.stringify(grid).length < JSON.stringify(item).length * 0.75);

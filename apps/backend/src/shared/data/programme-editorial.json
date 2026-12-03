@@ -107,9 +107,10 @@
     "brandKey": "telenoticies_vespre",
     "title": "Telenotícies vespre",
     "presenters": [],
-    "format": "",
-    "summary": "",
-    "source": ""
+    "format": "Informativo diario",
+    "summary": "Edición de noche de los Telenotícies, los informativos de referencia de TV3.",
+    "source": "https://www.3cat.cat/3cat/telenoticies/",
+    "checkedAt": "2026-12-03"
   },
   {
     "brandKey": "programacion_local",
@@ -163,9 +164,10 @@
     "brandKey": "telenoticies_migdia",
     "title": "Telenotícies migdia",
     "presenters": [],
-    "format": "",
-    "summary": "",
-    "source": ""
+    "format": "Informativo diario",
+    "summary": "Edición de mediodía de los Telenotícies, los informativos de referencia de TV3.",
+    "source": "https://www.3cat.cat/3cat/telenoticies/",
+    "checkedAt": "2026-12-03"
   },
   {
     "brandKey": "armintz_gorrotxategi_sukalerrian",
@@ -339,9 +341,10 @@
     "brandKey": "telenoticies_comarques",
     "title": "Telenotícies comarques",
     "presenters": [],
-    "format": "",
-    "summary": "",
-    "source": ""
+    "format": "Informativo territorial",
+    "summary": "Edición comarcal de los Telenotícies, los informativos de referencia de TV3.",
+    "source": "https://www.3cat.cat/3cat/telenoticies/",
+    "checkedAt": "2026-12-03"
   },
   {
     "brandKey": "el_campo",
@@ -482,10 +485,14 @@
   {
     "brandKey": "telediario_matinal",
     "title": "Telediario Matinal",
-    "presenters": [],
-    "format": "",
-    "summary": "",
-    "source": ""
+    "presenters": [
+      "Álex Barreiro",
+      "Mireia Alzuria"
+    ],
+    "format": "Informativo diario",
+    "summary": "La edición matinal del Telediario abre el día de lunes a viernes desde las seis con un primer repaso, rápido y completo, de la actualidad.",
+    "source": "https://www.rtve.es/play/videos/telediario-matinal/",
+    "checkedAt": "2026-12-03"
   },
   {
     "brandKey": "cine",
@@ -738,10 +745,15 @@
   {
     "brandKey": "cifras_y_letras",
     "title": "Cifras y letras",
-    "presenters": [],
-    "format": "",
-    "summary": "",
-    "source": ""
+    "presenters": [
+      "Aitor Albizua",
+      "David Calle",
+      "Elena Herraiz"
+    ],
+    "format": "Concurso",
+    "summary": "El clásico concurso de números y palabras, renovado en La 2 con nuevos juegos y una gran final con bote acumulado en cada programa.",
+    "source": "https://www.rtve.es/play/videos/cifras-y-letras/",
+    "checkedAt": "2026-12-03"
   },
   {
     "brandKey": "coma_un_allo",
@@ -798,5 +810,115 @@
     "format": "",
     "summary": "",
     "source": ""
+  },
+  {
+    "brandKey": "telediario_2",
+    "title": "Telediario 2",
+    "presenters": [
+      "Pepa Bueno"
+    ],
+    "format": "Informativo diario",
+    "summary": "Segunda edición del Telediario de TVE: el repaso de la jornada nacional, internacional, deportiva y del tiempo, con análisis y contexto, de lunes a viernes por la noche.",
+    "source": "https://www.rtve.es/play/videos/telediario-2/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "telediario_1",
+    "title": "Telediario 1",
+    "presenters": [
+      "Alejandra Herranz"
+    ],
+    "format": "Informativo diario",
+    "summary": "Primera edición del Telediario de TVE, a mediodía de lunes a viernes: las noticias de la mañana en España y en el mundo, deportes y el tiempo.",
+    "source": "https://www.rtve.es/play/videos/telediario-1/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "mananeros_360",
+    "title": "Mañaneros 360",
+    "presenters": [
+      "Jesús Cintora",
+      "Adela González",
+      "Ane Ibarzábal",
+      "Miriam Moreno"
+    ],
+    "format": "Magacín de actualidad en directo",
+    "summary": "Magacín de La 1, de lunes a viernes, con conexiones en directo desde donde se produce la noticia, temas de investigación propios y testimonios de los protagonistas de la actualidad.",
+    "source": "https://www.rtve.es/play/videos/mananeros-360/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "la_hora_de_la_1",
+    "title": "La hora de La 1",
+    "presenters": [
+      "Silvia Intxaurrondo"
+    ],
+    "format": "Entrevistas, debate y análisis",
+    "summary": "Programa matinal de TVE que combina las noticias del día con entrevistas a sus protagonistas y una mesa de análisis político con periodistas y expertos.",
+    "source": "https://www.rtve.es/play/videos/la-hora-de-la-1/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "aqui_la_tierra",
+    "title": "Aquí la Tierra",
+    "presenters": [
+      "Jacob Petrus"
+    ],
+    "format": "Divulgación sobre clima y naturaleza",
+    "summary": "El geógrafo Jacob Petrus explica cómo el tiempo y el clima influyen en la salud, la arquitectura, la economía o la vida diaria, con reportajes por toda España.",
+    "source": "https://www.rtve.es/play/videos/aqui-la-tierra/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "malas_lenguas",
+    "title": "Malas lenguas",
+    "presenters": [
+      "Gonzalo Miró",
+      "Esther Palomera",
+      "Ana Hinestrosa"
+    ],
+    "format": "Magacín de actualidad y verificación",
+    "summary": "Análisis de la actualidad diaria centrado en comprobar datos y desmentir bulos; se emite por la tarde en La 2 y continúa después en La 1.",
+    "source": "https://www.rtve.es/play/videos/malas-lenguas/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "directo_al_grano",
+    "title": "Directo al grano",
+    "presenters": [
+      "Marta Flich",
+      "Martín Barreiro"
+    ],
+    "format": "Magacín de tarde en directo",
+    "summary": "Magacín de las tardes de La 1 sobre los temas sociales, políticos y de consumo del día, con reportajes e investigaciones propias.",
+    "source": "https://www.rtve.es/play/videos/directo-al-grano/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "el_tiempo",
+    "title": "El tiempo",
+    "presenters": [
+      "Albert Barniol",
+      "Ana de Roque",
+      "Andrés Gómez",
+      "Marc Santandreu",
+      "Martín Barreiro",
+      "Silvia Laplana"
+    ],
+    "format": "Información meteorológica",
+    "summary": "La previsión meteorológica de Televisión Española para los próximos días.",
+    "source": "https://www.rtve.es/play/videos/el-tiempo/",
+    "checkedAt": "2026-12-03"
+  },
+  {
+    "brandKey": "informe_semanal",
+    "title": "Informe Semanal",
+    "presenters": [
+      "Lourdes Maldonado"
+    ],
+    "format": "Reportajes de actualidad",
+    "summary": "Programa de reportajes de TVE en emisión desde 1973: cada sábado, los temas de la semana con contexto y análisis.",
+    "source": "https://www.rtve.es/play/videos/informe-semanal/",
+    "checkedAt": "2026-12-03"
   }
 ]
