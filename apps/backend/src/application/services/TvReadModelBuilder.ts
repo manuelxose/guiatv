@@ -23,6 +23,7 @@ import {
   inferSportFacet,
   isGenericMovieTitle,
   normalizeTvToken,
+  slugLocatesTitle,
   TvTitleResolutionState,
 } from '@/shared/utils/tvMetadata';
 import { ProgramDeduplicator } from './ProgramDeduplicator';
@@ -194,7 +195,8 @@ export function attachStandaloneProgrammePaths(airings: any[]): void {
     const program = airing?.program;
     const title = String(program?.title || '').trim();
     const slug = slugifyTitle(title);
-    if (!title || program.programmePath || titlesBySlug.get(slug)?.size !== 1) continue;
+    // B4: never link a slug the page lookup cannot resolve back to this title (it 404s).
+    if (!title || program.programmePath || titlesBySlug.get(slug)?.size !== 1 || !slugLocatesTitle(slug, title)) continue;
     const disposition = programmeDisposition(slug, {
       title,
       workPath: program.workPath,

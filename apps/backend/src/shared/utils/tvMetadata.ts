@@ -1238,6 +1238,20 @@ export function buildSearchTokens(values: Array<string | null | undefined>): str
   );
 }
 
+/** The searchTokens the `/programas/:slug` lookup queries for a slug, most distinctive first (CatalogService). */
+export function slugLookupTokens(slug: string): string[] {
+  return buildSearchTokens([String(slug || '').replace(/-/g, ' ').trim()])
+    .filter((token) => !token.includes(' ') && !token.includes('_') && token.length >= 3)
+    .sort((left, right) => right.length - left.length)
+    .slice(0, 6);
+}
+
+/** Whether that lookup can find `title` from `slug`: "Aruser@s" is indexed as aruser+s, so "arusers" never resolves. */
+export function slugLocatesTitle(slug: string, title: string): boolean {
+  const titleTokens = new Set(buildSearchTokens([title]));
+  return slugLookupTokens(slug).some((token) => titleTokens.has(token));
+}
+
 export function buildCatalogAssetCandidates(input: {
   poster?: string;
   backdrop?: string;

@@ -93,6 +93,7 @@ test('a standalone programme links its own /programas page instead of the airing
     airing('Malas lenguas T3 E496'),
     airing('Aída'),
     airing('AIDA'),
+    airing('Aruser@s'),
   ];
 
   attachStandaloneProgrammePaths(airings);
@@ -107,6 +108,8 @@ test('a standalone programme links its own /programas page instead of the airing
       ['Malas lenguas T3 E496', undefined],
       ['Aída', undefined],
       ['AIDA', undefined],
+      // "arusers" never resolves: the lookup indexes the title as aruser + s.
+      ['Aruser@s', undefined],
     ]
   );
 });
