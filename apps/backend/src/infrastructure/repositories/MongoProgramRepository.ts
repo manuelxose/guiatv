@@ -9,10 +9,10 @@ import { ProgramModel, IProgramDocument } from '../database/models/Program.model
 import { logger } from '../../shared/utils/logger';
 import { DateUtils } from '../../shared/utils/dateUtils';
 import {
-  buildProgramBrandKey,
   buildProgramTitleAliases,
   normalizeTvToken,
 } from '../../shared/utils/tvMetadata';
+import { buildCanonicalBrandKey, parseEpisodeTitle } from '@/domain/services/canonicalBrand';
 
 // Using a local loose type for lean results to avoid depending on specific
 // `mongoose` exported types (which vary between versions). We only access
@@ -583,6 +583,7 @@ export class MongoProgramRepository implements IProgramRepository {
       ? program.titleAliases
       : buildProgramTitleAliases(program.title);
 
+    const { season, episode, episodeTitle } = parseEpisodeTitle(program.title);
     const doc: Partial<IProgramDocument> = {
       id: program.id,
       channelId: program.channelId,
@@ -591,7 +592,10 @@ export class MongoProgramRepository implements IProgramRepository {
       subtitle: program.subtitle,
       normalizedTitle,
       titleAliases,
-      brandKey: program.brandKey || buildProgramBrandKey(program.title),
+      brandKey: program.brandKey || buildCanonicalBrandKey(program.title),
+      ...(season !== undefined ? { season } : {}),
+      ...(episode !== undefined ? { episode } : {}),
+      ...(episodeTitle ? { episodeTitle } : {}),
       startTime: program.startTime,
       endTime: program.endTime,
       description: program.description,

@@ -18,6 +18,10 @@ export interface IProgramDocument {
   normalizedTitle?: string;
   titleAliases?: string[];
   brandKey?: string;
+  /** A2: the installment, when the title names one ("Aída T6 E92 · Héroe por delincuente"). */
+  season?: number;
+  episode?: number;
+  episodeTitle?: string;
   startUtc?: string;
   endUtc?: string;
   date?: string;
@@ -94,6 +98,9 @@ const ProgramSchema = new Schema<IProgramDocument>(
       trim: true,
       index: true,
     },
+    season: { type: Number },
+    episode: { type: Number },
+    episodeTitle: { type: String, trim: true },
     startTime: {
       type: Date,
       required: true,

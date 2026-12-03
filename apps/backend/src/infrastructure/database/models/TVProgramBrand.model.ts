@@ -9,6 +9,8 @@ export interface ITVProgramBrandDocument {
   editorialCategory?: string;
   genre?: string;
   tmdbId?: number;
+  /** A2: per-episode keys merged into this brand; B2 301s their old /programas slugs here. */
+  legacyBrandKeys?: string[];
   assets?: Record<string, any>;
   sourceProvenance?: Record<string, any>;
   updatedFromDates?: string[];
@@ -25,6 +27,7 @@ const TVProgramBrandSchema = new Schema<ITVProgramBrandDocument>(
     editorialCategory: { type: String, trim: true, index: true },
     genre: { type: String, trim: true },
     tmdbId: { type: Number, sparse: true, index: true },
+    legacyBrandKeys: { type: [String], default: undefined, index: { name: 'idx_tvbrands_legacyBrandKeys', sparse: true } },
     assets: { type: Schema.Types.Mixed as any },
     sourceProvenance: { type: Schema.Types.Mixed as any },
     updatedFromDates: { type: [String], default: [] },

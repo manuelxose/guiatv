@@ -2,8 +2,8 @@ import { connectMongoDB, disconnectMongoDB } from '../config/mongodb';
 import { ChannelModel } from '../infrastructure/database/models/Channel.model';
 import { ProgramModel } from '../infrastructure/database/models/Program.model';
 import { ScheduleModel } from '../infrastructure/database/models/Schedule.model';
+import { buildCanonicalBrandKey } from '../domain/services/canonicalBrand';
 import {
-  buildProgramBrandKey,
   buildChannelIdentityMetadata,
   buildProgramTitleAliases,
   normalizeTvToken,
@@ -182,7 +182,7 @@ export async function backfillTvReadModel(): Promise<void> {
     for await (const doc of programCursor as any) {
       const normalizedTitle = normalizeTvToken(doc.title, ' ');
       const titleAliases = buildProgramTitleAliases(doc.title);
-      const brandKey = buildProgramBrandKey(doc.title);
+      const brandKey = buildCanonicalBrandKey(doc.title);
       const canonicalChannelId = String(doc.canonicalChannelId || doc.channelId || '').trim() || undefined;
       const sourceFeed = String(doc.sourceFeed || 'legacy_epg').trim();
       const sourceProgrammeId =

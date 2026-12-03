@@ -5,8 +5,8 @@ import { ParsedXMLProgram } from './XMLParser';
 import { logger } from '../../shared/utils/logger';
 import { createHash } from 'node:crypto';
 import { normalizeExternalMediaUrl } from '../../shared/utils/mediaUrl';
+import { buildCanonicalBrandKey } from '../../domain/services/canonicalBrand';
 import {
-  buildProgramBrandKey,
   buildProgramTitleAliases,
   isGenericMovieTitle,
   normalizeTvToken,
@@ -139,7 +139,7 @@ export class ProgramDataParser {
         subtitle: parsed.subTitle,
         normalizedTitle: normalizeTvToken(resolvedTitle, ' '),
         titleAliases: buildProgramTitleAliases(resolvedTitle),
-        brandKey: buildProgramBrandKey(resolvedTitle),
+        brandKey: buildCanonicalBrandKey(resolvedTitle),
         startTime,
         endTime,
         description: parsed.description,

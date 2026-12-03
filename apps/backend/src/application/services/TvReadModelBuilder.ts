@@ -28,6 +28,7 @@ import {
 import { ProgramDeduplicator } from './ProgramDeduplicator';
 import { guardExistingMediaIds, runCatalogueLinkShadow } from './CatalogueLinkShadow';
 import { assignVerifiedWorkPaths } from './VerifiedWorkLinks';
+import { buildCanonicalBrandKey, parseEpisodeTitle } from '@/domain/services/canonicalBrand';
 import { getConfiguredEpgSourceUrls, getPrimaryEpgSourceUrl, isTdtChannelsSourceUrl, TIMELINE_SOURCE_PRIORITY } from '@/shared/config/epgSources';
 import { programmeDisposition } from './ProgrammeSeoPolicy';
 import { slugifyTitle } from '@/domain/services/detailPath';
@@ -309,7 +310,9 @@ export class TvReadModelBuilder {
       });
       const editorialCategory =
         rawEditorialCategory === 'Otros' && sportFacet ? 'Deportes' : rawEditorialCategory;
-      const brandKey = buildProgramBrandKey(program.title);
+      // A2: the brand is the programme; the installment stays on the airing.
+      const episodeParts = parseEpisodeTitle(program.title);
+      const brandKey = buildCanonicalBrandKey(program.title);
       const normalizedTitle = program.normalizedTitle || normalizeTvToken(program.title, ' ');
       const titleAliases = program.titleAliases.length
         ? program.titleAliases
@@ -395,6 +398,9 @@ export class TvReadModelBuilder {
           brandKey,
           title: program.title,
           subtitle: program.subtitle,
+          ...(episodeParts.season !== undefined ? { season: episodeParts.season } : {}),
+          ...(episodeParts.episode !== undefined ? { episode: episodeParts.episode } : {}),
+          ...(episodeParts.episodeTitle ? { episodeTitle: episodeParts.episodeTitle } : {}),
           normalizedTitle,
           titleAliases,
           editorialCategory,
@@ -494,8 +500,8 @@ export class TvReadModelBuilder {
         if (!currentBrand || (!currentBrand.assets?.poster && assets.poster)) {
           brands.set(brandKey, {
             brandKey,
-            title: program.title,
-            normalizedTitle,
+            title: episodeParts.seriesTitle || program.title,
+            normalizedTitle: normalizeTvToken(episodeParts.seriesTitle, ' ') || normalizedTitle,
             titleAliases,
             editorialCategory,
             genre: program.genre,
