@@ -539,7 +539,8 @@ export function gridTvReadItem(item: TvReadItemDTO): TvReadItemDTO {
       programmePath: program.programmePath,
     },
     airing: item.airing,
-    assets: { poster: image, fallbackChain: [] },
+    // The wide (TMDB) backdrop too: EPG art is 2:3 only, and the 16:9 cards / selected-programme panel prefer it.
+    assets: { poster: image, ...(item.assets?.backdrop ? { backdrop: item.assets.backdrop } : {}), fallbackChain: [] },
     availability: item.availability,
     sourceProvenance: { schedule: [], metadata: [], assets: [] },
     timingContext: { liveNow: item.airing.liveNow },

@@ -82,6 +82,7 @@
   position: absolute;
   top: 8px;
   left: 8px;
+  z-index: 2; // above the fitted image (z-index 1)
   display: inline-flex;
   align-items: center;
   gap: 5px;
