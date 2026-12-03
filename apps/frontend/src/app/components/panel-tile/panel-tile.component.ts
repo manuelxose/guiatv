@@ -29,9 +29,6 @@ const TYPE_LABEL = { movie: 'Película', series: 'Serie', program: 'Programa' } 
       <a class="tile__link" [routerLink]="c.detailPath">
         <div class="tile__thumb" [class.tile__thumb--fit]="variant() === 'tv'">
           @if (imageUrl() && !imageFailed()) {
-          @if (variant() === 'tv') {
-          <img class="tile__thumb-bg" [src]="imageUrl()" alt="" loading="lazy" decoding="async" aria-hidden="true" />
-          }
           <img class="tile__img" [src]="imageUrl()" alt="" loading="lazy" decoding="async" (error)="onImageError()" />
           }
           <span class="tile__pill" [class.tile__pill--live]="c.liveNow">{{ pill() }}</span>

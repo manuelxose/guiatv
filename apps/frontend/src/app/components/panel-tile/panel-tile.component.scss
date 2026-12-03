@@ -53,25 +53,11 @@
   }
 }
 
-/* Linear TV only (16:9 thumb, `tv` variant): EPG images are 2:3 posters, which
-   `cover` used to crop to a random middle band. Show the whole image centred and
-   fill the sides with a blurred copy. Poster-variant cards keep the plain crop. */
-.tile__thumb--fit {
-  .tile__img {
-    position: relative;
-    z-index: 1;
-    object-fit: contain;
-  }
-
-  .tile__thumb-bg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    object-fit: cover;
-    transform: scale(1.2);
-    filter: blur(18px) saturate(1.15);
-    opacity: 0.9;
-  }
+/* Linear TV only (16:9 thumb, `tv` variant): without a TMDB backdrop the art is a
+   2:3 EPG poster. Fill the frame and keep the upper third (faces, presenters) instead
+   of a centred band; a whole-poster strip with blurred sides read as a broken image. */
+.tile__thumb--fit .tile__img {
+  object-position: 50% 22%;
 }
 
 .tile--poster .tile__thumb {
