@@ -5,7 +5,7 @@
  * No transactions (standalone Mongo): each group is written in an order that is safe to re-run —
  * 1) upsert the canonical brand (old keys into legacyBrandKeys), 2) repoint programs and tv_read_airings,
  * 3) delete the merged rows. A crash leaves the old rows, so the next run plans the same group again.
- * Groups whose members carry different tmdbIds are reported and left untouched.
+ * A group whose members carry different tmdbIds (per-episode TMDB matches) is merged with no tmdbId; A4 re-matches it.
  * Episode fields (season/episode/episodeTitle) arrive with the next sync and read-model rebuild.
  */
 import fs from 'node:fs';
@@ -20,25 +20,27 @@ import { logger } from '../shared/utils/logger';
 const BATCH = 500;
 const EPISODE_LIKE = /\bT\d+\s*E\d+|episodio|cap[ií]tulo|parte \d/i;
 
-export function summarizePlans(total: number, plans: BrandMergePlan[]) {
-  const merges = plans.filter((p): p is Extract<BrandMergePlan, { kind: 'merge' }> => p.kind === 'merge');
-  const conflicts = plans.filter((p): p is Extract<BrandMergePlan, { kind: 'conflict' }> => p.kind === 'conflict');
-  const removed = merges.reduce((n, p) => n + p.members.filter((m) => m.brandKey !== p.canonicalKey).length, 0);
-  const created = merges.filter((p) => !p.members.some((m) => m.brandKey === p.canonicalKey)).length;
+export function summarizePlans(brands: StoredBrand[], plans: BrandMergePlan[]) {
+  const removed = plans.reduce((n, p) => n + p.members.filter((m) => m.brandKey !== p.canonicalKey).length, 0);
+  const created = plans.filter((p) => !p.members.some((m) => m.brandKey === p.canonicalKey)).length;
+  const merged = new Set(plans.flatMap((p) => p.members.map((m) => m.brandKey)));
+  const after = [...plans.map((p) => p.seriesTitle), ...brands.filter((b) => !merged.has(b.brandKey)).map((b) => b.title)];
+  const dropped = plans.filter((p) => p.droppedTmdbIds);
   return {
-    brandsBefore: total,
-    brandsAfter: total - removed + created,
-    mergeGroups: merges.length,
-    conflictGroups: conflicts.length,
-    topGroups: [...merges].sort((a, b) => b.members.length - a.members.length).slice(0, 50)
+    brandsBefore: brands.length,
+    brandsAfter: brands.length - removed + created,
+    episodeLikeBefore: brands.filter((b) => EPISODE_LIKE.test(b.title)).length,
+    episodeLikeAfter: after.filter((t) => EPISODE_LIKE.test(t)).length,
+    mergeGroups: plans.length,
+    groupsMergedWithoutTmdbId: dropped.map((p) => ({ canonicalKey: p.canonicalKey, title: p.seriesTitle, brands: p.members.length, droppedTmdbIds: p.droppedTmdbIds })),
+    topGroups: [...plans].sort((a, b) => b.members.length - a.members.length).slice(0, 50)
       .map((p) => ({ canonicalKey: p.canonicalKey, title: p.seriesTitle, merged: p.members.length, tmdbId: p.tmdbId ?? null })),
-    conflicts: conflicts.map((p) => ({ canonicalKey: p.canonicalKey, title: p.seriesTitle, brands: p.members.length, tmdbIds: p.tmdbIds })),
-    examples: [...merges].sort(() => Math.random() - 0.5).slice(0, 30)
+    examples: [...plans].sort(() => Math.random() - 0.5).slice(0, 30)
       .map((p) => ({ to: `${p.canonicalKey} (${p.seriesTitle})`, from: p.members.slice(0, 3).map((m) => m.title) })),
   };
 }
 
-async function applyPlan(p: Extract<BrandMergePlan, { kind: 'merge' }>): Promise<void> {
+async function applyPlan(p: BrandMergePlan): Promise<void> {
   const oldKeys = p.members.map((m) => m.brandKey).filter((k) => k !== p.canonicalKey);
   const legacy = [...new Set([...oldKeys, ...p.members.flatMap((m) => m.legacyBrandKeys ?? [])])];
   const aliases = [...new Set(p.members.flatMap((m) => m.titleAliases ?? []))];
@@ -51,6 +53,7 @@ async function applyPlan(p: Extract<BrandMergePlan, { kind: 'merge' }>): Promise
         ...(p.base.assets ? { assets: p.base.assets } : {}),
         ...(p.tmdbId !== undefined ? { tmdbId: p.tmdbId } : {}),
       },
+      ...(p.droppedTmdbIds ? { $unset: { tmdbId: '', mediaId: '' } } : {}),
       $addToSet: { legacyBrandKeys: { $each: legacy }, titleAliases: { $each: aliases } },
     },
     { upsert: true }
@@ -66,16 +69,13 @@ export async function migrateCanonicalBrands(dryRun: boolean, reportPath?: strin
   try {
     const brands = (await TVProgramBrandModel.find({}, { _id: 0, brandKey: 1, title: 1, tmdbId: 1, titleAliases: 1, legacyBrandKeys: 1, assets: 1 }).lean()) as StoredBrand[];
     const plans = planCanonicalBrands(brands);
-    const summary = summarizePlans(brands.length, plans);
-    const episodeLikeBefore = brands.filter((b) => EPISODE_LIKE.test(b.title)).length;
-    const report = { dryRun, episodeLikeBefore, ...summary };
+    const report = { dryRun, ...summarizePlans(brands, plans) };
     if (reportPath) fs.writeFileSync(reportPath, JSON.stringify(report, null, 1));
     console.log(JSON.stringify({ ...report, topGroups: report.topGroups.slice(0, 10), examples: report.examples.slice(0, 5) }, null, 1));
     if (dryRun) return;
-    const merges = plans.filter((p): p is Extract<BrandMergePlan, { kind: 'merge' }> => p.kind === 'merge');
-    for (let i = 0; i < merges.length; i += BATCH) {
-      for (const p of merges.slice(i, i + BATCH)) await applyPlan(p);
-      logger.info('Canonical brand migration progress', { done: Math.min(i + BATCH, merges.length), of: merges.length });
+    for (let i = 0; i < plans.length; i += BATCH) {
+      for (const p of plans.slice(i, i + BATCH)) await applyPlan(p);
+      logger.info('Canonical brand migration progress', { done: Math.min(i + BATCH, plans.length), of: plans.length });
     }
   } finally {
     await disconnectMongoDB();

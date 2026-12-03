@@ -75,17 +75,17 @@ test('planCanonicalBrands merges episode brands into the existing programme bran
 
   assert.equal(plans.length, 1);
   const [plan] = plans;
-  assert.equal(plan.kind, 'merge');
   assert.equal(plan.canonicalKey, 'aida');
-  assert.equal(plan.kind === 'merge' && plan.base.brandKey, 'aida');
-  assert.equal(plan.kind === 'merge' && plan.tmdbId, 1553);
+  assert.equal(plan.base.brandKey, 'aida');
+  assert.equal(plan.tmdbId, 1553);
+  assert.equal(plan.droppedTmdbIds, undefined);
 });
 
-test('planCanonicalBrands refuses to merge brands that carry different tmdbIds', () => {
+test('planCanonicalBrands merges brands with different tmdbIds and keeps none of them', () => {
   const plans = planCanonicalBrands([
     { brandKey: 'fbi_a', title: 'FBI T1 E1 · Piloto', tmdbId: 80748 },
     { brandKey: 'fbi_b', title: 'FBI T2 E3 · Otro', tmdbId: 94372 },
   ]);
 
-  assert.deepEqual(plans.map((p) => [p.kind, p.canonicalKey]), [['conflict', 'fbi']]);
+  assert.deepEqual(plans.map((p) => [p.canonicalKey, p.tmdbId, p.droppedTmdbIds]), [['fbi', undefined, [80748, 94372]]]);
 });

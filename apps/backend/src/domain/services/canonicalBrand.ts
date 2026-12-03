@@ -47,13 +47,19 @@ export interface StoredBrand {
   assets?: { poster?: unknown } & Record<string, unknown>;
 }
 
-export type BrandMergePlan =
-  | { kind: 'merge'; canonicalKey: string; seriesTitle: string; members: StoredBrand[]; base: StoredBrand; tmdbId?: number }
-  | { kind: 'conflict'; canonicalKey: string; seriesTitle: string; members: StoredBrand[]; tmdbIds: number[] };
+export interface BrandMergePlan {
+  canonicalKey: string;
+  seriesTitle: string;
+  members: StoredBrand[];
+  base: StoredBrand;
+  tmdbId?: number;
+  /** Members carried different tmdbIds (per-episode TMDB matches): merged with none, so A4 re-matches the brand. */
+  droppedTmdbIds?: number[];
+}
 
 /**
  * Groups stored brands by their canonical key. Only groups that change something are returned: a group whose single
- * member already has the canonical key needs nothing. A group whose members carry different tmdbIds is never merged.
+ * member already has the canonical key needs nothing.
  */
 export function planCanonicalBrands(brands: StoredBrand[]): BrandMergePlan[] {
   const groups = new Map<string, StoredBrand[]>();
@@ -63,20 +69,21 @@ export function planCanonicalBrands(brands: StoredBrand[]): BrandMergePlan[] {
   }
   const plans: BrandMergePlan[] = [];
   for (const [canonicalKey, members] of groups) {
-    if (members.length === 1 && members[0].brandKey === canonicalKey) continue;
     const seriesTitle = parseEpisodeTitle(members[0].title).seriesTitle;
+    // A lone row already on its key still needs its title fixed when it is an episode title ("Los Simpson T35 E4").
+    if (members.length === 1 && members[0].brandKey === canonicalKey && members[0].title === seriesTitle) continue;
     const tmdbIds = [...new Set(members.map((m) => m.tmdbId).filter((v): v is number => typeof v === 'number'))];
-    if (tmdbIds.length > 1) {
-      plans.push({ kind: 'conflict', canonicalKey, seriesTitle, members, tmdbIds });
-      continue;
-    }
+    const conflict = tmdbIds.length > 1;
     // Keep the best assets: the existing canonical row, else a TMDB-linked member, else one with a poster.
     const base =
       members.find((m) => m.brandKey === canonicalKey) ??
-      members.find((m) => typeof m.tmdbId === 'number') ??
+      (conflict ? undefined : members.find((m) => typeof m.tmdbId === 'number')) ??
       members.find((m) => m.assets?.poster) ??
       members[0];
-    plans.push({ kind: 'merge', canonicalKey, seriesTitle, members, base, ...(tmdbIds[0] !== undefined ? { tmdbId: tmdbIds[0] } : {}) });
+    plans.push({
+      canonicalKey, seriesTitle, members, base,
+      ...(conflict ? { droppedTmdbIds: tmdbIds } : tmdbIds.length ? { tmdbId: tmdbIds[0] } : {}),
+    });
   }
   return plans;
 }

@@ -506,7 +506,8 @@ export class TvReadModelBuilder {
             editorialCategory,
             genre: program.genre,
             genreTags: program.genreTags,
-            tmdbId: program.tmdbId,
+            // An episode airing's TMDB match was made per episode title; it does not name the programme (A2).
+            tmdbId: episodeParts.seriesTitle === program.title ? program.tmdbId : undefined,
             assets,
             sourceProvenance: item.sourceProvenance,
             updatedFromDates: Array.from(
