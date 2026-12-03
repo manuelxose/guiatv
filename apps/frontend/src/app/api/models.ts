@@ -36,7 +36,7 @@ export interface ChannelMetaDTO {
     country: string;
     countryCode: string;
     region: string;
-    scope: 'national' | 'regional' | 'international' | 'unknown';
+    scope: 'national_tdt' | 'regional' | 'spanish_pay' | 'spanish_ott' | 'foreign' | 'local' | 'unknown';
   };
   quality?: {
     resolution: 'sd' | 'hd' | 'uhd' | '4k' | 'unknown';

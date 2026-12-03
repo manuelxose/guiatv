@@ -105,7 +105,7 @@ test('channel directory is independently aggregated and remains complete beyond 
         country: 'España',
         countryCode: 'ES',
         region: 'España',
-        scope: 'national',
+        scope: 'national_tdt',
       },
       quality: { resolution: 'unknown', timeshift: 'unknown' },
       capabilities: { linear: true, catchup: 'unknown', streaming: 'unknown' },
