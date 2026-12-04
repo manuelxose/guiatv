@@ -120,3 +120,16 @@ test('a programme out of the schedule window still resolves from its latest reco
   assert.equal(dates.length, 4);
   assert.equal(dates[3], undefined, 'the any-day lookup runs only after the three guide days miss');
 });
+
+test('B3: the page reads its brand flag; no flag stored or a failed read leaves the disposition alone', async () => {
+  const s = service(async () => null) as any;
+  s.indexableSlugs = async () => new Set(['espana-directo']);
+  assert.equal(await s.brandIndexable('espana-directo'), true);
+  assert.equal(await s.brandIndexable('creadoras'), false);
+  s.indexableSlugs = async () => null;
+  assert.equal(await s.brandIndexable('creadoras'), undefined);
+  s.indexableSlugs = async () => { throw new Error('mongo down'); };
+  assert.equal(await s.brandIndexable('creadoras'), undefined);
+  s.indexableSlugs = undefined;
+  assert.equal(await s.brandIndexable('creadoras'), undefined);
+});

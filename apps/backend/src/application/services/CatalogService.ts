@@ -447,7 +447,8 @@ export class CatalogService {
       const folded = programmeCanonicalSlug(slug, enriched.title);
       // Two titles can fold to one slug ("Último", "Ultimo"): never declare a URL that loads another programme.
       const fold = folded === slug || (await this.programSlugTitle(folded)) === enriched.title;
-      return { ...enriched, seo: programmeSeo(slug, { ...enriched, workIndexable: await this.workPathIndexable(enriched) }, process.env, fold) };
+      const brandIndexable = await this.brandIndexable(fold ? folded : slug);
+      return { ...enriched, seo: programmeSeo(slug, { ...enriched, workIndexable: await this.workPathIndexable(enriched), brandIndexable }, process.env, fold) };
     };
     if (existing) {
       return existing.then(finish);
@@ -633,6 +634,15 @@ export class CatalogService {
   /** M09-B: the page's ProgrammeSeoPolicy disposition, from the same row `/programas/:slug` loads; null = the page 404s. */
   async programSlugDisposition(slug: string): Promise<ProgrammeDisposition | null> {
     return (await this.programSlugPage(slug))?.disposition ?? null;
+  }
+
+  /**
+   * B3: the brand's A8 flag for a canonical programme slug; undefined when no flag is stored anywhere or the read fails.
+   * shortcut: a brand created after the last A8 run reads as not indexable (same as B1's sitemap); enable BRAND_INDEXABILITY_CRON to keep it fresh.
+   */
+  private async brandIndexable(slug: string): Promise<boolean | undefined> {
+    const slugs = this.indexableSlugs ? await this.indexableSlugs().catch(() => null) : null;
+    return slugs ? slugs.has(slug) : undefined;
   }
 
   /**

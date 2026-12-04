@@ -74,7 +74,7 @@ export interface CatalogItem {
   /** M10, TMDB work detail: `/programas/:slug` broadcast page of this same work (absent unless proven by the API). */
   programmePath?: string;
   /** M09-B, `/programas/:slug` only: the canonical path and robots the page declares (backend ProgrammeSeoPolicy). */
-  seo?: { canonicalPath: string; robots?: string; disposition?: string; applied?: boolean };
+  seo?: { canonicalPath: string; robots?: string; disposition?: string; applied?: boolean; /** B3: the brand's A8 flag; absent = indexable. */ indexable?: boolean };
   subtitle?: string;
   synopsis?: string;
   image?: string;

@@ -603,7 +603,7 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
       image: item.backdrop || item.image,
       canonicalUrl,
       type: 'article',
-      robots: canonicalUrl.startsWith('/contenido/') || item.seo?.robots === 'noindex, follow' ? 'noindex, follow' : catalogRobotsPolicy(item),
+      robots: canonicalUrl.startsWith('/contenido/') || item.seo?.robots === 'noindex, follow' || item.seo?.indexable === false ? 'noindex, follow' : catalogRobotsPolicy(item),
     });
   }
 

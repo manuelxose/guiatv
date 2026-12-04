@@ -56,6 +56,23 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     fixture.destroy();
   });
 
+  it('B3: a brand stored as not indexable is noindex, follow with its own canonical; indexable or no flag stays indexable', () => {
+    const page = (indexable?: boolean) => programme({ contentType: 'program', tmdbId: undefined, slug: 'creadoras', title: 'Creadoras', seo: { canonicalPath: '/programas/creadoras', disposition: 'standalone', applied: true, ...(indexable === undefined ? {} : { indexable }) } });
+    const off = render(page(false), '/programas/creadoras');
+    expect(robots()).toBe('noindex, follow');
+    expect(canonical()).toBe('/programas/creadoras');
+    off.destroy();
+    TestBed.resetTestingModule();
+    for (const flag of [true, undefined]) {
+      const on = render(page(flag), '/programas/creadoras');
+      expect(robots()).toContain('index, follow');
+      expect(robots()).not.toContain('noindex');
+      expect(canonical()).toBe('/programas/creadoras');
+      on.destroy();
+      TestBed.resetTestingModule();
+    }
+  });
+
   it('a legacy accent-dropping slug declares the folded slug', () => {
     const fixture = render(programme({ seo: { canonicalPath: '/programas/el-ultimo-sol', disposition: 'ambiguous', applied: false } }), '/programas/el-ltimo-sol');
     expect(canonical()).toBe('/programas/el-ultimo-sol');
