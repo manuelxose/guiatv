@@ -39,6 +39,20 @@ describe('LivePlayerComponent', () => {
     expect(element.textContent).toContain('Señal de 3Cat');
   });
 
+  it('uses hls.js even when the browser claims native HLS (Chromium says "maybe" and then fails)', async () => {
+    spyOn(HTMLMediaElement.prototype, 'canPlayType').and.returnValue('maybe');
+    const fixture = render('la_1');
+    http.expectOne((req) => req.url.endsWith('/tv/channels/la_1/live')).flush({ success: true, data: {
+      id: 'la_1', available: true, status: 'available', externalUrl: null, attribution: null,
+      options: [{ type: 'hls', engine: 'hls', url: 'https://hls.example/la1/main.m3u8', label: 'HLS', geoRestricted: false, externalUrl: null }],
+    } });
+    fixture.detectChanges();
+    const component = fixture.componentInstance as unknown as { play(): Promise<void>; hls: unknown };
+    await component.play();
+    expect(component.hls).not.toBeNull();
+    fixture.destroy();
+  });
+
   it('plays a DASH-only channel with dash.js and releases it on destroy', async () => {
     const fixture = render('antena_3');
     http.expectOne((req) => req.url.endsWith('/tv/channels/antena_3/live')).flush({ success: true, data: {

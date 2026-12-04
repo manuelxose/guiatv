@@ -126,9 +126,16 @@ export class LivePlayerComponent implements OnChanges, OnDestroy {
     this.teardown();
     const next = () => this.fallback();
     video.onerror = next;
-    if (option.engine === 'hls' && !video.canPlayType('application/vnd.apple.mpegurl')) {
+    if (option.engine === 'hls') {
+      // hls.js first: recent Chromium answers canPlayType "maybe" for HLS and then fails
+      // real streams natively; native HLS is only the fallback (Safari without MSE).
       const { default: Hls } = await import('hls.js');
-      if (!Hls.isSupported()) return next();
+      if (!Hls.isSupported()) {
+        if (!video.canPlayType('application/vnd.apple.mpegurl')) return next();
+        video.src = option.url;
+        video.play().catch(() => undefined);
+        return;
+      }
       const hls = new Hls({ lowLatencyMode: false, maxBufferLength: 30 }) as unknown as HlsInstance;
       hls.on(Hls.Events.ERROR, (_e, data) => { if (data?.fatal) next(); });
       hls.loadSource(option.url);
