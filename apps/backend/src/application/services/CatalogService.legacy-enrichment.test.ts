@@ -31,6 +31,9 @@ function build(env: NodeJS.ProcessEnv, repo: MongoMediaCatalogRepository, enrich
 
 test('legacy page parity and enrichment through the real read model', { skip: !mongoUri }, async () => {
   await mongoose.connect(mongoUri as string, { dbName: `guiatv_test_3e_${process.pid}` });
+  // Models imported by the services (tv_program_brands, ...) create their collection in the background on connect:
+  // wait for it, or it can land after the "before" snapshot and fail the no-write check.
+  await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
   try {
     const repo = new MongoMediaCatalogRepository();
     const row = await repo.upsert({
