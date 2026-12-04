@@ -10,6 +10,7 @@ const routes: Record<string, unknown> = {
     data: [{ slug: 'canal-33', guiatvSlug: 'el-33' }, { slug: 'unlinked', guiatvSlug: null }],
     pagination: { total: 2 },
   },
+  '/integration/guiatv/admin-overview': { data: { catalogue: { published: 3 }, guiatv: { linkedChannels: 1, playableChannels: 1 } } },
   '/integration/guiatv/channels': { data: [{ slug: 'canal-33', playbackStatus: 'available' }], total: 1 },
   '/channels/canal-33/playback': {
     data: { playback: { status: 'available', engine: 'hls', externalUrl: null, options: [
@@ -40,6 +41,15 @@ test('maps a GuíaTV slug to its playback descriptor, sending the service key', 
   assert.equal(playback?.options[0]?.url, 'https://directes-tv-es.example/c33/master.m3u8');
   assert.equal(playback?.attribution, 'Señal de 3Cat');
   assert.ok(calls.every((call) => call.endsWith('Bearer k')));
+});
+
+test("reads the admin overview with the service key; null when disabled or down", async () => {
+  const calls: string[] = [];
+  const overview = await new StreamingPlatformClient(config, null, fakeFetch(calls)).adminOverview();
+  assert.deepEqual(overview, { catalogue: { published: 3 }, guiatv: { linkedChannels: 1, playableChannels: 1 } });
+  assert.deepEqual(calls, ['/integration/guiatv/admin-overview Bearer k']);
+  assert.equal(await new StreamingPlatformClient({}, null, fakeFetch([])).adminOverview(), null);
+  assert.equal(await new StreamingPlatformClient(config, null, fakeFetch([], true)).adminOverview(), null);
 });
 
 test('an unlinked channel or a disabled client yields null, never a throw', async () => {

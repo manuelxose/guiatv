@@ -72,6 +72,7 @@ export interface RoutesDependencies {
 
   tvController: TvController;
   tvLiveController?: TvLiveController;
+  streamingPlatformClient?: { adminOverview(): Promise<unknown | null> };
   footballController: FootballController;
   footballOpsController: FootballOpsController;
   blogController: BlogController;
@@ -151,7 +152,7 @@ export const createV2Routes = (dependencies: RoutesDependencies): Router => {
   );
   router.use('/admin/editorial', createAdminEditorialRoutes(dependencies.editorialOpsController, dependencies.authService));
   router.use('/admin/seo', createAdminSeoRoutes(dependencies.authService));
-  router.use('/admin', createAdminRoutes(dependencies.adminController, dependencies.authService));
+  router.use('/admin', createAdminRoutes(dependencies.adminController, dependencies.authService, dependencies.streamingPlatformClient));
   router.use(
     '/admin/affiliate',
     createAdminAffiliateRoutes(dependencies.affiliateAdminController, dependencies.authService)

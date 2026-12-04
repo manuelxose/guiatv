@@ -14,6 +14,7 @@ import { AdminContentSectionComponent } from './sections/content/admin-content-s
 import { AdminOperationsSectionComponent } from './sections/operations/admin-operations-section.component';
 import { AdminSchedulesSectionComponent } from './sections/schedules/admin-schedules-section.component';
 import { AdminSystemSectionComponent } from './sections/system/admin-system-section.component';
+import { AdminStreamingSectionComponent } from './sections/streaming/admin-streaming-section.component';
 import { AdminUsersSectionComponent } from './sections/users/admin-users-section.component';
 import { AdminCommunitySectionComponent } from './sections/community/admin-community-section.component';
 import { AdminOverviewSectionComponent } from './sections/overview/admin-overview-section.component';
@@ -41,6 +42,7 @@ import { AdminFootballSectionComponent } from './sections/football/admin-footbal
     AdminUsersSectionComponent,
     AdminCommunitySectionComponent,
     AdminSystemSectionComponent,
+    AdminStreamingSectionComponent,
     AdminAISectionComponent,
     AdminAffiliateSectionComponent,
     AdminEditorialSectionComponent,
@@ -150,6 +152,7 @@ export class AdminComponent implements OnInit, OnDestroy {
       icon: 'M3 4h18v12H3z M8 20h8 M12 16v4',
       items: [
         { id: 'epg', label: 'EPG operations', description: 'Coverage, sync and recovery' },
+        { id: 'streaming', label: 'Live streaming', description: 'Streaming platform: channels, sources and jobs' },
       ],
     },
     {

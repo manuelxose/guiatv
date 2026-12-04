@@ -5,6 +5,28 @@ import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { HealthResponse } from './admin-schedules.service';
 
+export interface StreamingOverview {
+  asOf: string;
+  catalogue: { total: number; published: number; review: number; draft: number; withdrawn: number };
+  playableChannels: number;
+  countries: number;
+  guiatv: { linkedChannels: number; playableChannels: number };
+  verification: {
+    checked: number;
+    publishedSources: number;
+    healthy: number;
+    degraded: number;
+    failing: number;
+    unverifiable: number;
+    unknown: number;
+    latestFailing: { channel: string | null; provider: string | null; host: string | null; since: string | null }[];
+  };
+  epg: { sources: number; mappedChannels: number; missingChannels: number; staleChannels: number; failedRuns24h: number };
+  duplicates: { groups: number; safe: number };
+  jobs: { name: string; lastStatus: string; lastStartedAt: string; lastDurationMs: number | null; lastError: string | null }[];
+  errors24h: { total: number; top: { component: string; code: string; count: number; at: string }[] };
+}
+
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -20,6 +42,15 @@ export class AdminSystemService {
   getHealth(): Observable<HealthResponse> {
     return this.http
       .get<ApiResponse<HealthResponse>>(`${this.baseUrl}/admin/health`, {
+        headers: this.buildHeaders(),
+      })
+      .pipe(map((resp) => resp.data));
+  }
+
+  /** Read-only summary of the streaming platform (D-027): 503 when it is down or unconfigured. */
+  getStreamingOverview(): Observable<StreamingOverview> {
+    return this.http
+      .get<ApiResponse<StreamingOverview>>(`${this.baseUrl}/admin/streaming/overview`, {
         headers: this.buildHeaders(),
       })
       .pipe(map((resp) => resp.data));

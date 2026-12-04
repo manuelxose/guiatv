@@ -97,6 +97,13 @@ export class StreamingPlatformClient {
     });
   }
 
+  /** Read-only operations summary for GuíaTV's admin (platform D-028); never cached, `null` when unreachable. */
+  async adminOverview(): Promise<unknown | null> {
+    if (!this.enabled) return null;
+    const body = await this.get<{ data?: unknown }>('/integration/guiatv/admin-overview');
+    return body?.data ?? null;
+  }
+
   private async cached<T>(key: string, ttl: number, load: () => Promise<T | null>): Promise<T | null> {
     if (!this.enabled) return null;
     const hit = await this.cache?.get<T>(key).catch(() => null);
