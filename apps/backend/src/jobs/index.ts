@@ -165,6 +165,21 @@ export function initializeJobs(options: {
     console.log('  - tmdbDetailEnrichment: cada dia a las 4:30 (30 4 * * *)');
   }
 
+  // A8: recomputes the stored `indexable` flag of every brand from the last 30 days of airings. Off until
+  // BRAND_INDEXABILITY_CRON=1 is set after the first production run has been reviewed.
+  if (process.env.BRAND_INDEXABILITY_CRON === '1') {
+    const runIndexability = createIsolatedJobRunner(join(__dirname, '../scripts/brand-indexability.js'));
+    const cronIndexability = register('brandIndexability', 'Indexabilidad de marcas de programa', '45 4 * * *', runIndexability);
+    cron.schedule('45 4 * * *', async () => {
+      try {
+        await cronIndexability();
+      } catch (error) {
+        console.error('Error ejecutando brandIndexability:', error);
+      }
+    }, { timezone: 'Europe/Madrid' });
+    console.log('  - brandIndexability: cada dia a las 4:45 (45 4 * * *)');
+  }
+
   if (options.refreshFootballHome) {
     register('footballHomeReadModel', 'Modelo de portada de fútbol', '* * * * *', async () => options.refreshFootballHome?.(), false);
     const refresh = async () => {

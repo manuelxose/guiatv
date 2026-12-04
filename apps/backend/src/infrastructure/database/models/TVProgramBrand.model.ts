@@ -29,6 +29,10 @@ export interface ITVProgramBrandDocument {
   assets?: Record<string, any>;
   /** A7: our own copy of the brand's image (scripts/programme-images.ts). Outside `assets`, which every precompute rewrites. */
   image?: ProgrammeImage;
+  /** A8: stored by scripts/brand-indexability.ts (domain/services/brandIndexability.ts); absent until its first run. */
+  indexable?: boolean;
+  indexableReason?: string;
+  indexableComputedAt?: Date;
   sourceProvenance?: Record<string, any>;
   updatedFromDates?: string[];
   createdAt: Date;
@@ -49,6 +53,9 @@ const TVProgramBrandSchema = new Schema<ITVProgramBrandDocument>(
     editorial: { type: Schema.Types.Mixed as any },
     assets: { type: Schema.Types.Mixed as any },
     image: { type: Schema.Types.Mixed as any },
+    indexable: { type: Boolean },
+    indexableReason: { type: String },
+    indexableComputedAt: { type: Date },
     sourceProvenance: { type: Schema.Types.Mixed as any },
     updatedFromDates: { type: [String], default: [] },
   },
