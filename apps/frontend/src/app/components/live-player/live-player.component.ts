@@ -25,11 +25,12 @@ export interface LiveDescriptor {
 }
 
 type HlsInstance = { destroy(): void; loadSource(url: string): void; attachMedia(el: HTMLMediaElement): void; on(event: string, cb: (e: unknown, data: { fatal?: boolean }) => void): void };
+type DashInstance = { reset(): void };
 
 /**
  * Online live player (D-027). Data comes from GuíaTV's `/v2/tv/channels/:id/live`,
  * which the streaming platform backs. Renders nothing on the server, nothing for a
- * channel without an online signal, and loads hls.js only when the viewer presses play.
+ * channel without an online signal, and loads hls.js or dash.js only when the viewer presses play.
  */
 @Component({
   selector: 'app-live-player',
@@ -90,6 +91,7 @@ export class LivePlayerComponent implements OnChanges, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private hls: HlsInstance | null = null;
+  private dash: DashInstance | null = null;
 
   current(): LiveOption | null {
     return this.live()?.options[this.index()] ?? null;
@@ -132,6 +134,17 @@ export class LivePlayerComponent implements OnChanges, OnDestroy {
       hls.loadSource(option.url);
       hls.attachMedia(video);
       this.hls = hls;
+    } else if (option.engine === 'dash') {
+      // Several national channels publish only DASH (no browser plays it natively).
+      const module = await import('dashjs');
+      const dashjs = (module as { default?: typeof module }).default ?? module;
+      if (!dashjs.supportsMediaSource()) return next();
+      const player = dashjs.MediaPlayer().create();
+      player.updateSettings({ streaming: { delay: { liveDelay: 4 } } });
+      player.on('error', next);
+      player.initialize(video, option.url, true);
+      this.dash = player;
+      return;
     } else {
       video.src = option.url;
     }
@@ -153,6 +166,8 @@ export class LivePlayerComponent implements OnChanges, OnDestroy {
   private teardown(): void {
     this.hls?.destroy();
     this.hls = null;
+    this.dash?.reset();
+    this.dash = null;
   }
 
   ngOnDestroy(): void {

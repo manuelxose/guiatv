@@ -41,6 +41,7 @@
     "@fontsource/inter": "^5.3.0",
     "bootstrap-icons": "^1.13.1",
     "compression": "^1.7.4",
+    "dashjs": "^5.3.0",
     "domino": "^2.1.6",
     "dompurify": "^3.3.2",
     "express": "^4.21.2",
