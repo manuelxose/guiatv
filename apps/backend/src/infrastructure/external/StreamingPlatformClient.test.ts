@@ -52,6 +52,16 @@ test("reads the admin overview with the service key; null when disabled or down"
   assert.equal(await new StreamingPlatformClient(config, null, fakeFetch([], true)).adminOverview(), null);
 });
 
+test("a failing admin overview never opens the player's circuit", async () => {
+  const calls: string[] = [];
+  let down = true;
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => (down ? fakeFetch(calls, true) : fakeFetch(calls))(input, init)) as typeof fetch;
+  const client = new StreamingPlatformClient(config, null, fetchImpl);
+  for (let i = 0; i < 10; i += 1) assert.equal(await client.adminOverview(), null);
+  down = false;
+  assert.ok(await client.livePlayback('el-33'), 'player still served after admin failures');
+});
+
 test('an unlinked channel or a disabled client yields null, never a throw', async () => {
   const client = new StreamingPlatformClient(config, null, fakeFetch([]));
   assert.equal(await client.livePlayback('la-1'), null);
