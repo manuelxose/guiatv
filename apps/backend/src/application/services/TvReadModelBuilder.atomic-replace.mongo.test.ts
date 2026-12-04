@@ -60,6 +60,21 @@ test('rebuild replaces the day: updates in place, adds new, drops obsolete, keep
     assert.equal(new Set(ids).size, ids.length, 'unique id preserved, no duplicates');
   }));
 
+test('a day is written in chunks, so no single command carries the whole day', { skip: !process.env.TEST_MONGO_URI }, () =>
+  withDb('chunks', async () => {
+    const set = Array.from({ length: 1201 }, (_, i) => ({ ...prog(`p${i}`, `T${i}`, i % 20), channelId: `ch${i}`, canonicalChannelId: `ch${i}` }));
+    const original = TVReadAiringModel.bulkWrite;
+    const sizes: number[] = [];
+    (TVReadAiringModel as any).bulkWrite = function (ops: any[], options: any) { sizes.push(ops.length); return original.call(this, ops, options); };
+    try {
+      await builderFor(set).rebuildDate(DAY);
+    } finally {
+      (TVReadAiringModel as any).bulkWrite = original;
+    }
+    assert.deepEqual(sizes, [500, 500, 201]);
+    assert.equal(await TVReadAiringModel.countDocuments({ date: DAY }), 1201);
+  }));
+
 test('a rebuild from zero programmes keeps the existing day (feed outage must not wipe it)', { skip: !process.env.TEST_MONGO_URI }, () =>
   withDb('empty', async () => {
     await builderFor([prog('a', 'Uno', 10)]).rebuildDate(DAY);
