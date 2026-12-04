@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      deploy: ${{ steps.diff.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,8 +28,10 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           # Unknown base (new branch, force push): treat as code, never skip by accident.
-          if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then echo "code=true" >> "$GITHUB_OUTPUT"; echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           files=$(git diff --name-only "$BASE" "$GITHUB_SHA")
+          # The files test:deploy exercises.
+          echo "deploy=$(grep -qE '^(deploy-guiatv\.sh|scripts/(guiatv-ops|deploy-ssh|test-deploy-script)\.sh)$' <<<"$files" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           if grep -qxF 'docs/seo/editorial-drafts/publish.json' <<<"$files"; then
             code=1
           else
@@ -63,8 +66,8 @@ jobs:
       - run: npm run test:ops
       # M10-D: keep graph-classification and inconclusive-gate self-checks in fast PR CI.
       - run: node --check scripts/seo-link-graph.mjs && node scripts/seo-link-graph.mjs --self-check
-      # Deploy-script test (~2 min): after merge only; the deploy itself is the real check.
-      - if: github.event_name == 'push'
+      # Deploy-script test (~2 min), only when a file it exercises changed: it held every merge's deploy for 2 min.
+      - if: needs.changes.outputs.deploy == 'true'
         run: npm run test:deploy
 
   frontend:
@@ -86,11 +89,8 @@ jobs:
       - run: npm run test:frontend
         env:
           CHROME_BIN: /usr/bin/google-chrome
-      # The production build (bundle budgets fail it) runs after merge and again in deploy-artifact.yml,
-      # which builds the artifact anyway; PRs skip it to stay fast.
-      - if: github.event_name == 'push'
-        name: Production build with Angular bundle budgets
-        run: npm run build
+      # No production build here: deploy-artifact.yml builds the artifact with the bundle budgets, so a budget
+      # breach still stops the deploy, and every merge no longer builds twice before going live.
 
   # The one required check: green only if both halves passed, or were skipped for a docs-only change.
   verify:
