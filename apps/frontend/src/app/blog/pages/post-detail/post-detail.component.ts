@@ -146,7 +146,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
           this.state = state;
           this.loading = false;
           this.error = null;
-          const body = withHeadingIds(state.post.contentHtml || '');
+          const body = withHeadingIds(withBlockClasses(state.post.contentHtml || ''));
           this.bodyHtml = body.html;
           this.toc = state.post.tocItems.length ? state.post.tocItems : body.toc;
           this.currentUrl = this.isBrowser
@@ -395,6 +395,11 @@ export function structuredDataForHead(
  * Gives every H2/H3 of the article an id (kept when it already has one) and returns the contents list
  * built from them: the posts arrive without one, and the index is what makes a long guide skimmable.
  */
+/** Angular's innerHTML sanitizer drops data-* and style: the Auctorio blocks (link card, summary) keep a class instead. */
+export function withBlockClasses(html: string): string {
+  return html.replace(/<aside\s+data-block="([a-z_]+)"[^>]*>/gi, (_m, kind: string) => `<aside class="au-block au-block--${kind.replace(/_/g, '-')}">`);
+}
+
 export function withHeadingIds(html: string): { html: string; toc: EditorialTocItem[] } {
   const toc: EditorialTocItem[] = [];
   const used = new Set<string>();

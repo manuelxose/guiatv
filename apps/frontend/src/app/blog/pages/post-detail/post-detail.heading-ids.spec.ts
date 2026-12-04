@@ -1,4 +1,4 @@
-import { structuredDataForHead, withHeadingIds } from './post-detail.component';
+import { structuredDataForHead, withBlockClasses, withHeadingIds } from './post-detail.component';
 
 describe('withHeadingIds (article contents list)', () => {
   it('gives each H2/H3 a readable id and lists them in order with their level', () => {
@@ -33,5 +33,12 @@ describe('structuredDataForHead (jsonLd supplied by an imported article)', () =>
 
   it('drops the source FAQPage when the FAQ block already emits one', () => {
     expect(structuredDataForHead([article, faq], true)).toEqual([article]);
+  });
+});
+
+describe('withBlockClasses (Auctorio blocks)', () => {
+  it('turns data-block (stripped by the sanitizer) into a class', () => {
+    expect(withBlockClasses('<aside data-block="link_card" style="margin:0"><p>x</p></aside><aside data-block="summary">'))
+      .toBe('<aside class="au-block au-block--link-card"><p>x</p></aside><aside class="au-block au-block--summary">');
   });
 });
