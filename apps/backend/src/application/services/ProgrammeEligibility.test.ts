@@ -34,7 +34,7 @@ const PAGES: Record<string, { title: string; disposition: ProgrammeDisposition }
 
 const row = (title: string, updatedAt = '2026-11-02T08:00:00.000Z') => ({ title, start: '2026-11-02T20:00:00.000Z', updatedAt: new Date(updatedAt) });
 
-function setup(options: { rows?: ReturnType<typeof row>[]; failing?: () => boolean; now?: () => number; ttlMs?: number } = {}) {
+function setup(options: { rows?: ReturnType<typeof row>[]; failing?: () => boolean; now?: () => number; ttlMs?: number; indexable?: string[] | null } = {}) {
   const now = options.now ?? Date.now;
   const asked: string[] = [];
   let rowReads = 0;
@@ -54,9 +54,46 @@ function setup(options: { rows?: ReturnType<typeof row>[]; failing?: () => boole
     if (options.failing?.()) throw new Error('db down');
     return PAGES[slug] ?? null;
   };
-  const eligibility = new ProgrammeEligibility(tvRead, page, options.ttlMs, now);
+  const indexable = options.indexable === undefined ? undefined : async () => (options.indexable ? new Set(options.indexable) : null);
+  const eligibility = new ProgrammeEligibility(tvRead, page, options.ttlMs, now, indexable);
   return { eligibility, asked, tvRead, rowReads: () => rowReads };
 }
+
+test('B1: only slugs of brands stored as indexable are eligible, and the others are never looked up', async () => {
+  invalidateProgrammeEligibility();
+  const { eligibility, asked } = setup({ indexable: ['aida', 'modern-family', 'comicos-nuestros'] });
+
+  const snapshot = await eligibility.snapshot();
+
+  // Indexable and standalone; Modern Family is indexable but its page is still `ambiguous` (noindex), so it stays out.
+  assert.deepEqual([...snapshot.entries.keys()].sort(), ['aida', 'comicos-nuestros']);
+  assert.deepEqual(asked.sort(), ['aida', 'comicos-nuestros', 'modern-family']);
+});
+
+test('B1: sitemap-programs.xml lists only indexable brands', async () => {
+  invalidateProgrammeEligibility();
+  invalidateSitemapCache();
+  clearSitemapLastGood();
+  const { eligibility } = setup({ indexable: ['aida'] });
+  const controller = new SitemapController({} as any, {} as any, undefined, undefined, { getChannels: async () => ({ channels: [] }) } as any,
+    undefined, undefined, undefined, eligibility);
+  let xml = '';
+  const res: any = { set: () => res, status: () => res, send: (body: string) => { xml = body; } };
+
+  await controller.getProgramsSitemap({} as any, res, (() => {}) as any);
+
+  assert.deepEqual([...xml.matchAll(/<loc>[^<]*\/programas\/([^<]+)<\/loc>/g)].map((m) => m[1]), ['aida']);
+  invalidateSitemapCache();
+});
+
+test('B1: before any brand carries the flag, the slug rule alone decides (no brand is dropped)', async () => {
+  invalidateProgrammeEligibility();
+  const { eligibility } = setup({ indexable: null });
+
+  const snapshot = await eligibility.snapshot();
+
+  assert.deepEqual([...snapshot.entries.keys()].sort(), ['aida', 'com-si-fos-ahir', 'comicos-nuestros', 'quien-da-mas']);
+});
 
 test('M10-E: the snapshot holds exactly the standalone slugs, deduplicated, with the title each page loads', async () => {
   invalidateProgrammeEligibility();

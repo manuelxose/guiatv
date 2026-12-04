@@ -348,7 +348,9 @@ export class Container {
     const programmeEligibility = new ProgrammeEligibility(
       tvReadQueryService,
       (slug) => this.get<{ programSlugPage(slug: string): Promise<{ title: string; disposition: ProgrammeDisposition } | null> }>('catalogService').programSlugPage(slug),
-      Number(process.env.SITEMAP_CACHE_TTL_MS) || undefined
+      Number(process.env.SITEMAP_CACHE_TTL_MS) || undefined,
+      undefined,
+      (await import('../application/services/IndexableBrandSlugs')).indexableBrandSlugs
     );
     this.dependencies.set('programmeEligibility', programmeEligibility);
     const tvSurfaceService = new TvSurfaceService(tvReadQueryService, this.get('cacheRepository'), channelFeedAliases, programmeEligibility);
@@ -541,7 +543,8 @@ export class Container {
       // `undefined` keeps the default related-works index; M10-D needs the alias resolver after it, so that a
       // work page names the channel GuíaTV publishes instead of the second feed, whose page answers a 301.
       undefined,
-      this.get('channelFeedAliases')
+      this.get('channelFeedAliases'),
+      (await import('../application/services/IndexableBrandSlugs')).indexableBrandSlugs
     );
     this.dependencies.set('catalogService', catalogService);
 
