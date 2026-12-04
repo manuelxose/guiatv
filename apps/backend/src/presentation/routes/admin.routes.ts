@@ -7,14 +7,15 @@ import { strictRateLimit } from '../middlewares/rateLimit';
 import { AuthService } from '../../domain/services/AuthService';
 import { createAdminAccessGuard } from '../middlewares/adminAccessGuard';
 import { entityPublicReadPolicy } from '../../application/services/EntityPublicReadPolicy';
-import { successResponse } from '../../shared/types/ApiResponse';
+import { errorResponse, successResponse } from '../../shared/types/ApiResponse';
 
 /**
  * Admin/maintenance endpoints used for operational tasks.
  */
 export const createAdminRoutes = (
   controller: AdminController,
-  authService: AuthService
+  authService: AuthService,
+  streaming?: { adminOverview(): Promise<unknown | null> }
 ): Router => {
   const router = Router();
   const adminAccessGuard = createAdminAccessGuard(authService);
@@ -36,6 +37,16 @@ export const createAdminRoutes = (
   router.get('/alerts', asyncHandler(controller.listAlerts.bind(controller)));
   // 3B: per-route outcomes, breaker and kill state of the public entity canary (no entity content).
   router.get('/entities/canary', (_req, res) => res.json(successResponse(entityPublicReadPolicy().stats())));
+  // Streaming platform (D-027/D-028): read-only summary; the platform's own console is not published.
+  router.get('/streaming/overview', asyncHandler(async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const overview = await streaming?.adminOverview();
+    if (!overview) {
+      res.status(503).json(errorResponse('streaming_unavailable', 'La plataforma de streaming no responde o no está configurada.'));
+      return;
+    }
+    res.json(successResponse(overview));
+  }));
   router.post('/football/refresh', strictRateLimit, asyncHandler(controller.refreshFootball.bind(controller)));
   router.post('/cache/invalidate', strictRateLimit, asyncHandler(controller.invalidateCacheNamespace.bind(controller)));
 

@@ -68,9 +68,13 @@
             (lastUpdatedChange)="onLastUpdated($event)"
           ></app-admin-affiliate-section>
           <app-admin-schedules-section
-            *ngIf="activeGroup === 'schedules'"
+            *ngIf="activeGroup === 'schedules' && activeItem !== 'streaming'"
             (lastUpdatedChange)="onLastUpdated($event)"
           ></app-admin-schedules-section>
+          <app-admin-streaming-section
+            *ngIf="activeGroup === 'schedules' && activeItem === 'streaming'"
+            (lastUpdatedChange)="onLastUpdated($event)"
+          ></app-admin-streaming-section>
           <app-admin-operations-section
             *ngIf="activeGroup === 'operations'"
             [activeItem]="activeItem"

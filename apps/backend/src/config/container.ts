@@ -688,6 +688,7 @@ export class Container {
       this.has('cacheRepository') ? this.get('cacheRepository') : null
     );
     this.dependencies.set('tvLiveController', new TvLiveController(streamingClient));
+    this.dependencies.set('streamingPlatformClient', streamingClient);
 
     const { FootballController } = await import('../presentation/controllers/FootballController');
     const footballController = new FootballController(
