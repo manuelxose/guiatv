@@ -450,6 +450,49 @@ img {
   font-size: 1.04em;
 }
 
+.post-content .au-block {
+  margin: 2em 0;
+  padding: 1.1em 1.35em;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--section-accent, var(--accent-editorial)) 35%, transparent);
+  background: color-mix(in srgb, var(--section-accent, var(--accent-editorial)) 8%, var(--sv2-surface-2, transparent));
+}
+
+.post-content .au-block > :last-child {
+  margin-bottom: 0;
+}
+
+.post-content .au-block--link-card p {
+  margin: 0 0 0.3em;
+}
+
+.post-content .au-block--link-card p:empty {
+  display: none;
+}
+
+.post-content .au-block--link-card img {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  margin: 0 0.4em 0 0;
+  vertical-align: middle;
+}
+
+.post-content .au-block--link-card a {
+  display: inline-block;
+  margin-top: 0.6em;
+  padding: 0.5em 1.1em;
+  border-radius: 999px;
+  background: var(--section-accent, var(--accent-editorial));
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.post-content .au-block--summary ul {
+  margin: 0.5em 0 0;
+}
+
 .post-content blockquote p:last-child {
   margin-bottom: 0;
 }
