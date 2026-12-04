@@ -28,6 +28,8 @@ export interface ProgrammeSeo {
   applied: boolean;
   canonicalPath: string;
   robots?: 'noindex, follow';
+  /** B3: the brand's stored A8 verdict, when one was read (absent = not evaluated, the disposition alone decides). */
+  indexable?: boolean;
 }
 
 const WORK_PATH = /^\/(peliculas|series)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -67,7 +69,8 @@ export function cohortApplies(slug: string, mode: string | undefined, canaryPerc
 export function programmeSeo(
   requestedSlug: string,
   /** `workIndexable`: M09-C verdict on the work page (undefined = not evaluated, the M09-B canonical stands). */
-  page: { title: string; workPath?: string; tmdbId?: number; synopsis?: string; workIndexable?: boolean },
+  /** `brandIndexable`: B3, the brand's A8 flag (undefined = no flag stored or not read: indexable by fallback). */
+  page: { title: string; workPath?: string; tmdbId?: number; synopsis?: string; workIndexable?: boolean; brandIndexable?: boolean },
   env: NodeJS.ProcessEnv = process.env,
   /** false when the folded slug loads another title ("Último" vs "Ultimo"): the page keeps its own slug. */
   fold = true
@@ -82,5 +85,7 @@ export function programmeSeo(
   if (disposition === 'work' && page.workIndexable === false) return { disposition, applied, canonicalPath: self, robots: 'noindex, follow' };
   if (disposition === 'work') return { disposition, applied, canonicalPath: page.workPath! };
   if (disposition === 'episode' || disposition === 'thin' || disposition === 'ambiguous') return { disposition, applied, canonicalPath: self, robots: 'noindex, follow' };
-  return { disposition, applied, canonicalPath: self };
+  // B3: a standalone page whose brand A8 stored as not indexable still answers 200, out of the index (B1 keeps it out of the sitemap).
+  if (page.brandIndexable === false) return { disposition, applied, canonicalPath: self, robots: 'noindex, follow', indexable: false };
+  return { disposition, applied, canonicalPath: self, ...(page.brandIndexable === true ? { indexable: true } : {}) };
 }

@@ -97,3 +97,15 @@ test('M10-B: an unverified TMDB identity never yields two indexable representati
   // Policy off: pre-M09-B signals, nothing changes.
   assert.equal(programmeSeo('modern-family', { title: 'Modern Family', tmdbId: 1421 }, OFF).robots, undefined);
 });
+
+test('B3: a standalone page of a brand A8 stored as not indexable is noindex, follow at its own canonical; no flag = indexable', () => {
+  const page = { title: 'Desmontando la ciudad', synopsis: LONG };
+  assert.deepEqual(programmeSeo('desmontando-la-ciudad', { ...page, brandIndexable: false }, ON),
+    { disposition: 'standalone', applied: true, canonicalPath: '/programas/desmontando-la-ciudad', robots: 'noindex, follow', indexable: false });
+  assert.deepEqual(programmeSeo('desmontando-la-ciudad', { ...page, brandIndexable: true }, ON),
+    { disposition: 'standalone', applied: true, canonicalPath: '/programas/desmontando-la-ciudad', indexable: true });
+  assert.deepEqual(programmeSeo('desmontando-la-ciudad', page, ON), { disposition: 'standalone', applied: true, canonicalPath: '/programas/desmontando-la-ciudad' });
+  // Policy off: the flag changes nothing; a work twin keeps its work canonical whatever the brand flag says.
+  assert.equal(programmeSeo('desmontando-la-ciudad', { ...page, brandIndexable: false }, OFF).robots, undefined);
+  assert.equal(programmeSeo('gladiator', { title: 'Gladiator', tmdbId: 98, workPath: '/peliculas/gladiator', brandIndexable: false }, ON).canonicalPath, '/peliculas/gladiator');
+});
