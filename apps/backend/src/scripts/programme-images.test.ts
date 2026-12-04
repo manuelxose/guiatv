@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
-import { candidatesKey, hostLimiter, imageCandidates, isPublicHost, needsImage, renderVariants, safeKey } from './programme-images';
+import { candidatesKey, hostLimiter, imageCandidates, isPublicHost, needsImage, renderVariants, safeKey, storedLogo } from './programme-images';
 
 const epg = (url: string) => ({ kind: 'poster', source: 'epg_program_image', url });
 const logo = { kind: 'channelLogo', source: 'channel_icon', url: '/storage/channel_icons/la1.webp' };
@@ -44,6 +44,12 @@ test('image URLs that point at the server itself or a private network are never 
   }
   assert.equal(isPublicHost('https://iptv-epg.org/a.jpg'), true);
   assert.equal(isPublicHost('https://172.217.0.1/a.jpg'), true);
+});
+
+test('the logo fallback takes the brand logo first, then a channel logo, and only logos we store', () => {
+  assert.equal(storedLogo('/storage/channel_icons/own.webp', '/storage/channel_icons/la1.webp'), '/storage/channel_icons/own.webp');
+  assert.equal(storedLogo(undefined, 'https://cdn.example/logo.png', null, '/storage/channel_icons/la1.webp'), '/storage/channel_icons/la1.webp');
+  assert.equal(storedLogo(undefined, 'https://cdn.example/logo.png'), undefined);
 });
 
 test('file names keep only safe characters', () => {
