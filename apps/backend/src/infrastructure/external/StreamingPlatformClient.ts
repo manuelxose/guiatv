@@ -35,6 +35,8 @@ const IDENTITY_TTL_S = 600;
 const PLAYBACK_TTL_S = 45;
 const FAILURES_TO_OPEN = 5;
 const OPEN_MS = 30_000;
+/** The admin summary aggregates the whole catalogue (~5 s); it must not trip the player's breaker. */
+const ADMIN_TIMEOUT_MS = 20_000;
 
 export class StreamingPlatformClient {
   private failures = 0;
@@ -100,7 +102,7 @@ export class StreamingPlatformClient {
   /** Read-only operations summary for GuíaTV's admin (platform D-028); never cached, `null` when unreachable. */
   async adminOverview(): Promise<unknown | null> {
     if (!this.enabled) return null;
-    const body = await this.get<{ data?: unknown }>('/integration/guiatv/admin-overview');
+    const body = await this.get<{ data?: unknown }>('/integration/guiatv/admin-overview', { timeoutMs: ADMIN_TIMEOUT_MS, breaker: false });
     return body?.data ?? null;
   }
 
@@ -128,21 +130,23 @@ export class StreamingPlatformClient {
     return rows;
   }
 
-  private async get<T>(path: string): Promise<T | null> {
-    if (this.now() < this.openUntil) return null;
+  private async get<T>(path: string, options: { timeoutMs?: number; breaker?: boolean } = {}): Promise<T | null> {
+    const breaker = options.breaker !== false;
+    if (breaker && this.now() < this.openUntil) return null;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.config.timeoutMs ?? 2500);
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? this.config.timeoutMs ?? 2500);
     try {
       const response = await this.fetchImpl(`${this.config.baseUrl!.replace(/\/$/, '')}${path}`, {
         signal: controller.signal,
         headers: { accept: 'application/json', ...(this.config.apiKey ? { authorization: `Bearer ${this.config.apiKey}` } : {}) },
       });
       // A 404 is an answer (unknown channel), not an outage.
-      if (response.status === 404) { this.failures = 0; return null; }
+      if (response.status === 404) { if (breaker) this.failures = 0; return null; }
       if (!response.ok) throw new Error(`streaming ${response.status}`);
-      this.failures = 0;
+      if (breaker) this.failures = 0;
       return (await response.json()) as T;
     } catch {
+      if (!breaker) return null;
       this.failures += 1;
       if (this.failures >= FAILURES_TO_OPEN) this.openUntil = this.now() + OPEN_MS;
       return null;
