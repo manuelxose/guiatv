@@ -62,6 +62,7 @@ import { performance } from 'node:perf_hooks';
 import { logger } from '@/shared/utils/logger';
 import { titleIdentityKey } from '@/domain/services/contentIdentity';
 import { airingDetailSlug, buildDetailPath, episodeWorkTitle, inferContentType, normalizeToken, programDetailPath, slugify, slugifyTitle } from '@/domain/services/detailPath';
+import type { IndexableSlugs } from './IndexableBrandSlugs';
 import { programmeCanonicalSlug, programmeDisposition, programmePolicyApplies, programmeSeo, type ProgrammeDisposition } from './ProgrammeSeoPolicy';
 import { readWorkSeo, workPolicyApplies } from './WorkSeoPolicy';
 import { RelatedWorkIndex, relatedWorkIndex } from './RelatedWorks';
@@ -133,7 +134,9 @@ export class CatalogService {
      * M10-D: today's verified feed aliases, so a work page names the channel GuíaTV publishes instead of the
      * second feed. Without it every airing is served under its own channel, exactly as before M10-D.
      */
-    private readonly channelFeedAliases?: Pick<ChannelFeedAliasResolver, 'current'>
+    private readonly channelFeedAliases?: Pick<ChannelFeedAliasResolver, 'current'>,
+    /** B1: an airing links only the programme page of a brand stored as indexable (A8); absent = the disposition alone. */
+    private readonly indexableSlugs?: IndexableSlugs
   ) {}
 
   /** Never waits nor fails the page, same contract the TV surfaces use. */
@@ -642,7 +645,8 @@ export class CatalogService {
     // Airing pages are crawled heavily: one lookup per title per 10 minutes, misses included (bounded map).
     const hit = this.standalonePaths.get(title);
     if (hit && hit.until > Date.now()) return hit.path;
-    const page = await this.programSlugPage(slug);
+    const indexable = this.indexableSlugs ? await this.indexableSlugs() : null;
+    const page = indexable && !indexable.has(slug) ? null : await this.programSlugPage(slug);
     const path = page?.disposition === 'standalone' && page.title === title ? `/programas/${slug}` : undefined;
     if (this.standalonePaths.size >= 5000) this.standalonePaths.clear();
     this.standalonePaths.set(title, { path, until: Date.now() + 10 * 60_000 });

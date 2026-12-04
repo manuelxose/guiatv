@@ -77,6 +77,27 @@ test('M10-B: an airing links its programme page only when that page is standalon
   }
 });
 
+test('B1: an airing links a standalone programme page only when its brand is stored as indexable', async () => {
+  const words = Array.from({ length: 25 }, (_, i) => `palabra${i}`).join(' ');
+  let lookups = 0;
+  const row = (indexable: string[] | null) => {
+    const s = service(async () => { lookups++; return { ...visible, program: { titleResolutionState: 'resolved', title: 'Cómicos nuestros', description: words } }; }) as any;
+    s.indexableSlugs = async () => (indexable ? new Set(indexable) : null);
+    return s;
+  };
+  const before = process.env.PROGRAMME_SEO_POLICY;
+  process.env.PROGRAMME_SEO_POLICY = 'on';
+  try {
+    assert.equal(await row(['comicos-nuestros']).standaloneProgrammePath('Cómicos nuestros'), '/programas/comicos-nuestros');
+    const looked = lookups;
+    assert.equal(await row(['otro-programa']).standaloneProgrammePath('Cómicos nuestros'), undefined);
+    assert.equal(lookups, looked, 'a non-indexable slug is not looked up');
+    assert.equal(await row(null).standaloneProgrammePath('Cómicos nuestros'), '/programas/comicos-nuestros', 'no flag yet: the disposition alone');
+  } finally {
+    if (before === undefined) delete process.env.PROGRAMME_SEO_POLICY; else process.env.PROGRAMME_SEO_POLICY = before;
+  }
+});
+
 test('M10-B: the airing → programme lookup is cached per title, misses included', async () => {
   let lookups = 0;
   const s = service(async () => { lookups++; return null; }) as any;

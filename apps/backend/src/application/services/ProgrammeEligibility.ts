@@ -10,6 +10,7 @@
 import { slugifyTitle } from '@/domain/services/detailPath';
 import { DateUtils } from '@/shared/utils/dateUtils';
 import { logger } from '@/shared/utils/logger';
+import type { IndexableSlugs } from './IndexableBrandSlugs';
 import { programmePolicyApplies, type ProgrammeDisposition } from './ProgrammeSeoPolicy';
 import type { TvReadQueryService } from './TvReadQueryService';
 
@@ -62,6 +63,8 @@ export class ProgrammeEligibility {
     private readonly page?: ProgrammePageLookup,
     private readonly ttlMs = 6 * 60 * 60 * 1000,
     private readonly now: () => number = Date.now,
+    /** B1: only slugs of brands stored as indexable (A8) are eligible; null from it = no flag yet, the slug rule alone. */
+    private readonly indexableSlugs?: IndexableSlugs,
   ) {}
 
   /** The current snapshot, built (once, shared by concurrent callers) when missing or expired. Rejects, never empties. */
@@ -132,7 +135,9 @@ export class ProgrammeEligibility {
       const changed = row.updatedAt ? new Date(row.updatedAt).getTime() : NaN;
       lastChanged.set(slug, Math.max(lastChanged.get(slug) ?? -Infinity, Number.isNaN(changed) ? -Infinity : changed));
     }
-    const pages = await this.filterEligible([...lastChanged.keys()]);
+    // Filtered before the page lookups: they were the 2-minute part of the build, and only indexable slugs can pass.
+    const indexable = this.indexableSlugs ? await this.indexableSlugs() : null;
+    const pages = await this.filterEligible([...lastChanged.keys()].filter((slug) => !indexable || indexable.has(slug)));
     const entries = new Map<string, ProgrammeEligibilityEntry>();
     for (const [slug, changed] of lastChanged) {
       const page = pages.get(slug);
