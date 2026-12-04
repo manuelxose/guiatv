@@ -11,6 +11,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import { connectMongoDB, disconnectMongoDB } from '../config/mongodb';
+import { ChannelModel } from '../infrastructure/database/models/Channel.model';
 import { MediaCatalogModel } from '../infrastructure/database/models/MediaCatalogEntry.model';
 import { TVProgramBrandModel, type ProgrammeImage, type ProgrammeImageVariant } from '../infrastructure/database/models/TVProgramBrand.model';
 import { TVReadAiringModel } from '../infrastructure/database/models/TVReadAiring.model';
@@ -58,6 +59,10 @@ export const candidatesKey = (candidates: Candidate[], channelLogo: string | und
 
 /** A brand needs work when it has no image yet or its candidate list changed since the stored one was chosen. */
 export const needsImage = (stored: Pick<ProgrammeImage, 'candidatesKey'> | undefined, key: string) => stored?.candidatesKey !== key;
+
+/** The fallback image: the brand's own channel logo, else the logo of a channel it airs on; only logos we already store. */
+export const storedLogo = (...logos: unknown[]): string | undefined =>
+  logos.find((logo): logo is string => typeof logo === 'string' && logo.startsWith('/storage/'));
 
 export const safeKey = (brandKey: string) => brandKey.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').slice(0, 120);
 
@@ -123,10 +128,16 @@ export async function programmeImages(opts: { dryRun: boolean; sample: number; l
   await connectMongoDB();
   try {
     const now = new Date();
-    const keys = await TVReadAiringModel.distinct('program.brandKey', {
-      date: { $gte: ymd(now), $lte: ymd(new Date(now.getTime() + WINDOW_DAYS * 864e5)) },
-      'program.brandKey': { $ne: null },
-    });
+    const window = { date: { $gte: ymd(now), $lte: ymd(new Date(now.getTime() + WINDOW_DAYS * 864e5)) }, 'program.brandKey': { $ne: null } };
+    const keys = await TVReadAiringModel.distinct('program.brandKey', window);
+    // Channels each brand airs on, for the logo fallback: most brands carry no channel logo in their assets.
+    const channelsOf = new Map<string, string[]>(
+      (await TVReadAiringModel.aggregate([{ $match: window }, { $group: { _id: '$program.brandKey', ch: { $addToSet: '$channel.id' } } }]).allowDiskUse(true))
+        .map((r: { _id: string; ch: string[] }) => [r._id, r.ch])
+    );
+    const channelLogo = new Map<string, unknown>(
+      (await ChannelModel.find({ id: { $in: [...new Set([...channelsOf.values()].flat())] } }, { _id: 0, id: 1, logo: 1 }).lean()).map((c) => [c.id, c.logo])
+    );
     const brands = await TVProgramBrandModel.find({ brandKey: { $in: keys } }, { _id: 0, brandKey: 1, tmdbId: 1, mediaId: 1, assets: 1, image: 1 }).lean();
 
     // The catalogue row of a brand: its mediaId, or its tmdbId when exactly one row carries it (as in A5).
@@ -144,9 +155,11 @@ export async function programmeImages(opts: { dryRun: boolean; sample: number; l
     const due = brands.map((b) => {
       const catalogue = (b.mediaId && byId.get(String(b.mediaId))) || (b.tmdbId ? byTmdb.get(b.tmdbId) : undefined);
       const candidates = imageCandidates(b.assets as BrandAssets, catalogue);
-      const logo = (b.assets as BrandAssets | undefined)?.channelLogo?.url;
-      const channelLogo = typeof logo === 'string' && logo.startsWith('/storage/') ? logo : undefined;
-      return { brandKey: b.brandKey, candidates, channelLogo, key: candidatesKey(candidates, channelLogo), stored: b.image };
+      const own = storedLogo((b.assets as BrandAssets | undefined)?.channelLogo?.url);
+      const logo = own ?? storedLogo(...(channelsOf.get(b.brandKey) ?? []).map((id) => channelLogo.get(id)));
+      // The key keeps the brand's own logo as before, so brands already stored are not redone; the channel's logo enters it
+      // only for a brand with nothing else, which had no key before.
+      return { brandKey: b.brandKey, candidates, channelLogo: logo, key: candidatesKey(candidates, own ?? (candidates.length ? undefined : logo)), stored: b.image };
     }).filter((b) => (b.candidates.length || b.channelLogo) && needsImage(b.stored, b.key));
 
     const bySource = due.reduce<Record<string, number>>((acc, b) => {
