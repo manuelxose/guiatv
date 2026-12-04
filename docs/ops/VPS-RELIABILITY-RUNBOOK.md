@@ -20,6 +20,7 @@ Ask Contabo: was the VPS live-migrated, reset or hard-stopped on 2026-10-20 and 
 | Docs-only changes | `paths-ignore` in `deploy.yml`; the script also exits 0 when the live commit equals the target or only docs/notes/markdown changed (`FORCE_DEPLOY=1` overrides) | active on merge |
 | Cold start after reboot | `infra/systemd/guiatv-post-boot.service` → `scripts/post-boot-check.mjs --warm`: waits ≤ 5 min for API/SSR, records whether the previous boot ended without a shutdown sequence, checks units/release/flag names, warms ten hubs sequentially; writes `/var/log/guiatv/post-boot.json`, alerts to `health-alerts.log` | **needs installing** (below) |
 | Fast rollback, safe restart | `scripts/guiatv-ops.sh` with `rollback [id]`, `restart`, `warm`, `status` | in the repo; copy is the checkout |
+| Jobs survive an API restart | `KillMode=process` in `infra/systemd/guiatv-api.service`: a deploy restart stops the API only, and a running precompute / EPG sync / cleanup child finishes. The deploy does not install this unit; copy it by hand (below) | **needs installing** (below) |
 | No automatic reboot or redeploy | nothing here reboots, redeploys or restarts on a schedule; the deploy workflow stays push/dispatch only | by design |
 
 ## Preferred release path: the artifact deploy
@@ -32,6 +33,8 @@ Ask Contabo: was the VPS live-migrated, reset or hard-stopped on 2026-10-20 and 
 sudo cp /var/www/guiatv/infra/systemd/guiatv-post-boot.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable guiatv-post-boot.service    # runs at the next boot only
 # GUIATV_EXPECTED_FLAGS (activation flags the owner approved) goes in /etc/guiatv/post-boot.env, empty today
+sudo install -m 0644 /var/www/guiatv/infra/systemd/guiatv-api.service /etc/systemd/system/
+sudo systemctl daemon-reload    # no restart needed: KillMode applies from the next stop
 ```
 
 Repository settings: add the secret `UPTIME_WEBHOOK_URL` (optional) and the variable `ENTITY_EXPECTATION` (`canary` only while the entity canary is on).

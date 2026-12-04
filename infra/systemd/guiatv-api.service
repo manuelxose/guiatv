@@ -16,6 +16,9 @@ MemoryMax=2G
 ExecStart=/usr/bin/node /var/www/guiatv/current/apps/backend/dist/server/index.js
 Restart=always
 RestartSec=2
+# Stop/restart signals the API only. Its job children (precompute, EPG sync, cleanup; src/jobs/index.ts) finish on their own:
+# a deploy restart killed a precompute half-way through a day (2026-12-04).
+KillMode=process
 
 [Install]
 WantedBy=multi-user.target
