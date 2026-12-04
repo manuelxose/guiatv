@@ -10,7 +10,7 @@
 import type { ICacheRepository } from '@/domain/repositories/ICacheRepository';
 
 export interface StreamingConfig {
-  /** e.g. http://127.0.0.1:4010/api/v1 — unset disables live playback. */
+  /** e.g. http://127.0.0.1:4020/api/v1 — unset disables live playback. */
   baseUrl?: string;
   apiKey?: string;
   timeoutMs?: number;

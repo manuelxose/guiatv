@@ -39,6 +39,21 @@ describe('LivePlayerComponent', () => {
     expect(element.textContent).toContain('Señal de 3Cat');
   });
 
+  it('plays a DASH-only channel with dash.js and releases it on destroy', async () => {
+    const fixture = render('antena_3');
+    http.expectOne((req) => req.url.endsWith('/tv/channels/antena_3/live')).flush({ success: true, data: {
+      id: 'antena_3', available: true, status: 'available', externalUrl: null, attribution: null,
+      options: [{ type: 'dash', engine: 'dash', url: 'https://dash.example/a3/manifest.mpd', label: 'DASH', geoRestricted: true, externalUrl: null }],
+    } });
+    fixture.detectChanges();
+    const component = fixture.componentInstance as unknown as { play(): Promise<void>; dash: { reset(): void } | null };
+    await component.play();
+    expect(component.dash).not.toBeNull();
+    const reset = spyOn(component.dash!, 'reset').and.callThrough();
+    fixture.destroy();
+    expect(reset).toHaveBeenCalled();
+  });
+
   it('renders nothing when the channel has no online signal or the service is down', () => {
     const fixture = render('la_1');
     http.expectOne((req) => req.url.endsWith('/tv/channels/la_1/live')).flush({ message: 'down' }, { status: 503, statusText: 'Down' });
