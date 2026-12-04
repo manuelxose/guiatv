@@ -212,6 +212,7 @@ export function attachStandaloneProgrammePaths(airings: any[]): void {
 export class TvReadModelBuilder {
   private readonly log = logger.child('TvReadModelBuilder');
   private static readonly dayLocks = new Map<string, Promise<void>>();
+  private static readonly WRITE_CHUNK = 500;
 
   constructor(
     private readonly programRepository: IProgramRepository,
@@ -638,12 +639,16 @@ export class TvReadModelBuilder {
         this.log.warn('TV read model rebuilt from zero programmes; existing rows kept', { date });
         return;
       }
-      await TVReadAiringModel.bulkWrite(
-        airings.map((airing) => ({
-          replaceOne: { filter: { id: airing.id }, replacement: airing, upsert: true },
-        })),
-        { ordered: false }
-      );
+      // A whole day in one command (~8.6k rows, ~32 MB) outlived the 30 s socket timeout in production and every
+      // precompute failed (2026-12-04); one command per chunk stays well inside it.
+      for (let at = 0; at < airings.length; at += TvReadModelBuilder.WRITE_CHUNK) {
+        await TVReadAiringModel.bulkWrite(
+          airings.slice(at, at + TvReadModelBuilder.WRITE_CHUNK).map((airing) => ({
+            replaceOne: { filter: { id: airing.id }, replacement: airing, upsert: true },
+          })),
+          { ordered: false }
+        );
+      }
       await TVReadAiringModel.deleteMany({ date, id: { $nin: airings.map((airing) => airing.id) } }).exec();
     } catch (error) {
       this.log.error('TV read model day replace failed; nothing was deleted', { date, error });
