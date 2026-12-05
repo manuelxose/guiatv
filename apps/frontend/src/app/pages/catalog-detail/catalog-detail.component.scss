@@ -132,6 +132,13 @@
   }
 }
 
+/* C1: the intent words of the H1 ("Dónde ver", "hoy: hora y canal") read lighter than the programme name. */
+.fd__h1-intent {
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--sv2-text-muted);
+}
+
 .fd__pills {
   display: flex;
   gap: 6px;

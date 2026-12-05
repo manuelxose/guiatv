@@ -116,7 +116,8 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
 
   /** A programme airing's slot: "Hoy 10:35–14:55" (Madrid). */
   programmeSlot(c: CatalogItem): string {
-    if (!c.start || !c.end) return '';
+    // An airing whose end is not after its start would read "23:00–23:00" (D4): no slot rather than a wrong one.
+    if (!c.start || !c.end || !(Date.parse(c.end) > Date.parse(c.start))) return '';
     const hm = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
     const start = new Date(c.start);
     const days = madridDaysBetween(this.now, start);
@@ -188,10 +189,27 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
     ];
   }
 
+  /** C1: what the page can honestly promise: an airing today (live included), a later one, or none in the schedule. */
+  airingState(): { kind: 'today' | 'upcoming' | 'none'; next?: EntityBroadcast } {
+    const next = this.schedule.broadcasts.items.find((b) => broadcastTiming(b, this.now).state !== 'ended');
+    if (!next) return { kind: 'none' };
+    const today = broadcastTiming(next, this.now).state === 'live' || madridDaysBetween(this.now, new Date(next.start)) <= 0;
+    return { kind: today ? 'today' : 'upcoming', next };
+  }
+
+  /** C1: the H1 around the programme name, in line with the airing state ("Dónde ver " + X + ": últimas emisiones y canal"). */
+  programmeHeading(item: CatalogItem): { before: string; after: string } {
+    if (item.contentType !== 'program') return { before: '', after: '' };
+    const kind = this.airingState().kind;
+    return kind === 'today' ? { before: '', after: ' hoy: hora y canal' }
+      : kind === 'upcoming' ? { before: '', after: ': próxima emisión y canal' }
+      : { before: 'Dónde ver ', after: ': últimas emisiones y canal' };
+  }
+
   /** One sentence answering "¿a qué hora es <título> hoy?": top of the synopsis and start of the meta description. */
   answerLead(item: CatalogItem): string {
-    const next = this.schedule.broadcasts.items.find((b) => broadcastTiming(b, this.now).state !== 'ended');
-    if (!next) return '';
+    const next = this.airingState().next;
+    if (!next) return this.lastAiringLead(item);
     if (broadcastTiming(next, this.now).state === 'live') return `${item.title} se está emitiendo ahora en ${next.channel.name}.`;
     const start = new Date(next.start);
     const hm = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(start);
@@ -199,6 +217,14 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
     const day = days === 0 ? 'hoy' : days === 1 ? 'mañana'
       : `el ${new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(start)}`;
     return `${item.title} se emite ${day} a las ${hm} en ${next.channel.name} (horario peninsular).`;
+  }
+
+  /** C1, no upcoming airing: the last recorded one and, when known, where to watch it online. Nothing stated without data. */
+  private lastAiringLead(item: CatalogItem): string {
+    const last = item.pastAirings?.[0];
+    const parts = last && this.pastAiringWhen(last.start) ? [`La última emisión de ${item.title} fue el ${this.pastAiringWhen(last.start).replace(' · ', ' a las ')} en ${last.channelName} (horario peninsular).`] : [];
+    if (item.primaryPlatforms?.length) parts.push(`Disponible online en ${item.primaryPlatforms.slice(0, 3).join(', ')}.`);
+    return parts.join(' ');
   }
 
   /** "lunes, 1 de diciembre · 21:45" in Madrid time, for the past broadcasts list. */
@@ -215,11 +241,13 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
     const t = item.title;
     const items: FaqItem[] = [];
     const upcoming = this.schedule.broadcasts.items.filter((b) => broadcastTiming(b, this.now).state !== 'ended').slice(0, 3);
+    // C1: the first question matches the airing state, so it never promises a time the schedule does not have.
+    const kind = this.airingState().kind;
     items.push({
-      question: `¿Cuándo echan ${t} en la tele?`,
+      question: kind === 'today' ? `¿A qué hora echan ${t} hoy?` : kind === 'upcoming' ? `¿Cuándo es la próxima emisión de ${t}?` : `¿Dónde ver ${t}?`,
       answer: upcoming.length
         ? `Próximas emisiones de ${t}: ${upcoming.map((b) => `${broadcastTiming(b, this.now).state === 'live' ? 'ahora' : this.formatTime(b.start)} en ${b.channel.name}`).join('; ')} (horario peninsular).`
-        : `Ahora mismo no hay emisiones de ${t} en la programación disponible. Consulta la parrilla para ver qué se emite hoy.`,
+        : this.lastAiringLead(item) || `Ahora mismo no hay emisiones de ${t} en la programación disponible. Consulta la parrilla para ver qué se emite hoy.`,
     });
     const channels = Array.from(new Set([...upcoming.map((b) => b.channel.name), ...(item.channel?.name ? [item.channel.name] : [])]));
     if (channels.length) {
@@ -609,7 +637,8 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
 
   /** "<title>: <intent> | Guía TV", kept under ~65 characters so titles are not cut in results. */
   private buildMetaTitle(item: CatalogItem): string {
-    const suffix = item.contentType === 'program' ? ' hoy: hora y canal | Guía TV' : ': dónde ver | Guía TV';
+    if (item.contentType === 'program') return programmeMetaTitle(item.title, this.airingState().kind);
+    const suffix = ': dónde ver | Guía TV';
     return `${MetaService.clamp(item.title, 65 - suffix.length)}${suffix}`;
   }
 
@@ -688,4 +717,16 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
       { name: item.title, url: this.canonicalPath() },
     ];
   }
+}
+
+/**
+ * C1: the programme <title> for an airing state, at most 60 characters. The suffix shortens ("hoy: hora y canal" → "hoy" →
+ * nothing), then the brand goes; the programme name is never cut (a longer name stays whole rather than end in "…").
+ */
+export function programmeMetaTitle(title: string, kind: 'today' | 'upcoming' | 'none'): string {
+  const t = title.trim();
+  const cores = kind === 'today' ? [`${t} hoy: hora y canal`, `${t} hoy`, t]
+    : kind === 'upcoming' ? [`${t}: próxima emisión y canal`, `${t}: próxima emisión`, t]
+    : [`Dónde ver ${t}: últimas emisiones y canal`, `Dónde ver ${t}`, t];
+  return [...cores.map((c) => `${c} | Guía TV`), ...cores].find((c) => c.length <= 60) ?? t;
 }
