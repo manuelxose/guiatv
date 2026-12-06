@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attachStandaloneProgrammePaths, consolidateChannelTimelines, scopeResolvedProgramsToCoreSources, TvReadModelBuilder } from './TvReadModelBuilder';
+import { attachStandaloneProgrammePaths, consolidateChannelTimelines, dropFillerTimelines, scopeResolvedProgramsToCoreSources, TvReadModelBuilder } from './TvReadModelBuilder';
 import { getConfiguredEpgSourceUrls, PRIMARY_EPG_SOURCE_URL, SECONDARY_EPG_SOURCE_URL, TDTCHANNELS_EPG_SOURCE_URL } from '@/shared/config/epgSources';
 
 const builder = new TvReadModelBuilder({} as any, {} as any);
@@ -237,4 +237,24 @@ test('TvReadModelBuilder suppresses unresolved generic TDT movie blocks from con
     consumerSuppressed: true,
     suppressionReason: 'generic_unresolved',
   });
+});
+
+test('a schedule the feed copies onto many unrelated channels is dropped; real and regional timelines stay', () => {
+  // iptv-epg, 2026-12-05: one stale La 1 day on Toros, Ubeat, Playboy TV and ~50 more; La 1 itself airs it at 17:55.
+  const at = (hour: number, minute: number) => new Date(Date.UTC(2026, 11, 5, hour, minute));
+  const day = (channelId: string, sourceFeed: string, slots: Array<[number, number, string]>) =>
+    slots.map(([hour, minute, title]) => ({ id: `${channelId}-${hour}${minute}`, channelId, sourceFeed, title, startTime: at(hour, minute) }));
+  const filler: Array<[number, number, string]> = [[16, 54, 'Valle Salvaje'], [19, 55, 'Telediario 2']];
+  const fillerChannels = Array.from({ length: 25 }, (_, index) => `pay_${index}`);
+  const regional = Array.from({ length: 10 }, (_, index) => `la_7_${index}`);
+  const programs = [
+    ...fillerChannels.flatMap((channelId) => day(channelId, PRIMARY_EPG_SOURCE_URL, filler)),
+    ...day('la_1', PRIMARY_EPG_SOURCE_URL, [[17, 55, 'Valle Salvaje'], [19, 58, 'Telediario 2']]),
+    // dobleM's regional splits share one whole day legitimately (La 7 Burgos, La 7 León...).
+    ...regional.flatMap((channelId) => day(channelId, SECONDARY_EPG_SOURCE_URL, [[12, 0, 'Noticias CyL']])),
+  ];
+
+  const kept = new Set(dropFillerTimelines(programs).map((program) => program.channelId));
+
+  assert.deepEqual([...kept].sort(), ['la_1', ...regional].sort());
 });
