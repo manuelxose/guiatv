@@ -60,12 +60,15 @@
     </nav>
 
     <!-- Hero: backdrop (when there is one), poster, title, facts and the main actions. -->
-    <header class="fd__hero" [class.fd__hero--art]="content.backdrop || content.image">
-      @if (content.backdrop || content.image) {
-      <img class="fd__backdrop" [src]="backdropUrl(content.backdrop || content.image || '')" alt="" decoding="async" />
+    <header class="fd__hero" [class.fd__hero--art]="content.backdrop || content.poster || content.image">
+      @if (content.backdrop || content.poster || content.image) {
+      <img class="fd__backdrop" [src]="backdropUrl(content.backdrop || content.poster?.url || content.image || '')" alt="" decoding="async" />
       }
       <div class="fd__hero-body">
-        @if (content.image) {
+        <!-- C2: our own copy of the programme image (A7) first, with its real dimensions; the API's image only without one. -->
+        @if (content.poster; as poster) {
+        <img class="fd__poster" [src]="poster.url" [alt]="content.title + ' — cartel'" [attr.width]="poster.width" [attr.height]="poster.height" loading="eager" fetchpriority="high" decoding="async" />
+        } @else if (content.image) {
         <img class="fd__poster" [class.fd__poster--wide]="content.contentType === 'program'" [src]="posterUrl(content.image)" [alt]="content.title" width="160" height="240" loading="eager" fetchpriority="high" decoding="async" />
         }
         <div class="fd__head">
@@ -118,12 +121,28 @@
 
     <section class="fd__prose" aria-labelledby="fd-synopsis">
       <h2 id="fd-synopsis" class="fd__h2">{{ content.contentType === 'program' ? 'De qué va ' + content.title : content.contentType === 'series' ? 'De qué trata ' + content.title : 'Sinopsis de ' + content.title }}</h2>
-      @if (content.contentType === 'program' && answerLead(content); as lead) {<p class="fd__lead"><strong>{{ lead }}</strong></p>}
+      @if (content.source === 'program' && openingText(content); as lead) {<p class="fd__lead"><strong>{{ lead }}</strong></p>}
       <p>{{ content.synopsis || 'Sinopsis no disponible.' }}</p>
     </section>
 
+    <!-- C2: the programme's facts from TMDB (A5) and the editorial record (A6); a fact without data is left out, and so is the block. -->
+    @if (programmeDetails(content); as details) {
+    @if (details.length || content.editorial?.summary) {
+    <section id="datos" class="fd__anchor fd__prose" aria-labelledby="fd-details">
+      <h2 id="fd-details" class="fd__h2">Datos de {{ content.title }}</h2>
+      @if (content.editorial?.summary) {<p>{{ content.editorial?.summary }}</p>}
+      @if (details.length) {
+      <dl class="fx__kv fd__details">
+        @for (row of details; track row[0]) {<div><dt>{{ row[0] }}</dt><dd>{{ row[1] }}</dd></div>}
+      </dl>
+      }
+    </section>
+    }
+    }
+
     <nav class="fd__jump chips chips--sm" aria-label="En esta ficha">
       <a [attr.href]="broadcastHref">Emisiones</a>
+      @if (programmeDetails(content).length) {<a [attr.href]="currentPath + '#datos'">Datos</a>}
       @if (hasWhereToWatch(content)) {<a [attr.href]="currentPath + '#donde-ver'">Dónde ver</a>}
       @if (schedule.channel.length) {<a [attr.href]="currentPath + '#en-el-canal'">{{ content.channel?.name ? 'Después en ' + content.channel?.name : 'En el canal' }}</a>}
       @if (content.cast?.length) {<a [attr.href]="currentPath + '#reparto'">Reparto</a>}
@@ -154,7 +173,7 @@
     <section id="donde-ver" class="fd__anchor" aria-labelledby="fd-where">
       <h2 id="fd-where" class="fd__h2">Dónde ver {{ content.title }}</h2>
       <app-where-to-watch
-        [providersData]="content.whereToWatch"
+        [providersData]="content.whereToWatch || watchOnlineProviders"
         [primaryPlatforms]="content.primaryPlatforms"
         [tmdbId]="content.tmdbId"
         [contentType]="providerContentType(content)"
@@ -183,7 +202,7 @@
         <li>
           @if (member.profile) {<img [src]="castImageUrl(member.profile)" [alt]="member.name" width="72" height="72" loading="lazy" decoding="async" />} @else {<span class="fd__initials" aria-hidden="true">{{ castInitialsFor(member.name) }}</span>}
           <strong>{{ member.name }}</strong>
-          <small>{{ member.character || 'Reparto' }}</small>
+          <small>{{ castRole(member.character) }}</small>
         </li>
         }
       </ul>
