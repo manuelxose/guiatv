@@ -51,6 +51,7 @@ import { TvReadItemDTO, TvReadView } from '../dto/TvReadDTO';
 import { TvReadQueryService, isConsumerVisibleTvReadItem } from './TvReadQueryService';
 import { TVReadAiringModel } from '@/infrastructure/database/models/TVReadAiring.model';
 import type { ProgrammeEditorial } from '@/domain/services/programmeEditorial';
+import { ownPoster } from '@/domain/services/ownPoster';
 import { TVProgramBrandModel } from '@/infrastructure/database/models/TVProgramBrand.model';
 import { MediaCatalogService } from './MediaCatalogService';
 import { tmdbPresenters } from './TmdbDetailEnrichment';
@@ -1010,15 +1011,18 @@ export class CatalogService {
     const pastAirings = await measureTiming('epg', () => this.tvReadQueryService.getPastAirings(tvReadDetail.item.program.brandKey, new Date()))
       .then((rows) => rows.filter(sameWork).map((row) => this.mapTvReadItemToAiring(row)))
       .catch(() => [] as CatalogAiringDTO[]);
-    // A6: the brand's editorial record; a read failure only drops it.
-    const stored = await measureTiming('editorial', async () => (await TVProgramBrandModel.findOne(
-      { brandKey: tvReadDetail.item.program.brandKey }, { _id: 0, editorial: 1 }
-    ).lean())?.editorial).catch(() => undefined);
+    // A6: the brand's editorial record and (C2) our own copy of its image (A7); a read failure only drops them.
+    const brand = await measureTiming('editorial', async () => await TVProgramBrandModel.findOne(
+      { brandKey: tvReadDetail.item.program.brandKey }, { _id: 0, editorial: 1, image: 1 }
+    ).lean()).catch(() => undefined);
+    const stored = brand?.editorial;
     const { computedAt: _computedAt, ...editorial } = stored ?? {};
+    const poster = ownPoster(brand?.image);
 
     return {
       ...item,
       ...(stored ? { editorial: editorial as ProgrammeEditorial } : {}),
+      ...(poster ? { poster } : {}),
       programmePath,
       // SEO: an airing whose programme has its own indexable page is a noindex duplicate of it, so the airing URL
       // answers a 301 instead (ssr-server `redirectLegacyCatalog` follows `detailPath`). Every other airing keeps

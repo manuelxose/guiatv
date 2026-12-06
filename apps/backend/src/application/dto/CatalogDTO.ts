@@ -2,6 +2,7 @@ import type { EntityBroadcast } from '../services/EntityBroadcastService';
 import type { ProgrammeSeo } from '../services/ProgrammeSeoPolicy';
 import type { WorkSeo } from '../services/WorkSeoPolicy';
 import type { ProgrammeEditorial } from '../../domain/services/programmeEditorial';
+import type { OwnPoster } from '../../domain/services/ownPoster';
 
 export type CatalogSource = 'program' | 'tmdb';
 export type CatalogContentType = 'movie' | 'series' | 'program';
@@ -206,6 +207,8 @@ export interface CatalogDetailDTO extends CatalogItemDTO {
   seo?: ProgrammeSeo | WorkSeo;
   /** A6, programme details only: the brand's editorial record (usual slot, channels, where to watch, curated facts). */
   editorial?: ProgrammeEditorial;
+  /** C2, programme details only: our own copy of the brand image (A7) with its dimensions; absent for a channel logo. */
+  poster?: OwnPoster;
 }
 
 /** Secondary, deferrable detail data: never required to render the main

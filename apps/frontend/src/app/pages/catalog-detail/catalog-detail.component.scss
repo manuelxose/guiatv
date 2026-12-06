@@ -92,6 +92,7 @@
 
 .fd__poster {
   width: 160px;
+  height: auto; // the width/height attributes only reserve the ratio (no CLS); CSS sets the size
   flex: none;
   aspect-ratio: 2 / 3;
   object-fit: cover;
@@ -680,6 +681,10 @@
     font-weight: 600;
     text-align: right;
   }
+}
+
+.fd__details {
+  max-width: 640px;
 }
 
 .fx__assistant {

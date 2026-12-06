@@ -128,6 +128,22 @@ export interface CatalogItem {
   userInteraction?: CatalogUserInteraction;
   cast?: Array<{ name: string; character?: string; profile?: string }>;
   director?: string;
+  /** A5, TMDB series credits. */
+  presenters?: string[];
+  creators?: string[];
+  seasons?: number;
+  networks?: string[];
+  /** A6, programme pages: usual slot, channels, where to watch online and curated facts (with a source). */
+  editorial?: {
+    typicalSlot?: { channelId: string; label: string };
+    channels?: Array<{ id: string; name: string; airings: number }>;
+    watchOnline?: Array<{ platform: string; url: string }>;
+    presenters?: string[];
+    format?: string;
+    summary?: string;
+  };
+  /** C2, programme pages: our own copy of the brand image (A7), with its dimensions. */
+  poster?: { url: string; width: number; height: number };
   related?: CatalogItem[];
   socialSummary?: {
     friendsWhoWatched: number;

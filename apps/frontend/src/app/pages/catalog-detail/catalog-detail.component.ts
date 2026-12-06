@@ -31,6 +31,7 @@ import { broadcastDisplay, broadcastPublication, broadcastTiming, EntityBroadcas
 import { generateTVSeriesSchema, generateMovieSchema, generateBreadcrumbSchema, generateFAQSchema, serializeJsonLd } from '../../utils/utils';
 import { UnifiedAsyncStateComponent } from '../../components/unified-async-state/unified-async-state.component';
 import { APP_PATHS, channelCanonicalPath } from '../../config/route-map';
+import { ContentProvidersDTO } from '../../services/streaming-providers.service';
 
 type LegacyCatalogMode = 'program' | 'movie' | 'series';
 
@@ -81,6 +82,8 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
   readonly sideLinks = TV_SECTION_LINKS;
   public sideGroups: PanelNavGroup[] = [];
   public faq: FaqItem[] = [];
+  /** C2: where to watch online from the editorial record (A6), for programmes TMDB has no providers for. Set once per item: a new object per check would reload the component. */
+  public watchOnlineProviders: ContentProvidersDTO | null = null;
   public contextOpen = false;
 
   @ViewChild('castScrollEl') private readonly castScrollEl?: ElementRef<HTMLElement>;
@@ -111,7 +114,56 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
 
   /** Has somewhere to watch it online (the "Dónde ver" section renders). */
   hasWhereToWatch(c: CatalogItem): boolean {
-    return !!(c.whereToWatch || c.primaryPlatforms?.length || c.tmdbId);
+    return !!(c.whereToWatch || c.primaryPlatforms?.length || c.tmdbId || c.editorial?.watchOnline?.length);
+  }
+
+  /** C2: presenters from the curated record (A6) first, then TMDB credits (A5), without repeats. */
+  presentersOf(c: CatalogItem): string[] {
+    return Array.from(new Set([...(c.editorial?.presenters ?? []), ...(c.presenters ?? [])].map((p) => p.trim()).filter(Boolean)));
+  }
+
+  /** C2: the usual slot (A6) with its channel: "lunes a jueves, 21:45–23:00 en Antena 3". */
+  typicalSlotText(c: CatalogItem): string {
+    const slot = c.editorial?.typicalSlot;
+    if (!slot?.label) return '';
+    const channel = c.editorial?.channels?.find((ch) => ch.id === slot.channelId)?.name || (c.channel?.id === slot.channelId ? c.channel.name : '');
+    return `${slot.label}${channel ? ` en ${channel}` : ''}`;
+  }
+
+  /** C2: the opening paragraph: the answer (C1), then the usual slot, presenters and where to watch online, each only with data. */
+  openingText(c: CatalogItem): string {
+    const parts = [this.answerLead(c)];
+    const slot = this.typicalSlotText(c);
+    if (slot) parts.push(`Su horario habitual: ${slot}.`);
+    const presenters = this.presentersOf(c);
+    if (presenters.length) parts.push(`${presenters.length > 1 ? 'Lo presentan' : 'Lo presenta'} ${listEs(presenters.slice(0, 3))}.`);
+    const online = c.editorial?.watchOnline?.map((w) => w.platform) ?? [];
+    // The no-airing lead already names primaryPlatforms; the editorial platforms are named only when it did not.
+    if (online.length && !c.primaryPlatforms?.length) parts.push(`También puedes verlo online en ${listEs(online)}.`);
+    return parts.filter(Boolean).join(' ');
+  }
+
+  /** C2: the details block: only what the API states (A5/A6); no rows → the block is hidden. */
+  programmeDetails(c: CatalogItem): Array<[string, string]> {
+    const rows: Array<[string, string]> = [];
+    const presenters = this.presentersOf(c);
+    if (c.editorial?.format) rows.push(['Formato', c.editorial.format]);
+    if (presenters.length) rows.push([presenters.length > 1 ? 'Presentadores' : 'Presentación', listEs(presenters)]);
+    if (this.typicalSlotText(c)) rows.push(['Horario habitual', this.typicalSlotText(c)]);
+    // No "Canales" row: editorial.channels counts every channel a feed copies the schedule onto (Valle Salvaje on ~50 pay channels, Dec 2026).
+    if (c.genres?.length) rows.push([c.genres.length > 1 ? 'Géneros' : 'Género', c.genres.slice(0, 3).join(', ')]);
+    if (c.releaseYear) rows.push(['Año', String(c.releaseYear)]);
+    if (c.seasons) rows.push(['Temporadas', String(c.seasons)]);
+    if (c.creators?.length) rows.push(['Creación', listEs(c.creators.slice(0, 3))]);
+    if (c.networks?.length) rows.push([c.networks.length > 1 ? 'Cadenas de origen' : 'Cadena de origen', listEs(c.networks.slice(0, 3))]);
+    if (c.rating) rows.push(['Valoración TMDB', `${c.rating.toFixed(1).replace('.', ',')}/10`]);
+    return rows;
+  }
+
+  /** TMDB names a talk show's regulars "Self" / "Self - Host": show the role in Spanish, or the generic label. */
+  castRole(character?: string): string {
+    if (!character || /^self\b/i.test(character)) return character && /host|presenter/i.test(character) ? 'Presentación' : 'Reparto';
+    return character;
   }
 
   /** A programme airing's slot: "Hoy 10:35–14:55" (Madrid). */
@@ -330,6 +382,10 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
         // Meta and robots come from the legacy payload as received; only the page body and structured data see the verified fill-ins.
         const shown = item ? fillLegacyGaps(item) : item;
         this.item = shown;
+        const online = shown?.editorial?.watchOnline ?? [];
+        this.watchOnlineProviders = online.length
+          ? { free: online.map((w, i) => ({ id: -(i + 1), name: w.platform, type: 'free' as const, deepLink: w.url })) }
+          : null;
         this.relatedItems = related;
         this.loading = false;
         this.presentSchedule(shown);
@@ -717,6 +773,11 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
       { name: item.title, url: this.canonicalPath() },
     ];
   }
+}
+
+/** "A", "A y B", "A, B y C". */
+function listEs(items: string[]): string {
+  return items.length > 1 ? `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}` : items[0] ?? '';
 }
 
 /**
