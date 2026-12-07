@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attachStandaloneProgrammePaths, consolidateChannelTimelines, dropFillerTimelines, scopeResolvedProgramsToCoreSources, TvReadModelBuilder } from './TvReadModelBuilder';
+import { attachStandaloneProgrammePaths, consolidateChannelTimelines, dropFillerTimelines, dropPlaceholderTitles, scopeResolvedProgramsToCoreSources, TvReadModelBuilder } from './TvReadModelBuilder';
 import { getConfiguredEpgSourceUrls, PRIMARY_EPG_SOURCE_URL, SECONDARY_EPG_SOURCE_URL, TDTCHANNELS_EPG_SOURCE_URL } from '@/shared/config/epgSources';
 
 const builder = new TvReadModelBuilder({} as any, {} as any);
@@ -277,4 +277,10 @@ test('a channel carrying the copied day next to its own programmes keeps only it
     'm_liga_de_campeones Liga de Campeones: Real Madrid - Inter',
     'la_1 Noticias 24H', 'la_1 Telediario Matinal', 'la_1 Telediario 1', 'la_1 Valle Salvaje', 'la_1 Telediario 2',
   ]);
+});
+
+test('a feed\'s "No Data" marker never becomes a programme; a real title that contains the words stays (AMC 21:00, 2026-12-07)', () => {
+  const titles = ['No Data', ' no data ', 'Sin datos', 'N/A', 'Starship Troopers', 'No data, no party', 'Datos'];
+  const kept = dropPlaceholderTitles(titles.map((title) => ({ title }))).map((program) => program.title);
+  assert.deepEqual(kept, ['Starship Troopers', 'No data, no party', 'Datos']);
 });
