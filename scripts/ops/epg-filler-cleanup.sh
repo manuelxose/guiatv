@@ -2,7 +2,8 @@
 # Removes from tv_read_airings the copies of iptv-epg's filler day (TvReadModelBuilder.dropFillerTimelines stops new
 # ones; `programs` no longer holds most past days, so a rebuild cannot clean them). An airing is a copy when the same
 # start minute + brand sits on >= 20 channels that day and only iptv-epg vouches for it: real fan-outs (Xarxa locals,
-# La 1 regional splits) stop at 19 and carry another feed. Dry run by default; prints counts, never a credential.
+# La 1 regional splits) stop at 19 and carry another feed. Same rule for the M12-G3B archive tv_broadcast_observations,
+# whose archiver never deletes and stores sources as hostnames. Dry run by default; prints counts, never a credential.
 #   ssh contabo 'bash -s' < scripts/ops/epg-filler-cleanup.sh              (dry run)
 #   ssh contabo 'bash -s -- --apply' < scripts/ops/epg-filler-cleanup.sh   (deletes; then re-run A6 programme-editorial)
 set -u
@@ -38,7 +39,18 @@ for (const b of BRANDS) {
 const total = d.tv_read_airings.estimatedDocumentCount();
 const last30 = d.tv_read_airings.countDocuments({date: {\$gte: '$SINCE'}});
 const last30Copies = ids.length ? d.tv_read_airings.countDocuments({_id: {\$in: ids}, date: {\$gte: '$SINCE'}}) : 0;
-let deleted = 0;
-if (APPLY) for (let i = 0; i < ids.length; i += 1000) deleted += d.tv_read_airings.deleteMany({_id: {\$in: ids.slice(i, i + 1000)}}).deletedCount;
-print(EJSON.stringify({apply: APPLY, airings: total, copies: ids.length, airings30d: last30, copies30d: last30Copies, deleted, brands}, {relaxed: true}));
+const obsIds = d.tv_broadcast_observations.aggregate([
+  {\$group: {_id: {start: '\$startUtc', title: '\$titleKey'}, channels: {\$addToSet: '\$channelId'},
+    onlyPrimary: {\$push: {\$cond: [{\$eq: ['\$sources', ['iptv-epg.org']]}, '\$_id', '\$\$REMOVE']}}}},
+  {\$match: {'channels.19': {\$exists: true}}},
+  {\$unwind: '\$onlyPrimary'},
+  {\$project: {_id: '\$onlyPrimary'}},
+], {allowDiskUse: true}).toArray().map(r => r._id);
+const observations = d.tv_broadcast_observations.estimatedDocumentCount();
+let deleted = 0, obsDeleted = 0;
+if (APPLY) {
+  for (let i = 0; i < ids.length; i += 1000) deleted += d.tv_read_airings.deleteMany({_id: {\$in: ids.slice(i, i + 1000)}}).deletedCount;
+  for (let i = 0; i < obsIds.length; i += 1000) obsDeleted += d.tv_broadcast_observations.deleteMany({_id: {\$in: obsIds.slice(i, i + 1000)}}).deletedCount;
+}
+print(EJSON.stringify({apply: APPLY, airings: total, copies: ids.length, airings30d: last30, copies30d: last30Copies, deleted, observations, obsCopies: obsIds.length, obsDeleted, brands}, {relaxed: true}));
 "
