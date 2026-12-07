@@ -258,3 +258,23 @@ test('a schedule the feed copies onto many unrelated channels is dropped; real a
 
   assert.deepEqual([...kept].sort(), ['la_1', ...regional].sort());
 });
+
+test('a channel carrying the copied day next to its own programmes keeps only its own; a real channel sharing one slot stays whole', () => {
+  // M+ Liga de Campeones, 2026-12-03: 13 of its 21 programmes were the filler day, the rest its own.
+  const at = (hour: number, minute: number) => new Date(Date.UTC(2026, 11, 3, hour, minute));
+  const day = (channelId: string, slots: Array<[number, number, string]>) =>
+    slots.map(([hour, minute, title]) => ({ id: `${channelId}-${hour}${minute}`, channelId, sourceFeed: PRIMARY_EPG_SOURCE_URL, title, startTime: at(hour, minute) }));
+  const filler: Array<[number, number, string]> = [[1, 20, 'Noticias 24H'], [16, 54, 'Valle Salvaje'], [19, 55, 'Telediario 2']];
+  const programs = [
+    ...Array.from({ length: 20 }, (_, index) => day(`pay_${index}`, filler)).flat(),
+    ...day('m_liga_de_campeones', [...filler, [20, 0, 'Liga de Campeones: Real Madrid - Inter']]),
+    ...day('la_1', [[1, 20, 'Noticias 24H'], [6, 0, 'Telediario Matinal'], [15, 0, 'Telediario 1'], [17, 55, 'Valle Salvaje'], [19, 58, 'Telediario 2']]),
+  ];
+
+  const kept = dropFillerTimelines(programs).map((program) => `${program.channelId} ${program.title}`);
+
+  assert.deepEqual(kept, [
+    'm_liga_de_campeones Liga de Campeones: Real Madrid - Inter',
+    'la_1 Noticias 24H', 'la_1 Telediario Matinal', 'la_1 Telediario 1', 'la_1 Valle Salvaje', 'la_1 Telediario 2',
+  ]);
+});

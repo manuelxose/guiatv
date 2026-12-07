@@ -67,13 +67,19 @@ export function scopeResolvedProgramsToCoreSources<T extends Pick<ResolvedProgra
  * while La 1 itself aired them at 17:55 and 19:58. Every copy became an airing, so the brands listed 50+ broadcasters.
  * A whole day shared verbatim by this many channels of one feed is filler; the widest real sharing seen is 10
  * (dobleM's regional La 7 / La 8 splits), so the threshold leaves those alone.
+ *
+ * Some channels carry the filler mixed with their own programmes (M+ Liga de Campeones, Movistar Estrenos, AMC: 42-62 %
+ * of their day in prod, 2026-12-03..08), so no whole day matches. In a channel where at least a third of the day is
+ * filler slots, those slots go and the rest stays; real broadcasters share far less with it (La 1 up to 24 %).
  */
 const FILLER_TIMELINE_MIN_CHANNELS = 20;
+const PARTIAL_FILLER_MIN_SHARE = 1 / 3;
 
 export function dropFillerTimelines<T extends { channelId?: string; sourceFeed?: string; startTime: Date | string; title: string }>(
   programs: T[]
 ): T[] {
   const timelineKey = (program: T) => `${program.sourceFeed || ''}\n${program.channelId || ''}`;
+  const slot = (program: T) => `${new Date(program.startTime).getTime()}|${buildProgramBrandKey(program.title)}`;
   const timelines = new Map<string, T[]>();
   for (const program of programs) {
     const key = timelineKey(program);
@@ -81,16 +87,22 @@ export function dropFillerTimelines<T extends { channelId?: string; sourceFeed?:
   }
   const channelsBySignature = new Map<string, string[]>();
   timelines.forEach((items, key) => {
-    const signature = `${items[0].sourceFeed || ''}\n${items
-      .map((program) => `${new Date(program.startTime).getTime()}|${buildProgramBrandKey(program.title)}`)
-      .sort()
-      .join('\n')}`;
+    const signature = `${items[0].sourceFeed || ''}\n${items.map(slot).sort().join('\n')}`;
     (channelsBySignature.get(signature) ?? channelsBySignature.set(signature, []).get(signature)!).push(key);
   });
-  const filler = new Set(
-    [...channelsBySignature.values()].filter((keys) => keys.length >= FILLER_TIMELINE_MIN_CHANNELS).flat()
-  );
-  return filler.size ? programs.filter((program) => !filler.has(timelineKey(program))) : programs;
+  const fillerTimelines = [...channelsBySignature.values()].filter((keys) => keys.length >= FILLER_TIMELINE_MIN_CHANNELS);
+  if (!fillerTimelines.length) return programs;
+
+  const filler = new Set(fillerTimelines.flat());
+  const fillerSlots = new Set(fillerTimelines.flatMap(([key]) => timelines.get(key)!.map((program) => `${program.sourceFeed || ''}\n${slot(program)}`)));
+  const isFillerSlot = (program: T) => fillerSlots.has(`${program.sourceFeed || ''}\n${slot(program)}`);
+  const dropped = new Set<T>();
+  timelines.forEach((items, key) => {
+    if (filler.has(key)) return;
+    const copies = items.filter(isFillerSlot);
+    if (copies.length >= items.length * PARTIAL_FILLER_MIN_SHARE) copies.forEach((program) => dropped.add(program));
+  });
+  return programs.filter((program) => !filler.has(timelineKey(program)) && !dropped.has(program));
 }
 
 interface TimelineAiring {
