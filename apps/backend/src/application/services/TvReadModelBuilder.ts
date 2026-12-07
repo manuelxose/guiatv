@@ -61,6 +61,38 @@ export function scopeResolvedProgramsToCoreSources<T extends Pick<ResolvedProgra
   );
 }
 
+/**
+ * iptv-epg pads channels it has no schedule for with one copied day: on 2026-12-05 the same stale La 1 timeline
+ * (Valle Salvaje at 16:54, Telediario 2 at 19:55) sat on Toros, Ubeat, Playboy TV and ~50 other unrelated channels,
+ * while La 1 itself aired them at 17:55 and 19:58. Every copy became an airing, so the brands listed 50+ broadcasters.
+ * A whole day shared verbatim by this many channels of one feed is filler; the widest real sharing seen is 10
+ * (dobleM's regional La 7 / La 8 splits), so the threshold leaves those alone.
+ */
+const FILLER_TIMELINE_MIN_CHANNELS = 20;
+
+export function dropFillerTimelines<T extends { channelId?: string; sourceFeed?: string; startTime: Date | string; title: string }>(
+  programs: T[]
+): T[] {
+  const timelineKey = (program: T) => `${program.sourceFeed || ''}\n${program.channelId || ''}`;
+  const timelines = new Map<string, T[]>();
+  for (const program of programs) {
+    const key = timelineKey(program);
+    (timelines.get(key) ?? timelines.set(key, []).get(key)!).push(program);
+  }
+  const channelsBySignature = new Map<string, string[]>();
+  timelines.forEach((items, key) => {
+    const signature = `${items[0].sourceFeed || ''}\n${items
+      .map((program) => `${new Date(program.startTime).getTime()}|${buildProgramBrandKey(program.title)}`)
+      .sort()
+      .join('\n')}`;
+    (channelsBySignature.get(signature) ?? channelsBySignature.set(signature, []).get(signature)!).push(key);
+  });
+  const filler = new Set(
+    [...channelsBySignature.values()].filter((keys) => keys.length >= FILLER_TIMELINE_MIN_CHANNELS).flat()
+  );
+  return filler.size ? programs.filter((program) => !filler.has(timelineKey(program))) : programs;
+}
+
 interface TimelineAiring {
   channel?: { id?: string };
   airing?: { start?: string; end?: string };
@@ -222,7 +254,7 @@ export class TvReadModelBuilder {
   async rebuildDate(dateAliasOrDate: string): Promise<TvReadModelBuildResult> {
     const date = DateUtils.parseDateAlias(dateAliasOrDate);
     const generatedAt = new Date().toISOString();
-    const [programs, channels, snapshots] = await Promise.all([
+    const [storedPrograms, channels, snapshots] = await Promise.all([
       this.programRepository.findByDate(date, 'full'),
       ChannelModel.find({ active: true }).lean().exec(),
       EPGSourceSnapshotModel.find({ date }).lean().exec(),
@@ -233,6 +265,11 @@ export class TvReadModelBuilder {
     );
     const { canonicalChannelById, channelByAlias } =
       this.buildCanonicalChannelMaps(channels as any[]);
+
+    const programs = dropFillerTimelines(storedPrograms as any[]);
+    if (programs.length !== storedPrograms.length) {
+      this.log.warn('Dropped filler timelines copied across channels', { date, dropped: storedPrograms.length - programs.length });
+    }
 
     const primarySourceUrl = getPrimaryEpgSourceUrl();
     const suspiciousGroups = this.buildSuspiciousProgrammeGroups(programs);
