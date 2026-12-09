@@ -73,7 +73,7 @@ export function scopeResolvedProgramsToCoreSources<T extends Pick<ResolvedProgra
  * filler slots, those slots go and the rest stays; real broadcasters share far less with it (La 1 up to 24 %).
  */
 /** A feed's "no programme here" marker, not a programme: showing it as one would publish invented data. */
-export const PLACEHOLDER_PROGRAM_TITLE = /^\s*(?:no data|sin datos|no information|no info|n\/a)\s*$/i;
+export const PLACEHOLDER_PROGRAM_TITLE = /^\s*(?:no data|sin datos|no information|no info|n\/a|no game today)\s*$/i;
 
 export function dropPlaceholderTitles<T extends { title: string }>(programs: T[]): T[] {
   return programs.filter((program) => !PLACEHOLDER_PROGRAM_TITLE.test(String(program.title ?? '')));

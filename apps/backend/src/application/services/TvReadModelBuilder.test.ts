@@ -279,8 +279,8 @@ test('a channel carrying the copied day next to its own programmes keeps only it
   ]);
 });
 
-test('a feed\'s "No Data" marker never becomes a programme; a real title that contains the words stays (AMC 21:00, 2026-12-07)', () => {
-  const titles = ['No Data', ' no data ', 'Sin datos', 'N/A', 'Starship Troopers', 'No data, no party', 'Datos'];
+test('a feed\'s "No Data" marker never becomes a programme; a real title that contains the words stays (AMC 21:00, 2026-12-07; DAZN "No game today")', () => {
+  const titles = ['No Data', ' no data ', 'Sin datos', 'N/A', 'No game today', 'Starship Troopers', 'No data, no party', 'Datos'];
   const kept = dropPlaceholderTitles(titles.map((title) => ({ title }))).map((program) => program.title);
   assert.deepEqual(kept, ['Starship Troopers', 'No data, no party', 'Datos']);
 });
