@@ -619,6 +619,7 @@ export function generateOrganizationSchema(baseUrl: string): object {
     description: 'Guía completa de programación de televisión y streaming en España. Consulta la parrilla de TV, recomendaciones y catálogo de plataformas.',
     foundingDate: '2023',
     publishingPrinciples: `${baseUrl}/politica-editorial`,
+    correctionsPolicy: `${baseUrl}/metodologia#correcciones`,
     parentOrganization: { '@type': 'Organization', name: 'TecnoRia', url: 'https://tecnoriasl.com/' },
     areaServed: {
       '@type': 'Country',
@@ -630,6 +631,7 @@ export function generateOrganizationSchema(baseUrl: string): object {
       '@type': 'ContactPoint',
       contactType: 'customer support',
       email: 'soporte@tecnoriasl.com',
+      url: `${baseUrl}/contacto`,
       availableLanguage: 'Spanish',
     },
   };

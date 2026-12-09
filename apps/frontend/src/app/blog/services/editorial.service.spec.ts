@@ -35,7 +35,7 @@ describe('EditorialService', () => {
 
   it('builds a distinct latest block and orders core editorial taxonomies', async () => {
     const portada = rawPost(1, 'Portada', 'Televisión', { featured: true });
-    portada.author = { name: 'Redacción Guía TV', id: 'editorial' };
+    portada.author = { name: 'Redacción IA de Guía TV', id: 'editorial' };
     const service = new EditorialService(
       {
         getAllPosts: () => of([
@@ -61,17 +61,22 @@ describe('EditorialService', () => {
       'Series',
       'Fútbol',
     ]);
-    expect(state.hero?.author).toEqual({ name: 'Redacción Guía TV', id: 'editorial' });
+    expect(state.hero?.author).toEqual({ name: 'Redacción IA de Guía TV', id: 'editorial' });
   });
 
-  it('drops writing-tool accounts as authors so the post carries the house byline', async () => {
-    const post = rawPost(1, 'Portada', 'Televisión', { featured: true });
-    post.author = { name: 'BabyLoveGrowth', id: 'babylovegrowth' };
-    const service = new EditorialService({ getAllPosts: () => of([post]) } as any);
+  it('E1: keeps only the AI byline; tool accounts, team labels and stored reviewers give way to the house byline', async () => {
+    const names = ['BabyLoveGrowth', 'Guia de Programacion TV', 'Equipo editorial Guía TV', 'Equipo editorial GuíaTV'];
+    for (const name of names) {
+      const post = rawPost(1, 'Portada', 'Televisión', { featured: true });
+      post.author = { name, id: name.toLowerCase() };
+      post.reviewedBy = 'Arturo Baroja';
+      const service = new EditorialService({ getAllPosts: () => of([post]) } as any);
 
-    const state = await firstValueFrom(service.getHubState());
+      const state = await firstValueFrom(service.getHubState());
 
-    expect(state.hero?.author).toBeNull();
+      expect(state.hero?.author).withContext(name).toBeNull();
+      expect(state.hero?.reviewedBy).withContext(name).toBeNull();
+    }
   });
 
   it('does not repeat a multi-category story across equivalent hub sections', async () => {

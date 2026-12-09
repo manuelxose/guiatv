@@ -20,7 +20,7 @@ import { CatalogItem, CatalogService } from '../../../services/catalog.service';
 import { MetaService } from '../../../services/meta.service';
 import { generateEditorialArticleSchema, serializeJsonLd } from '../../../utils/utils';
 import { EditorialPost, EditorialPostPageState, EditorialTocItem } from '../../models/editorial.models';
-import { EditorialService } from '../../services/editorial.service';
+import { EditorialService, HOUSE_BYLINE } from '../../services/editorial.service';
 import { BlogAffiliateBlockComponent } from '../../components/blog-affiliate-block/blog-affiliate-block.component';
 import { UnifiedAsyncStateComponent } from '../../../components/unified-async-state/unified-async-state.component';
 
@@ -207,6 +207,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Author initials for the byline avatar ("Redacción IA de Guía TV" → "RG"). */
+  readonly houseByline = HOUSE_BYLINE;
+
   public get authorInitials(): string {
     const name = this.state?.post.author?.name || 'Guía TV';
     const words = name.split(/\s+/).filter((w) => /^[A-ZÁÉÍÓÚÑ]/.test(w));

@@ -2,7 +2,7 @@
 
 > Guía de programación de televisión en España: parrilla diaria de los canales de TDT y de pago, qué echan hoy y esta noche, fútbol en TV y catálogo de plataformas de streaming. Horarios en hora peninsular, actualizados varias veces al día a partir de las guías electrónicas (EPG) de los operadores.
 
-Proyecto de TecnoRia (https://tecnoriasl.com/). Cómo se obtienen y revisan los datos: https://guiaprogramaciontv.com/politica-editorial
+Proyecto de TecnoRia (https://tecnoriasl.com/). Cómo se obtienen y revisan los datos: https://guiaprogramaciontv.com/metodologia · Política editorial: https://guiaprogramaciontv.com/politica-editorial · Contacto: https://guiaprogramaciontv.com/contacto
 
 ## Programación de TV
 
@@ -34,4 +34,7 @@ Proyecto de TecnoRia (https://tecnoriasl.com/). Cómo se obtienen y revisan los 
 ## Optional
 
 - [Sobre nosotros](https://guiaprogramaciontv.com/sobre-nosotros)
+- [Equipo](https://guiaprogramaciontv.com/equipo)
+- [Metodología](https://guiaprogramaciontv.com/metodologia)
+- [Contacto](https://guiaprogramaciontv.com/contacto)
 - [Sitemap XML](https://guiaprogramaciontv.com/sitemap.xml)
