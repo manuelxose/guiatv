@@ -1070,6 +1070,30 @@ export class TvReadQueryService {
     return rows.filter((row) => isConsumerVisibleTvReadItem(row)).slice(0, limit);
   }
 
+  /**
+   * C3: the visible airings that start within `windowMs` of `start` (ISO), optionally of one brand or on channels of one
+   * market scope, main channels first. The candidates of the "Programas parecidos" rail; the broadcast days around
+   * `start` bound the scan (`date` index).
+   */
+  async getAiringsAround(start: string, windowMs: number, filter: { scope?: string; brandKey?: string } = {}): Promise<TvReadItemDTO[]> {
+    const at = new Date(start).getTime();
+    if (!Number.isFinite(at)) return [];
+    const day = 24 * 3_600_000;
+    const rows = (await this.readAiringModel.find({
+      date: { $in: [at - day, at, at + day].map((t) => DateUtils.formatYYYYMMDD(new Date(t))) },
+      'airing.start': { $gte: new Date(at - windowMs).toISOString(), $lte: new Date(at + windowMs).toISOString() },
+      ...(filter.scope ? { 'channel.market.scope': filter.scope } : {}),
+      ...(filter.brandKey ? { 'program.brandKey': filter.brandKey } : {}),
+      'trustDecision.consumerSuppressed': { $ne: true },
+      'program.titleResolutionState': { $nin: ['generic_unresolved', 'generic_suppressed'] },
+    })
+      .sort({ 'channel.sortOrder': 1, 'airing.start': 1 })
+      .limit(2000)
+      .lean()
+      .exec()) as unknown as TvReadItemDTO[];
+    return rows.filter((row) => isConsumerVisibleTvReadItem(row));
+  }
+
   async getIndexableProgramSitemapRows(
     dates: string[]
   ): Promise<TvReadProgramSitemapRow[]> {

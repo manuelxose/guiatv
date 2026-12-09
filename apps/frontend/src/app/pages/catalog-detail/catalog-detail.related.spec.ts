@@ -44,7 +44,7 @@ describe('CatalogDetailComponent: M10-B related works', () => {
   const hrefs = (el: HTMLElement) => Array.from(el.querySelectorAll('#similares a[href]')).map((a) => a.getAttribute('href'));
 
   it('renders the API related works as plain anchors to their canonical paths, never a popular-titles query', () => {
-    const { fixture, query } = render(work(), [related(2, 'malcolm'), related(3, 'friends')]);
+    const { fixture, query } = render(work(), [related(2, 'malcolm'), related(3, 'friends'), related(4, 'seinfeld')]);
     expect(query).not.toHaveBeenCalled();
     expect(hrefs(fixture.nativeElement)).toContain('/series/malcolm');
     expect(hrefs(fixture.nativeElement)).toContain('/series/friends');
@@ -59,43 +59,36 @@ describe('CatalogDetailComponent: M10-B related works', () => {
     fixture.destroy();
   });
 
-  it('a programme page keeps its existing fallback', () => {
+  it('a programme page never falls back to a "what is on now" query (C3)', () => {
     const { fixture, query } = render(work({ source: 'program', catalogId: 'program:x', detailPath: '/programas/modern-family' }), []);
-    expect(query).toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('#similares')).toBeNull();
     fixture.destroy();
   });
 });
 
-// M10-C: the fallback rail of programme and airing pages never links a work that no identity check verified.
-describe('CatalogDetailComponent: M10-C programme rail', () => {
-  const airing = (id: string, title: string, workPath?: string): CatalogItem => ({
-    catalogId: `program:${id}`, source: 'program', contentType: 'movie', title, slug: title, detailPath: `/contenido/program:${id}`,
-    workPath, genres: ['Drama'], primaryPlatforms: [],
-  });
-  const verified = airing('a1', 'gladiator', '/peliculas/gladiator');
-  const ambiguous = airing('a2', 'modern-family'); // TMDB id by title search only: the gate withheld workPath
-  const rejected = airing('a3', 'rejected'); // a rejected association reaches the client as an airing without workPath
-  const unverifiedPopular: CatalogItem = { catalogId: 'tmdb:movie:7', source: 'tmdb', contentType: 'movie', title: 'Spider-Man',
-    slug: 'spider-man-brand-new-day', detailPath: '/peliculas/spider-man-brand-new-day', genres: ['Drama'], tmdbId: 7, primaryPlatforms: [] };
+// C3: "Programas parecidos" lists the programmes the API related by genre and slot, each on its indexable page.
+describe('CatalogDetailComponent: C3 related programmes', () => {
+  const programme: CatalogItem = { catalogId: 'program:self', source: 'program', contentType: 'program', title: 'El hormiguero',
+    slug: 'el-hormiguero', detailPath: '/programas/el-hormiguero', genres: ['Entretenimiento'], primaryPlatforms: [], enrichmentPending: true };
+  const tile = (slug: string): CatalogItem => ({ catalogId: `program:${slug}`, source: 'program', contentType: 'program', title: slug,
+    slug, detailPath: `/programas/${slug}`, genres: [], primaryPlatforms: [] });
 
-  function render(items: CatalogItem[][]) {
-    const query = jasmine.createSpy('query').and.returnValues(...items.map((page) => of({ items: page })));
-    const film: CatalogItem = { catalogId: 'program:self', source: 'program', contentType: 'movie', title: 'Ben-Hur', slug: 'ben-hur',
-      detailPath: '/contenido/program:self', genres: ['Drama'], primaryPlatforms: [], enrichmentPending: true };
+  function render(enrichmentRelated: CatalogItem[]) {
+    const query = jasmine.createSpy('query').and.returnValue(of({ items: [tile('teen-mom')] }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: PLATFORM_ID, useValue: 'browser' },
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ catalogId: film.catalogId })), data: of({}), fragment: of(null), snapshot: { data: {} } } },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: programme.slug })), data: of({ contentType: 'program' }), fragment: of(null), snapshot: { data: {} } } },
         { provide: CatalogService, useValue: {
-          getBySlugState: () => of({ data: film, unavailable: false, stale: false }),
-          getDetailState: () => of({ data: film, unavailable: false, stale: false }),
-          getDetailEnrichment: () => of({ related: [] }),
+          getBySlugState: () => of({ data: programme, unavailable: false, stale: false }),
+          getDetailEnrichment: () => of({ related: enrichmentRelated }),
           query,
         } },
       ],
     });
-    spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue(film.detailPath);
+    spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue(programme.detailPath);
     const fixture = TestBed.createComponent(CatalogDetailComponent);
     fixture.detectChanges();
     fixture.detectChanges();
@@ -103,28 +96,18 @@ describe('CatalogDetailComponent: M10-C programme rail', () => {
   }
   const hrefs = (el: HTMLElement) => Array.from(el.querySelectorAll('#similares a[href]')).map((a) => a.getAttribute('href'));
 
-  it('verified airing links its work page; ambiguous and rejected ones link their own airing page; TMDB popular is dropped', () => {
-    const { fixture } = render([[unverifiedPopular, verified, ambiguous, rejected]]);
-    const links = hrefs(fixture.nativeElement);
-    expect(links).toContain('/peliculas/gladiator');
-    expect(links).toContain('/contenido/program:a2');
-    expect(links).toContain('/contenido/program:a3');
-    expect(links).not.toContain('/peliculas/spider-man-brand-new-day');
-    expect([...new Set(links.filter((l) => /^\/(peliculas|series)\//.test(l ?? '')))]).toEqual(['/peliculas/gladiator']);
+  it('renders the related programmes the API returns, linking their programme pages', () => {
+    const { fixture, query } = render([tile('el-intermedio'), tile('la-revuelta'), tile('late-xou')]);
+    expect(fixture.nativeElement.querySelector('#fd-related')?.textContent).toContain('Programas parecidos');
+    expect(hrefs(fixture.nativeElement)).toEqual(['/programas/el-intermedio', '/programas/la-revuelta', '/programas/late-xou']);
+    expect(query).not.toHaveBeenCalled();
     fixture.destroy();
   });
 
-  it('asks for airings first (airtime order, no platform filter)', () => {
-    const { fixture, query } = render([[verified]]);
-    const asked = query.calls.first().args[0];
-    expect(asked.sort).toBe('airtime');
-    expect(asked.platforms).toBeUndefined();
-    fixture.destroy();
-  });
-
-  it('only unverified catalogue titles: no rail at all, never an empty or broken card', () => {
-    const { fixture } = render([[unverifiedPopular], [unverifiedPopular]]);
+  it('with fewer than 3 related programmes the block and its jump link are hidden', () => {
+    const { fixture } = render([tile('el-intermedio'), tile('la-revuelta')]);
     expect(fixture.nativeElement.querySelector('#similares')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href$="#similares"]')).toBeNull();
     fixture.destroy();
   });
 });

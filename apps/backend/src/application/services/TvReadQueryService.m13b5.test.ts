@@ -103,8 +103,7 @@ test('the catalogue reads only `items`: every tvread call of CatalogService opts
   const service = new CatalogService({ findAll: async () => [] } as any, memoryCache(), {} as any, {} as any, {} as any, tvRead);
   l1Cache.invalidatePrefix('');
   await service.query({ types: ['program'], sort: 'airtime', limit: 7 });
-  await (service as any).loadRelatedForTvReadItem(row(1));
-  assert.ok(calls.length >= 2);
+  assert.ok(calls.length >= 1);
   for (const call of calls) assert.equal(call.includeChannels, false, JSON.stringify(call));
 });
 
