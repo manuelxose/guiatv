@@ -20,3 +20,11 @@ test('distinguishes editorial list and detail freshness', () => {
   assert.equal(resolvePolicy('/v2/blog', {})?.sharedSeconds, 300);
   assert.equal(resolvePolicy('/v2/blog', { slug: 'article' })?.sharedSeconds, 900);
 });
+
+test('channel logos are cached a day at the edge; other storage files, editorial covers included, are not', () => {
+  assert.deepEqual(resolvePolicy('/storage/channel_icons/amc.webp', {}), {
+    browserSeconds: 86400, sharedSeconds: 86400, staleSeconds: 604800,
+  });
+  assert.equal(resolvePolicy('/storage/editorial/cover.webp', {}), null);
+  assert.equal(resolvePolicy('/storage/channel_icons/../editorial/cover.webp', {}), null);
+});

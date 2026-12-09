@@ -32,6 +32,11 @@ export function resolvePolicy(
   path: string,
   query: Record<string, unknown>
 ): HttpCachePolicy | null {
+  if (/^\/storage\/channel_icons\/[^/]+$/.test(path)) {
+    // Logos change rarely; a day at the edge lets a newly synced logo replace a cached 404 the same day.
+    // Other /storage files stay uncached: editorial covers can be unpublished (editorialMediaGate).
+    return { browserSeconds: 86400, sharedSeconds: 86400, staleSeconds: 604800 };
+  }
   if (path === '/v2/telemetry/config') {
     // Analytics switch: a flip (emergency disable) reaches browsers within about a minute.
     return { browserSeconds: 60, sharedSeconds: 60, staleSeconds: 60 };
