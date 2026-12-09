@@ -47,7 +47,7 @@ const obsIds = d.tv_broadcast_observations.aggregate([
   {\$unwind: '\$onlyPrimary'},
   {\$project: {_id: '\$onlyPrimary'}},
 ], {allowDiskUse: true}).toArray().map(r => r._id);
-const PLACEHOLDER = /^\s*(?:no data|sin datos|no information|no info|n\/a)\s*\$/i;
+const PLACEHOLDER = /^\s*(?:no data|sin datos|no information|no info|n\/a|no game today)\s*\$/i;
 const phIds = d.tv_read_airings.find({'program.title': PLACEHOLDER}, {_id: 1}).toArray().map(r => r._id);
 const phObsIds = d.tv_broadcast_observations.find({titleKey: PLACEHOLDER}, {_id: 1}).toArray().map(r => r._id);
 const observations = d.tv_broadcast_observations.estimatedDocumentCount();
