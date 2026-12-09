@@ -203,43 +203,6 @@ export function getCategoryColor(categoryName: string): string {
   return colors[normalized] || 'gray';
 }
 
-/**
- * Genera Schema.org JSON-LD para un post
- * @param post - Datos del post
- * @param baseUrl - URL base del sitio
- * @returns Objeto Schema.org
- */
-export function generatePostSchema(post: any, baseUrl: string): object {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title?.rendered || '',
-    image: post.featured_image?.source_url || '',
-    datePublished: formatDateForSEO(post.date),
-    dateModified: formatDateForSEO(post.modified || post.date),
-    author: {
-      '@type': 'Organization',
-      name: 'Guía Programación',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'Guía Programación',
-      logo: {
-        '@type': 'ImageObject',
-        url: `${baseUrl}/assets/images/logo.png`,
-      },
-    },
-    description: generateExcerpt(
-      post.excerpt?.rendered || post.content?.rendered,
-      160
-    ),
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': `${baseUrl}/guias/${slugify(post.slug)}`,
-    },
-  };
-}
-
 export function generateCollectionPageSchema(config: {
   name: string;
   description?: string;
@@ -279,13 +242,13 @@ export function generateEditorialArticleSchema(post: {
       ? formatDateForSEO(post.publishedAt)
       : undefined,
     // "Equipo editorial …" is a team, not a person: mark it as an Organization linked to the editorial policy.
-    author: {
-      '@type': post.author && !/equipo|guía\s*tv|guia\s*tv/i.test(post.author.name) ? 'Person' : 'Organization',
-      name: post.author?.name || 'Guía Programación TV',
-      url: `${baseUrl}/politica-editorial`,
-    },
+    author: post.author && !/equipo|guía\s*tv|guia\s*tv/i.test(post.author.name)
+      ? { '@type': 'Person', name: post.author.name, url: `${baseUrl}/politica-editorial` }
+      : { '@type': 'Organization', '@id': `${baseUrl}/#organization`, name: post.author?.name || 'Guía Programación TV', url: `${baseUrl}/politica-editorial` },
+    // D5: the same @id as the home/about Organization node.
     publisher: {
       '@type': 'Organization',
+      '@id': `${baseUrl}/#organization`,
       name: 'Guía Programación TV',
       url: baseUrl,
       logo: {
@@ -564,13 +527,25 @@ export function generateItemListSchema(
   items: Array<{ title: string; detailPath?: string; image?: string }>,
   listName: string,
   baseUrl: string
-): object {
+): object | null {
+  // D5: one entry per destination (a series airing three times is one item), at most 10, and numberOfItems counts
+  // exactly the entries emitted. An airing page (/contenido/…) is noindex, so it is never an entry; with no entry
+  // left there is no list.
+  const seen = new Set<string>();
+  const entries = items
+    .filter((item) => {
+      if (item.detailPath?.startsWith('/contenido/')) return false;
+      const key = item.detailPath || `title:${item.title}`;
+      return !seen.has(key) && !!seen.add(key);
+    })
+    .slice(0, 10);
+  if (!entries.length) return null;
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: listName,
-    numberOfItems: items.length,
-    itemListElement: items.slice(0, 10).map((item, index) => ({
+    numberOfItems: entries.length,
+    itemListElement: entries.map((item, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name: item.title,
@@ -636,7 +611,7 @@ export function generateOrganizationSchema(baseUrl: string): object {
     '@id': `${baseUrl}/#organization`,
     name: 'Guía Programación TV',
     alternateName: 'GuíaProgramaciónTV',
-    url: baseUrl,
+    url: `${baseUrl}/`,
     logo: {
       '@type': 'ImageObject',
       url: `${baseUrl}/assets/images/logo.png`,

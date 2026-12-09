@@ -179,11 +179,8 @@ export class ContentPageComponent {
   });
 
   readonly structuredData = computed<SafeHtml | null>(() => {
-    const cards = this.items().slice(0, 10).map((item) => normalizeToCard(item));
-    if (!cards.length) return null;
-    return this.sanitizer.bypassSecurityTrustHtml(
-      `<script type="application/ld+json">${serializeJsonLd(generateItemListSchema(cards, this.h1(), BASE_URL))}</script>`
-    );
+    const itemList = generateItemListSchema(this.items().map((item) => normalizeToCard(item)), this.h1(), BASE_URL);
+    return itemList ? this.sanitizer.bypassSecurityTrustHtml(`<script type="application/ld+json">${serializeJsonLd(itemList)}</script>`) : null;
   });
 
   constructor() {

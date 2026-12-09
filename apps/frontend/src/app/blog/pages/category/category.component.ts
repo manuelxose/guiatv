@@ -252,6 +252,7 @@ export class CategoryComponent implements OnInit, OnDestroy {
     ];
     this.safeLdHtml = this.sanitizer.bypassSecurityTrustHtml(
       schemas
+        .filter(Boolean)
         .map((schema) => `<script type="application/ld+json">${serializeJsonLd(schema)}</script>`)
         .join('')
     );

@@ -183,10 +183,11 @@ export class HomeComponent {
     const live = this.liveNow().map((item) => normalizeToCard(item));
     const schemas: object[] = [
       // One entity graph: the site is published by the organization (both keep a stable @id across pages).
-      { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${BASE_URL}/#website`, name: 'Guía Programación TV', url: BASE_URL, inLanguage: 'es-ES', publisher: { '@id': `${BASE_URL}/#organization` } },
+      { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${BASE_URL}/#website`, name: 'Guía Programación TV', url: `${BASE_URL}/`, inLanguage: 'es-ES', publisher: { '@id': `${BASE_URL}/#organization` } },
       generateOrganizationSchema(BASE_URL),
     ];
-    if (live.length) schemas.push(generateItemListSchema(live, 'Qué echan ahora en la tele', BASE_URL));
+    const itemList = generateItemListSchema(live, 'Qué echan ahora en la tele', BASE_URL);
+    if (itemList) schemas.push(itemList);
     return this.sanitizer.bypassSecurityTrustHtml(
       schemas.map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join('')
     );

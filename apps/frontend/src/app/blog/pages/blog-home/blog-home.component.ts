@@ -218,7 +218,7 @@ export class BlogHomeComponent implements OnInit, OnDestroy {
       BASE_URL
     );
     this.safeLdHtml = this.sanitizer.bypassSecurityTrustHtml(
-      [collection, list].map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join('')
+      [collection, list].filter(Boolean).map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join('')
     );
   }
 

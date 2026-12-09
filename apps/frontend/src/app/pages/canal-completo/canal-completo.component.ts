@@ -550,9 +550,8 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
       .map((p) => ({ ...p, detailPath: p.raw.program?.workPath || p.raw.program?.programmePath || '' }))
       .filter((p) => p.detailPath && !seen.has(p.detailPath) && !!seen.add(p.detailPath))
       .slice(0, 10);
-    if (listed.length) {
-      schemas.push(generateItemListSchema(listed, `Programación de ${name} ${this.dayText}`, BASE_URL));
-    }
+    const itemList = generateItemListSchema(listed, `Programación de ${name} ${this.dayText}`, BASE_URL);
+    if (itemList) schemas.push(itemList);
     this.structuredData = this.sanitizer.bypassSecurityTrustHtml(
       schemas.map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join('')
     );
