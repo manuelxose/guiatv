@@ -146,7 +146,7 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     const fixture = render(show, '/programas/el-hormiguero');
     const series = ld(fixture.nativeElement).find((s: { '@type'?: string }) => s['@type'] === 'TVSeries');
     expect(series?.url).toBe('https://guiaprogramaciontv.com/programas/el-hormiguero');
-    expect(series?.['@id']).toBe('https://guiaprogramaciontv.com/programas/el-hormiguero#programa');
+    expect(series?.['@id']).toBe('https://guiaprogramaciontv.com/programas/el-hormiguero#series');
     expect(series?.description).toBe('Pablo Motos.');
     expect(series?.publication?.length).toBe(1);
     expect(series.publication[0]['@type']).toBe('BroadcastEvent');
@@ -157,5 +157,56 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     const thin = render(programme({ contentType: 'program', tmdbId: undefined, seo: { canonicalPath: '/programas/x', robots: 'noindex, follow', disposition: 'thin', applied: true } }), '/programas/x');
     expect(ld(thin.nativeElement).some((s: { '@type'?: string }) => s['@type'] === 'TVSeries')).toBeFalse();
     thin.destroy();
+  });
+
+  // C4: the programme JSON-LD carries the facts the page shows and links each broadcast to its channel and work.
+  const hour = 3_600_000;
+  const airingAt = (offset: number, title: string) => ({ channelId: 'antena_3', channelNormalizedName: 'antena-3', channelName: 'Antena 3',
+    start: new Date(Date.now() + offset).toISOString(), end: new Date(Date.now() + offset + hour).toISOString(), title, catalogId: `program:${offset}`, detailPath: '/contenido/x' });
+  const rich = (over: Partial<CatalogItem> = {}) => programme({
+    contentType: 'program', tmdbId: undefined, title: 'El hormiguero', slug: 'el-hormiguero', genres: ['Entretenimiento'], releaseYear: 2006, seasons: 21,
+    presenters: ['Pablo Motos'], creators: ['Pablo Motos', 'Jorge Salvador'], cast: [{ name: 'Trancas', character: 'Self' }],
+    poster: { url: '/storage/programmes/el_hormiguero-342.webp?v=1', width: 342, height: 513 }, image: 'https://iptv-epg.org/x.jpg',
+    airings: [airingAt(hour, 'El hormiguero'), airingAt(25 * hour, 'El hormiguero T21 · Mario Vaquerizo')], ...over,
+  });
+  const entities = (el: HTMLElement) => ld(el).filter((s: { '@type'?: string }) => ['TVSeries', 'Movie', 'TVEpisode'].includes(s['@type'] ?? ''));
+
+  it('C4: one TVSeries with our image, people from the page, seasons and BroadcastEvents linked to the channel and the series', () => {
+    const fixture = render(rich(), '/programas/el-hormiguero');
+    expect(entities(fixture.nativeElement).length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('script[type="application/ld+json"]').length).toBe(1);
+    const series = entities(fixture.nativeElement)[0];
+    const id = 'https://guiaprogramaciontv.com/programas/el-hormiguero#series';
+    expect(series['@id']).toBe(id);
+    expect(series.image).toBe('https://guiaprogramaciontv.com/storage/programmes/el_hormiguero-342.webp?v=1');
+    expect(series.actor).toEqual([{ '@type': 'Person', name: 'Pablo Motos' }, { '@type': 'Person', name: 'Trancas' }]);
+    expect(series.creator).toEqual([{ '@type': 'Person', name: 'Pablo Motos' }, { '@type': 'Person', name: 'Jorge Salvador' }]);
+    expect(series.numberOfSeasons).toBe(21);
+    expect(series.genre).toEqual(['Entretenimiento']);
+    expect(series.datePublished).toBe('2006');
+    const [same, episode] = series.publication;
+    expect(same.publishedOn['@id']).toBe('https://guiaprogramaciontv.com/canales/antena-3#channel');
+    expect(same.startDate).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+0[12]:00$/);
+    expect(same.endDate).toMatch(/\+0[12]:00$/);
+    expect(same.workPerformed).toEqual({ '@id': id });
+    expect(episode.workPerformed).toEqual({ '@type': 'TVEpisode', name: 'El hormiguero T21 · Mario Vaquerizo', partOfSeries: { '@id': id } });
+    fixture.destroy();
+  });
+
+  it('C4: only facts the page has: no image, people, seasons or publication when the API states none', () => {
+    const fixture = render(programme({ contentType: 'program', tmdbId: undefined, title: 'Agrosfera', slug: 'agrosfera', synopsis: undefined, image: undefined, airings: [] }), '/programas/agrosfera');
+    const series = entities(fixture.nativeElement)[0];
+    expect(Object.keys(series).sort()).toEqual(['@context', '@id', '@type', 'inLanguage', 'name', 'url']);
+    fixture.destroy();
+  });
+
+  it('C4: a series-typed programme page gets the same TVSeries; an airing page declares no entity', () => {
+    const page = render(rich({ contentType: 'series' }), '/programas/el-hormiguero');
+    expect(entities(page.nativeElement)[0]?.['@id']).toBe('https://guiaprogramaciontv.com/programas/el-hormiguero#series');
+    page.destroy();
+    TestBed.resetTestingModule();
+    const airingPage = render(rich({ contentType: 'series' }), '/contenido/program:a1');
+    expect(entities(airingPage.nativeElement)).toEqual([]);
+    airingPage.destroy();
   });
 });
