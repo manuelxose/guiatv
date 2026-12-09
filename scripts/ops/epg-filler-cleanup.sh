@@ -3,7 +3,8 @@
 # ones; `programs` no longer holds most past days, so a rebuild cannot clean them). An airing is a copy when the same
 # start minute + brand sits on >= 20 channels that day and only iptv-epg vouches for it: real fan-outs (Xarxa locals,
 # La 1 regional splits) stop at 19 and carry another feed. Same rule for the M12-G3B archive tv_broadcast_observations,
-# whose archiver never deletes and stores sources as hostnames. Dry run by default; prints counts, never a credential.
+# whose archiver never deletes and stores sources as hostnames. Also removes feed "No Data" markers stored as programmes
+# (TvReadModelBuilder.PLACEHOLDER_PROGRAM_TITLE). Dry run by default; prints counts, never a credential.
 #   ssh contabo 'bash -s' < scripts/ops/epg-filler-cleanup.sh              (dry run)
 #   ssh contabo 'bash -s -- --apply' < scripts/ops/epg-filler-cleanup.sh   (deletes; then re-run A6 programme-editorial)
 set -u
@@ -46,11 +47,16 @@ const obsIds = d.tv_broadcast_observations.aggregate([
   {\$unwind: '\$onlyPrimary'},
   {\$project: {_id: '\$onlyPrimary'}},
 ], {allowDiskUse: true}).toArray().map(r => r._id);
+const PLACEHOLDER = /^\s*(?:no data|sin datos|no information|no info|n\/a)\s*\$/i;
+const phIds = d.tv_read_airings.find({'program.title': PLACEHOLDER}, {_id: 1}).toArray().map(r => r._id);
+const phObsIds = d.tv_broadcast_observations.find({titleKey: PLACEHOLDER}, {_id: 1}).toArray().map(r => r._id);
 const observations = d.tv_broadcast_observations.estimatedDocumentCount();
-let deleted = 0, obsDeleted = 0;
+let deleted = 0, obsDeleted = 0, phDeleted = 0, phObsDeleted = 0;
 if (APPLY) {
   for (let i = 0; i < ids.length; i += 1000) deleted += d.tv_read_airings.deleteMany({_id: {\$in: ids.slice(i, i + 1000)}}).deletedCount;
+  for (let i = 0; i < phIds.length; i += 1000) phDeleted += d.tv_read_airings.deleteMany({_id: {\$in: phIds.slice(i, i + 1000)}}).deletedCount;
+  for (let i = 0; i < phObsIds.length; i += 1000) phObsDeleted += d.tv_broadcast_observations.deleteMany({_id: {\$in: phObsIds.slice(i, i + 1000)}}).deletedCount;
   for (let i = 0; i < obsIds.length; i += 1000) obsDeleted += d.tv_broadcast_observations.deleteMany({_id: {\$in: obsIds.slice(i, i + 1000)}}).deletedCount;
 }
-print(EJSON.stringify({apply: APPLY, airings: total, copies: ids.length, airings30d: last30, copies30d: last30Copies, deleted, observations, obsCopies: obsIds.length, obsDeleted, brands}, {relaxed: true}));
+print(EJSON.stringify({apply: APPLY, airings: total, copies: ids.length, airings30d: last30, copies30d: last30Copies, deleted, observations, obsCopies: obsIds.length, obsDeleted, placeholders: phIds.length, placeholdersDeleted: phDeleted, obsPlaceholders: phObsIds.length, obsPlaceholdersDeleted: phObsDeleted, brands}, {relaxed: true}));
 "

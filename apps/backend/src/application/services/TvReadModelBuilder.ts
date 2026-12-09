@@ -72,6 +72,13 @@ export function scopeResolvedProgramsToCoreSources<T extends Pick<ResolvedProgra
  * of their day in prod, 2026-12-03..08), so no whole day matches. In a channel where at least a third of the day is
  * filler slots, those slots go and the rest stays; real broadcasters share far less with it (La 1 up to 24 %).
  */
+/** A feed's "no programme here" marker, not a programme: showing it as one would publish invented data. */
+export const PLACEHOLDER_PROGRAM_TITLE = /^\s*(?:no data|sin datos|no information|no info|n\/a)\s*$/i;
+
+export function dropPlaceholderTitles<T extends { title: string }>(programs: T[]): T[] {
+  return programs.filter((program) => !PLACEHOLDER_PROGRAM_TITLE.test(String(program.title ?? '')));
+}
+
 const FILLER_TIMELINE_MIN_CHANNELS = 20;
 const PARTIAL_FILLER_MIN_SHARE = 1 / 3;
 
@@ -278,9 +285,9 @@ export class TvReadModelBuilder {
     const { canonicalChannelById, channelByAlias } =
       this.buildCanonicalChannelMaps(channels as any[]);
 
-    const programs = dropFillerTimelines(storedPrograms as any[]);
+    const programs = dropPlaceholderTitles(dropFillerTimelines(storedPrograms as any[]));
     if (programs.length !== storedPrograms.length) {
-      this.log.warn('Dropped filler timelines copied across channels', { date, dropped: storedPrograms.length - programs.length });
+      this.log.warn('Dropped filler timelines and placeholder titles', { date, dropped: storedPrograms.length - programs.length });
     }
 
     const primarySourceUrl = getPrimaryEpgSourceUrl();
