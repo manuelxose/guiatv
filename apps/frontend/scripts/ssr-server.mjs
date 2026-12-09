@@ -96,6 +96,7 @@ const KNOWN_ROUTES = [
   /^\/program-full-details\/[^/]+$/,
   /^\/avisolegal$/,
   /^\/politica-editorial$/,
+  /^\/(contacto|metodologia|equipo)$/,
   /^\/privacidad$/,
   /^\/cookies$/,
   /^\/terminos$/,

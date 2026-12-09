@@ -111,6 +111,9 @@ export class FooterComponent {
   ];
 
   readonly legal: FooterLink[] = [
+    { label: 'Contacto', path: '/contacto' },
+    { label: 'Metodología', path: '/metodologia' },
+    { label: 'Equipo', path: '/equipo' },
     { label: 'Aviso legal', path: '/avisolegal' },
     { label: 'Política editorial', path: '/politica-editorial' },
     { label: 'Privacidad', path: '/privacidad' },

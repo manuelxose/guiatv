@@ -80,7 +80,7 @@ import { FaqSectionComponent, FaqItem } from '../../components/faq-section/faq-s
             </div>
             <div class="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-bg-deep)] p-6">
               <h3 class="text-lg font-semibold text-[var(--portal-text)] mb-2">Editorial y rankings</h3>
-              <p class="text-sm text-[var(--portal-text-soft)]">Artículos, reseñas, rankings y análisis sobre cine, series y anime. Max Nova es el editor responsable, con la colaboración de Beatriz Olmedo y Arturo Baroja. Consulta nuestra <a routerLink="/politica-editorial" class="underline">política editorial</a> para conocer los criterios de revisión y correcciones.</p>
+              <p class="text-sm text-[var(--portal-text-soft)]">Artículos, reseñas, rankings y análisis sobre cine, series y anime. Quién los hace está en <a routerLink="/equipo" class="underline">Equipo</a>. Consulta nuestra <a routerLink="/politica-editorial" class="underline">política editorial</a> para conocer los criterios de revisión y correcciones.</p>
             </div>
           </div>
         </section>
@@ -100,7 +100,9 @@ import { FaqSectionComponent, FaqItem } from '../../components/faq-section/faq-s
           <h2 class="text-2xl font-bold text-[var(--portal-text)] mb-4">Equipo</h2>
           <p class="text-[var(--portal-text-soft)] leading-8 mb-6">
             Guía Programación TV es un proyecto de <a href="https://tecnoriasl.com/" target="_blank" rel="noopener" class="text-[var(--accent-live)] hover:opacity-75 transition-opacity">TecnoRia</a>,
-            empresa tecnológica española especializada en desarrollo de productos digitales.
+            empresa tecnológica española especializada en desarrollo de productos digitales. Las funciones del equipo están en
+            <a routerLink="/equipo" class="underline">Equipo</a>, y de dónde salen los datos, en la
+            <a routerLink="/metodologia" class="underline">metodología</a>.
           </p>
         </section>
 
@@ -127,7 +129,7 @@ export class AboutComponent implements OnInit {
     { question: '¿Guía Programación TV es gratis?', answer: 'Sí, el servicio es completamente gratuito. No requiere suscripción ni pago para acceder a toda la programación de TV y catálogo de streaming.' },
     { question: '¿Qué canales de TV incluye?', answer: 'Incluimos todos los canales de la TDT española (La 1, La 2, Antena 3, Cuatro, Telecinco, La Sexta, etc.) y canales autonómicos de todas las comunidades autónomas.' },
     { question: '¿Qué plataformas de streaming cubre?', answer: 'Cubrimos Netflix, HBO Max, Disney+, Amazon Prime Video, Movistar+, Filmin, FlixOlé, Crunchyroll, Apple TV+ y más plataformas disponibles en España.' },
-    { question: '¿Cada cuánto se actualiza la programación?', answer: 'La programación de TV se actualiza en tiempo real con datos de EPG (Electronic Program Guide). Los catálogos de streaming se sincronizan diariamente.' },
+    { question: '¿Cada cuánto se actualiza la programación?', answer: 'Las guías de programación (EPG) se descargan cada seis horas y la parrilla se recalcula a continuación; los detalles de películas y series de TMDB se actualizan cada día. Lo explicamos en la página de metodología.' },
     { question: '¿Puedo ver televisión directamente en la web?', answer: 'Guía Programación TV es una guía de consulta. Te mostramos qué se emite y dónde, pero el visionado se realiza en la plataforma o canal correspondiente.' },
     { question: '¿Cómo puedo contactar con vosotros?', answer: 'Puedes escribirnos a soporte@tecnoriasl.com para soporte técnico, o a prensa@tecnoriasl.com para consultas de medios y colaboraciones.' },
   ];

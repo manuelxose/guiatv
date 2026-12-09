@@ -72,11 +72,10 @@
         <div class="art__byline">
           <span class="art__avatar" aria-hidden="true">{{ authorInitials }}</span>
           <span class="art__who">
-            <strong>{{ state.post.author?.name || 'Equipo editorial de Guía TV' }}</strong>
+            <strong>{{ state.post.author?.name || houseByline }}</strong>
             <small>
               {{ state.post.publishedAt | date: 'd MMMM y' }}
               @if (showUpdatedDate) { · actualizado {{ state.post.modifiedAt | date: 'd MMMM y' }}}
-              @if (state.post.reviewedBy) { · revisado por {{ state.post.reviewedBy }}}
             </small>
           </span>
         </div>
@@ -102,8 +101,8 @@
         <div class="art__author">
           <span class="art__avatar art__avatar--lg" aria-hidden="true">{{ authorInitials }}</span>
           <span>
-            <strong>{{ state.post.author?.name || 'Equipo editorial de Guía TV' }}</strong>
-            <small>Guías con fuentes oficiales y datos reales de programación y catálogo.@if (state.post.reviewedBy) { Revisado por {{ state.post.reviewedBy }}.} <a routerLink="/politica-editorial">Política editorial</a></small>
+            <strong>{{ state.post.author?.name || houseByline }}</strong>
+            <small>Guías con fuentes oficiales y datos reales de programación y catálogo.<a routerLink="/politica-editorial">Política editorial</a></small>
           </span>
         </div>
         <div class="art__share">

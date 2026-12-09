@@ -306,6 +306,21 @@ export const routes: Routes = [
     data: { layout: 'minimal-shell', description: 'Aviso legal de Guía Programación TV: titular del servicio, datos de contacto, condiciones de uso y propiedad intelectual.' },
   },
   {
+    path: 'contacto',
+    loadComponent: () => import('./pages/trust/trust-pages').then((m) => m.ContactPageComponent),
+    title: 'Contacto - Guía TV',
+  },
+  {
+    path: 'metodologia',
+    loadComponent: () => import('./pages/trust/trust-pages').then((m) => m.MethodologyPageComponent),
+    title: 'Metodología - Guía TV',
+  },
+  {
+    path: 'equipo',
+    loadComponent: () => import('./pages/trust/trust-pages').then((m) => m.TeamPageComponent),
+    title: 'Equipo - Guía TV',
+  },
+  {
     path: 'politica-editorial',
     loadComponent: () => import('./pages/editorial-policy/editorial-policy.component').then(
       (m) => m.EditorialPolicyComponent

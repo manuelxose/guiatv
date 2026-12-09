@@ -13,8 +13,15 @@ import { MetaService } from '../../services/meta.service';
       <p>Guía TV ofrece información para elegir qué ver en televisión, cine y streaming.
         Estos criterios se aplican a la aprobación de nuevos contenidos y a la revisión del archivo editorial.</p>
       <p>Guía TV es un proyecto de <a class="underline" href="https://tecnoriasl.com/">TecnoRia</a>.
-        El editor responsable es Max Nova. Beatriz Olmedo y Arturo Baroja también colaboran en la
-        creación y revisión de textos.</p>
+        La dirección de Guía TV es responsable de lo que se publica; quién hace cada tarea está en
+        <a routerLink="/equipo" class="underline">Equipo</a>, y de dónde salen los horarios y las fichas, en la
+        <a routerLink="/metodologia" class="underline">metodología</a>.</p>
+      <section class="space-y-3">
+        <h2 class="text-xl font-semibold">Firmas</h2>
+        <p>Los artículos del equipo se firman como «Redacción Guía Programación TV». Los que elaboran agentes de
+          inteligencia artificial se firman como «Redacción IA de Guía TV», como se explica a continuación. Solo firmamos
+          con el nombre de una persona cuando esa persona ha escrito o revisado el texto y ha aceptado aparecer.</p>
+      </section>
       <section class="space-y-3">
         <h2 class="text-xl font-semibold">Contenido elaborado con inteligencia artificial</h2>
         <p>Parte de nuestras guías la investigan, redactan y revisan agentes de inteligencia artificial de Guía TV.

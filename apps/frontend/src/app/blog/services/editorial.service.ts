@@ -54,7 +54,10 @@ const VALID_ROUTE_RELATIONS: readonly EditorialRouteRelationKey[] = [
   'comparison',
 ];
 
-const TOOL_AUTHOR_IDS = new Set(['babylovegrowth', 'auctorio']);
+/** E1: the house byline, an Organization (/politica-editorial), for every post without a confirmed author. */
+export const HOUSE_BYLINE = 'Redacción Guía Programación TV';
+/** The AI byline the editorial policy names; the only stored author name shown as is. */
+export const AI_BYLINE = 'Redacción IA de Guía TV';
 
 @Injectable({ providedIn: 'root' })
 export class EditorialService {
@@ -331,7 +334,8 @@ export class EditorialService {
       readingMinutes,
       tocItems: readingMinutes >= 5 ? contentWithHeadings.tocItems : [],
       author: this.normalizeAuthor(rawPost?.author),
-      reviewedBy: this.ensureString(rawPost?.reviewedBy) || null,
+      // E1: the stored reviewers are not confirmed people (or are bot ids); the byline names none.
+      reviewedBy: null,
       canonicalPath: `/guias/${rawPost?.slug}`,
       categories,
       primaryCategory: categories[0] ?? null,
@@ -382,8 +386,9 @@ export class EditorialService {
     }
     const author = value as { name?: unknown; id?: unknown };
     const name = this.ensureString(author.name);
-    // Writing-tool accounts are not authors: those posts carry the house byline (Equipo editorial de Guía TV).
-    if (!name || TOOL_AUTHOR_IDS.has(this.ensureString(author.id).toLowerCase())) {
+    // E1: no stored author is a confirmed person (writing tools, "Equipo editorial…", "Guia de Programacion TV"), so
+    // only the AI byline stands; the rest carry HOUSE_BYLINE. A real author needs adding here once confirmed.
+    if (name !== AI_BYLINE) {
       return null;
     }
     return {
