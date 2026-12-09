@@ -626,8 +626,13 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
       image: item.backdrop || item.image,
       canonicalUrl,
       type: 'article',
-      robots: canonicalUrl.startsWith('/contenido/') || item.seo?.robots === 'noindex, follow' || item.seo?.indexable === false ? 'noindex, follow' : catalogRobotsPolicy(item),
+      robots: this.pageRobots(item),
     });
+  }
+
+  private pageRobots(item: CatalogItem): string {
+    const canonicalUrl = this.seoCanonicalPath(item);
+    return canonicalUrl.startsWith('/contenido/') || item.seo?.robots === 'noindex, follow' || item.seo?.indexable === false ? 'noindex, follow' : catalogRobotsPolicy(item);
   }
 
   /** "<title>: <intent> | Guía TV", kept under ~65 characters so titles are not cut in results. */
@@ -667,7 +672,14 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
 
     // The generators assume /series/ or /peliculas/ + slug; the entity's URL is the page's declared canonical.
     const url = `${baseUrl}${this.seoCanonicalPath(item)}`;
-    if (item.contentType === 'series') {
+    if (item.source === 'program' && item.contentType !== 'movie') {
+      // C4: a programme page (programme or series). noindex ones (airing, episode, thin, non-indexable brand) declare no
+      // entity: never a TVSeries for an episode.
+      if (!this.pageRobots(item).startsWith('noindex')) {
+        const upcoming = this.schedule.broadcasts.items.filter((b) => broadcastTiming(b, this.now).state !== 'ended').slice(0, 5);
+        schemas.unshift(programmeSeriesSchema(item, upcoming, url, baseUrl));
+      }
+    } else if (item.contentType === 'series') {
       schemas.unshift({ ...generateTVSeriesSchema(item, baseUrl), url });
     } else if (item.contentType === 'movie') {
       // One Movie per page: the verified original title and broadcasts extend it, they never add a second entity for the same work.
@@ -676,14 +688,6 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
       schemas.unshift({
         ...generateMovieSchema(item, baseUrl), url,
         ...(original ? { alternateName: original } : {}),
-        ...(publication.length ? { publication } : {}),
-      });
-    } else if (item.contentType === 'program' && !item.seo?.robots) {
-      // A /programas/ page carried no entity at all (schema audit, Dec 2026): the show is a TVSeries and its next
-      // broadcasts (the ones the page lists) are BroadcastEvents on the channel's BroadcastService. noindex pages skip it.
-      const publication = broadcastPublication(this.schedule.broadcasts, baseUrl).slice(0, 5);
-      schemas.unshift({
-        ...generateTVSeriesSchema(item, baseUrl), '@id': `${url}#programa`, url, inLanguage: 'es-ES',
         ...(publication.length ? { publication } : {}),
       });
     }
@@ -712,6 +716,54 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
       { name: item.title, url: this.canonicalPath() },
     ];
   }
+}
+
+const madridParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: GUIDE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  hourCycle: 'h23', timeZoneName: 'longOffset',
+});
+
+/** "2026-12-09T21:45:00+01:00": an instant as Madrid wall-clock time with its offset. */
+export function madridIso(iso: string): string {
+  const p = Object.fromEntries(madridParts.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  const offset = p['timeZoneName'] === 'GMT' ? '+00:00' : p['timeZoneName'].replace('GMT', '');
+  return `${p['year']}-${p['month']}-${p['day']}T${p['hour']}:${p['minute']}:${p['second']}${offset}`;
+}
+
+/**
+ * C4: the JSON-LD of an indexable /programas/ page, with only the facts the page shows. The show is a TVSeries
+ * (`#series`). Each upcoming broadcast it lists is a BroadcastEvent on the channel's BroadcastService
+ * (`/canales/<slug>#channel`) performing the series, or a TVEpisode of it when the airing has its own title.
+ */
+export function programmeSeriesSchema(item: CatalogItem, upcoming: EntityBroadcast[], url: string, baseUrl: string): Record<string, unknown> {
+  const id = `${url}#series`;
+  const schema: Record<string, unknown> = { '@context': 'https://schema.org', '@type': 'TVSeries', '@id': id, name: item.title, url, inLanguage: 'es-ES' };
+  const person = (name: string) => ({ '@type': 'Person', name });
+  const actors = Array.from(new Set([...(item.editorial?.presenters ?? []), ...(item.presenters ?? []), ...(item.cast ?? []).map((c) => c.name)]
+    .map((n) => n.trim()).filter(Boolean))).slice(0, 10);
+  const image = item.poster ? `${baseUrl}${item.poster.url}` : item.backdrop || item.image;
+  if (item.synopsis) schema['description'] = item.synopsis;
+  if (image) schema['image'] = image;
+  if (item.genres?.length) schema['genre'] = item.genres;
+  if (item.releaseYear) schema['datePublished'] = String(item.releaseYear);
+  if (item.seasons) schema['numberOfSeasons'] = item.seasons;
+  if (actors.length) schema['actor'] = actors.map(person);
+  if (item.creators?.length) schema['creator'] = item.creators.map(person);
+  if (upcoming.length) {
+    schema['publication'] = upcoming.map((b) => ({
+      '@type': 'BroadcastEvent',
+      name: `${b.programmeTitle} en ${b.channel.name}`,
+      startDate: madridIso(b.start),
+      endDate: madridIso(b.end),
+      isLiveBroadcast: false,
+      publishedOn: { '@type': 'BroadcastService', '@id': `${baseUrl}${b.channel.path}#channel`, name: b.channel.name, url: `${baseUrl}${b.channel.path}` },
+      // Same rule as the broadcast list, which shows the airing's title only when it is not the programme's.
+      workPerformed: b.programmeTitle !== item.title
+        ? { '@type': 'TVEpisode', name: b.programmeTitle, partOfSeries: { '@id': id } }
+        : { '@id': id },
+    }));
+  }
+  return schema;
 }
 
 /** "A", "A y B", "A, B y C". */
