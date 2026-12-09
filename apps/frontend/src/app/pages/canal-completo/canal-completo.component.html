@@ -16,7 +16,6 @@
       </a>
       <p class="cx__now"><strong>{{ live.title }}</strong></p>
       <small class="cx__muted">{{ formatTimeRange(live) }}@if (live.category) { · {{ live.category }}}</small>
-      @if (live.description) {<p class="cx__desc">{{ live.description }}</p>}
       <span class="bar" role="progressbar" aria-label="Progreso del programa en emisión" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progressPercentage(live)"><i [style.width.%]="progressPercentage(live)"></i></span>
       <a class="btn btn--pri btn--block" [routerLink]="live.detailPath">Ver ficha</a>
       <app-interaction-buttons [compact]="true" [itemId]="live.id" [title]="live.title" [type]="live.contentType" [genres]="live.category ? [live.category] : []" [image]="live.image"></app-interaction-buttons>
@@ -133,23 +132,26 @@
       <div class="cp__sec-head"><h2 id="cp-schedule" class="cp__h2">Parrilla de {{ canal }} {{ dayText }}</h2><a [routerLink]="appPaths.guide">Parrilla de todos los canales ›</a></div>
       <p class="cp__note">Horarios de España peninsular. Mostramos las emisiones confirmadas; la parrilla puede estar incompleta.</p>
       @if (filteredSchedule.length) {
-      <ol class="tl">
-        @for (p of filteredSchedule; track p.id) {
+      @for (section of scheduleSections; track section.id) {
+      <h2 [id]="'cp-' + section.id" class="cp__h2 cp__daypart">{{ section.label }}</h2>
+      <ol class="tl" [attr.aria-labelledby]="'cp-' + section.id">
+        @for (row of section.items; track row.program.id) {
         <li>
-          <a class="tl__row" [routerLink]="p.detailPath" [class.now]="p.liveNow" [class.past]="isPastProgram(p)">
-            <time>{{ formatTime(p.start) }}</time>
-            <span class="tl__thumb">@if (p.image) {<img [src]="p.image" alt="" width="96" height="54" loading="lazy" decoding="async" />}</span>
+          <a class="tl__row" [routerLink]="row.program.detailPath" [class.now]="row.program.liveNow" [class.past]="isPastProgram(row.program)">
+            <time>{{ formatTime(row.program.start) }}</time>
+            <span class="tl__thumb">@if (row.program.image) {<img [src]="row.program.image" alt="" width="96" height="54" loading="lazy" decoding="async" />}</span>
             <span class="tl__body">
-              <strong>{{ p.title }}</strong>
-              <small>{{ p.normalizedCategory !== 'Otros' ? p.normalizedCategory + ' · ' : '' }}{{ formatTimeRange(p) }} · {{ p.durationMinutes }} min</small>
-              @if (p.description) {<span class="tl__desc">{{ p.description }}</span>}
-              @if (p.liveNow) {<span class="bar" aria-hidden="true"><i [style.width.%]="progressPercentage(p)"></i></span>}
+              <strong>{{ row.program.title }}</strong>
+              <small>{{ row.program.normalizedCategory !== 'Otros' ? row.program.normalizedCategory + ' · ' : '' }}{{ formatTimeRange(row.program) }} · {{ row.program.durationMinutes }} min</small>
+              @if (row.description) {<span class="tl__desc">{{ row.description }}</span>}
+              @if (row.program.liveNow) {<span class="bar" aria-hidden="true"><i [style.width.%]="progressPercentage(row.program)"></i></span>}
             </span>
-            @if (p.liveNow) {<span class="pill pill--live">Ahora</span>}
+            @if (row.program.liveNow) {<span class="pill pill--live">Ahora</span>}
           </a>
         </li>
         }
       </ol>
+      }
       } @else {
       <div class="cp__empty">
         <strong>Sin emisiones para esta selección</strong>

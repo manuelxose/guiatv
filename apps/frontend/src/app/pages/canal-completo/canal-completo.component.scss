@@ -146,6 +146,11 @@
   font-size: var(--sv2-fs-lg, 1.125rem);
 }
 
+.cp__daypart {
+  margin-top: 12px;
+  font-size: var(--sv2-fs-md, 1rem);
+}
+
 .cp__note {
   margin: -4px 0 0;
   color: var(--sv2-text-muted);
@@ -434,17 +439,6 @@
     top: 8px;
     left: 8px;
   }
-}
-
-.cx__desc {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  color: var(--sv2-text-muted);
-  font-size: var(--sv2-fs-xs);
-  line-height: 1.5;
 }
 
 .btn--block {

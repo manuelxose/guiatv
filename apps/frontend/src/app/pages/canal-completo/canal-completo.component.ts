@@ -72,6 +72,69 @@ export function genreSlug(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+const madridDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** "2026-12-09": the Madrid calendar date of an instant. */
+export const madridDateKey = (instant: string | number): string => madridDay.format(new Date(instant));
+
+/** D4: the parts of a channel's day, in schedule order. */
+export const DAYPARTS = {
+  madrugada: 'Madrugada',
+  manana: 'Mañana',
+  tarde: 'Tarde',
+  prime: 'Prime time (20:30–00:30)',
+  despues: 'Madrugada del día siguiente',
+} as const;
+export type Daypart = keyof typeof DAYPARTS;
+
+/**
+ * The daypart of an airing on the page's day (`pageDate`, Madrid). A day's list opens with the airing that crosses
+ * midnight from the night before, so anything that starts before the page's date belongs to its madrugada; prime time
+ * runs until 00:30 of the next date.
+ */
+export function daypartOf(start: string, pageDate: string): Daypart {
+  const date = madridDateKey(start);
+  const hm = formatMadridHM(new Date(start));
+  if (date < pageDate) return 'madrugada';
+  if (date > pageDate) return hm < '00:30' ? 'prime' : 'despues';
+  return hm < '06:00' ? 'madrugada' : hm < '14:00' ? 'manana' : hm < '20:30' ? 'tarde' : 'prime';
+}
+
+/**
+ * D4: "desde las 23:00 del día anterior («A») hasta las 00:30 del día siguiente, cuando termina «B»": from the start of
+ * the first airing to the end of the last, naming the date when either is not the page's.
+ */
+export function scheduleSpan(first: { title: string; start: string }, last: { title: string; end: string }, pageDate: string): string {
+  const at = (iso: string) => {
+    const date = madridDateKey(iso);
+    return `${formatMadridHM(new Date(iso))}${date < pageDate ? ' del día anterior' : date > pageDate ? ' del día siguiente' : ''}`;
+  };
+  return `desde las ${at(first.start)} («${first.title}») hasta las ${at(last.end)}, cuando termina «${last.title}»`;
+}
+
+/**
+ * D4: the channel as a BroadcastService with the `@id` programme pages point their BroadcastEvents to (C4). `areaServed`
+ * only when the market scope (A1) states it: Spain for national and Spanish pay/online channels, the region for a
+ * regional one whose region is known.
+ */
+export function channelBroadcastService(channel: ChannelMetaDTO, name: string, path: string, logo: string): Record<string, unknown> {
+  const url = `${BASE_URL}${path}`;
+  const logoUrl = logo.startsWith('http') ? logo : logo.startsWith('/') ? `${BASE_URL}${logo}` : '';
+  const market = channel.market;
+  const area = market && ['national_tdt', 'spanish_pay', 'spanish_ott'].includes(market.scope)
+    ? { '@type': 'Country', name: 'España' }
+    : market?.scope === 'regional' && market.region && market.region !== 'unknown' ? { '@type': 'AdministrativeArea', name: market.region } : null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BroadcastService',
+    '@id': `${url}#channel`,
+    name,
+    broadcastDisplayName: name,
+    url,
+    ...(logoUrl ? { logo: logoUrl } : {}),
+    ...(area ? { areaServed: area } : {}),
+  };
+}
+
 @Component({
   selector: 'app-canal-completo',
   standalone: true,
@@ -162,6 +225,28 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
 
   get filteredSchedule(): ChannelProgram[] {
     return this.byGenre(this.programs);
+  }
+
+  /** The Madrid date the page shows ("hoy", "mañana", "pasado mañana"). */
+  get pageDate(): string {
+    const offset = this.days.findIndex((d) => d.value === this.activeDayAlias);
+    return madridDateKey(Date.now() + Math.max(0, offset) * 86_400_000);
+  }
+
+  /**
+   * D4: the schedule by daypart. A synopsis is shown once: the feed repeats a series' text on each episode.
+   * shortcut: recomputed per change detection (a day has ~25 airings), memoise if the list grows.
+   */
+  get scheduleSections(): Array<{ id: Daypart; label: string; items: Array<{ program: ChannelProgram; description?: string }> }> {
+    const seen = new Set<string>();
+    const sections = new Map<Daypart, Array<{ program: ChannelProgram; description?: string }>>();
+    for (const program of this.filteredSchedule) {
+      const part = daypartOf(program.start, this.pageDate);
+      const text = program.description;
+      const description = text && !seen.has(text) ? (seen.add(text), text) : undefined;
+      sections.set(part, [...(sections.get(part) ?? []), { program, description }]);
+    }
+    return (Object.keys(DAYPARTS) as Daypart[]).filter((id) => sections.has(id)).map((id) => ({ id, label: DAYPARTS[id], items: sections.get(id)! }));
   }
 
   get filteredTonightPrograms(): ChannelProgram[] {
@@ -430,7 +515,7 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
       const last = this.programs[this.programs.length - 1];
       items.push({
         question: `¿Cuál es la programación de ${name} ${this.dayText}?`,
-        answer: `${name} tiene ${this.programs.length} emisiones confirmadas ${this.dayText}, desde «${first.title}» a las ${this.formatTime(first.start)} hasta «${last.title}» a las ${this.formatTime(last.start)}.${this.genreSummary ? ` Por géneros: ${this.genreSummary}.` : ''}`,
+        answer: `${name} tiene ${this.programs.length} emisiones confirmadas ${this.dayText}, ${scheduleSpan(first, last, this.pageDate)}.${this.genreSummary ? ` Por géneros: ${this.genreSummary}.` : ''}`,
       });
     }
     if (this.activeDayAlias === 'today') {
@@ -457,16 +542,16 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
         ],
         BASE_URL
       ),
-      {
-        '@context': 'https://schema.org',
-        '@type': 'TelevisionChannel',
-        name,
-        url: `${BASE_URL}${this.channelPath}`,
-        ...(this.logo.startsWith('http') ? { logo: this.logo } : {}),
-      },
+      channelBroadcastService(this.channel, name, this.channelPath, this.logo),
     ];
-    if (this.programs.length) {
-      schemas.push(generateItemListSchema(this.programs, `Programación de ${name} ${this.dayText}`, BASE_URL));
+    // Only airings with a permanent page (a work or an indexable programme), once each; never an airing or channel page.
+    const seen = new Set<string>();
+    const listed = this.programs
+      .map((p) => ({ ...p, detailPath: p.raw.program?.workPath || p.raw.program?.programmePath || '' }))
+      .filter((p) => p.detailPath && !seen.has(p.detailPath) && !!seen.add(p.detailPath))
+      .slice(0, 10);
+    if (listed.length) {
+      schemas.push(generateItemListSchema(listed, `Programación de ${name} ${this.dayText}`, BASE_URL));
     }
     this.structuredData = this.sanitizer.bypassSecurityTrustHtml(
       schemas.map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join('')
