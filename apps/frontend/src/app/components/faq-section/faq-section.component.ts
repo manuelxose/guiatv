@@ -3,6 +3,7 @@ import { Component, Input, OnChanges } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { generateFAQSchema, serializeJsonLd } from '../../utils/utils';
 
+// D4: the FAQPage is declared once, as JSON-LD; the microdata duplicated it.
 export interface FaqItem {
   question: string;
   answer: string;
@@ -13,18 +14,17 @@ export interface FaqItem {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <section *ngIf="items.length" class="mt-10" [attr.itemscope]="structuredData ? '' : null" [attr.itemtype]="structuredData ? 'https://schema.org/FAQPage' : null">
+    <section *ngIf="items.length" class="mt-10">
       <h2 class="text-lg font-bold text-[var(--portal-text)] mb-4">{{ heading }}</h2>
       <div class="space-y-2">
         <details
           *ngFor="let item of items; let i = index"
           class="group border border-[var(--portal-border)] rounded-lg bg-[var(--portal-surface-soft)]"
-          [attr.itemscope]="structuredData ? '' : null" [attr.itemprop]="structuredData ? 'mainEntity' : null" [attr.itemtype]="structuredData ? 'https://schema.org/Question' : null"
         >
           <summary
             class="flex items-center justify-between gap-4 cursor-pointer select-none px-4 py-3 text-sm font-medium text-[var(--portal-text-soft)] hover:text-[var(--portal-text)] transition-colors min-h-[44px]"
           >
-            <span [attr.itemprop]="structuredData ? 'name' : null">{{ item.question }}</span>
+            <span>{{ item.question }}</span>
             <svg
               class="w-4 h-4 shrink-0 text-[var(--portal-text-muted)] group-open:rotate-180 transition-transform"
               fill="none"
@@ -34,9 +34,8 @@ export interface FaqItem {
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
           </summary>
-          <div class="px-4 pb-4 text-sm text-[var(--portal-text-muted)] leading-relaxed"
-               [attr.itemscope]="structuredData ? '' : null" [attr.itemprop]="structuredData ? 'acceptedAnswer' : null" [attr.itemtype]="structuredData ? 'https://schema.org/Answer' : null">
-            <p [attr.itemprop]="structuredData ? 'text' : null">{{ item.answer }}</p>
+          <div class="px-4 pb-4 text-sm text-[var(--portal-text-muted)] leading-relaxed">
+            <p>{{ item.answer }}</p>
           </div>
         </details>
       </div>
