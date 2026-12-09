@@ -110,7 +110,10 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     const description = TestBed.inject(Meta).getTag('name="description"')?.content ?? '';
     expect(description).toMatch(/^El hormiguero se emite (hoy|mañana) a las \d\d:\d\d en Antena 3/);
     expect(description).toContain('Pablo Motos y sus invitados.');
-    expect(document.title).toBe('El hormiguero hoy: hora y canal | Guía TV');
+    // The airing starts in an hour: after 23:00 Madrid that is tomorrow, and the title no longer says "hoy".
+    const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
+    const today = day(new Date()) === day(new Date(airing.start));
+    expect(document.title).toBe(today ? 'El hormiguero hoy: hora y canal | Guía TV' : 'El hormiguero: próxima emisión y canal | Guía TV');
     fixture.destroy();
   });
 

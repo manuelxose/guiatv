@@ -13,4 +13,12 @@ describe('generateEditorialArticleSchema author', () => {
     const schema = generateEditorialArticleSchema({ ...base, author: { name: 'Arturo Baroja' } }, 'https://x.test') as any;
     expect(schema.author['@type']).toBe('Person');
   });
+
+  it('refers to the site Organization by its stable @id as publisher and as team author, never for a Person', () => {
+    const team = generateEditorialArticleSchema({ ...base, author: { name: 'Equipo editorial Guía TV' } }, 'https://x.test') as any;
+    expect(team.publisher['@id']).toBe('https://x.test/#organization');
+    expect(team.author['@id']).toBe('https://x.test/#organization');
+    const person = generateEditorialArticleSchema({ ...base, author: { name: 'Arturo Baroja' } }, 'https://x.test') as any;
+    expect(person.author['@id']).toBeUndefined();
+  });
 });

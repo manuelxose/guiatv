@@ -181,7 +181,7 @@ export class Top10Component implements OnInit, OnDestroy {
       ),
     ];
     this.safeLdHtml = this.sanitizer.bypassSecurityTrustHtml(
-      schemas.map((schema) => `<script type="application/ld+json">${serializeJsonLd(schema)}</script>`).join('')
+      schemas.filter(Boolean).map((schema) => `<script type="application/ld+json">${serializeJsonLd(schema)}</script>`).join('')
     );
   }
 }

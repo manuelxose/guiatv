@@ -307,7 +307,8 @@ export class PlataformasComponent {
     ];
     const schemas: object[] = [generateBreadcrumbSchema(crumbs, BASE_URL)];
     const list = this.isHome() ? this.rails().flatMap((r) => r.items.slice(0, 3)) : this.items();
-    if (list.length) schemas.push(generateItemListSchema(list.map((i) => normalizeToCard(i)), this.h1(), BASE_URL));
+    const itemList = generateItemListSchema(list.map((i) => normalizeToCard(i)), this.h1(), BASE_URL);
+    if (itemList) schemas.push(itemList);
     return this.sanitizer.bypassSecurityTrustHtml(schemas.map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join(''));
   });
 

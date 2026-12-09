@@ -449,10 +449,8 @@ export class TvGuideComponent {
     // The list the page is about: what is on now (or tonight), not the first programmes of the day.
     const day = this.isoDay();
     const pick = this.view() === 'night' || this.date() !== 'today' ? this.items().filter((i) => isPrimeTime(i, day)) : this.liveNowItems();
-    const cards = pick.slice(0, 20).map((i) => normalizeToCard(i));
-    return this.sanitizer.bypassSecurityTrustHtml(
-      cards.length ? `<script type="application/ld+json">${serializeJsonLd(generateItemListSchema(cards, this.h1(), BASE_URL))}</script>` : ''
-    );
+    const itemList = generateItemListSchema(pick.map((i) => normalizeToCard(i)), this.h1(), BASE_URL);
+    return this.sanitizer.bypassSecurityTrustHtml(itemList ? `<script type="application/ld+json">${serializeJsonLd(itemList)}</script>` : '');
   });
 
   constructor() {

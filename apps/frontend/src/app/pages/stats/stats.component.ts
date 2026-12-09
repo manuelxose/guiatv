@@ -125,7 +125,8 @@ export class StatsComponent {
         BASE_URL
       ),
     ];
-    if (this.ranking().length) schemas.push(generateItemListSchema(this.ranking().map((r) => r.card), 'Tendencias de TV y streaming', BASE_URL));
+    const itemList = generateItemListSchema(this.ranking().map((r) => r.card), 'Tendencias de TV y streaming', BASE_URL);
+    if (itemList) schemas.push(itemList);
     return this.sanitizer.bypassSecurityTrustHtml(schemas.map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join(''));
   });
 

@@ -423,7 +423,8 @@ export class QueVerComponent {
         BASE_URL
       ),
     ];
-    if (list.length) schemas.push(generateItemListSchema(list, this.h1(), BASE_URL));
+    const itemList = generateItemListSchema(list, this.h1(), BASE_URL);
+    if (itemList) schemas.push(itemList);
     return this.sanitizer.bypassSecurityTrustHtml(schemas.map((s) => `<script type="application/ld+json">${serializeJsonLd(s)}</script>`).join(''));
   });
 
