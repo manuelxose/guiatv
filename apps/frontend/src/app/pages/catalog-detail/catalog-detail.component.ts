@@ -3,7 +3,7 @@ import { Component, ElementRef, Injector, OnDestroy, OnInit, PLATFORM_ID, ViewCh
 import { ActivatedRoute, Data, Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { combineLatest, Observable, of, Subject } from 'rxjs';
-import { catchError, map, startWith, switchMap, takeUntil } from 'rxjs/operators';
+import { switchMap, takeUntil } from 'rxjs/operators';
 import { InteractionButtonsComponent } from '../../components/interaction-buttons/interaction-buttons.component';
 import { WhereToWatchComponent } from '../../components/where-to-watch/where-to-watch.component';
 import { EntityBroadcastListComponent } from '../../components/entity-broadcast-list/entity-broadcast-list.component';
@@ -19,7 +19,6 @@ import { ShareButtonsComponent } from '../../components/share-buttons/share-butt
 import {
   CatalogContentType,
   CatalogItem,
-  CatalogQuery,
   CatalogRequestState,
   CatalogService,
 } from '../../services/catalog.service';
@@ -203,8 +202,10 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Related works that have a page to link (M10-C: an unresolved title links nothing, so it is not drawn). */
+  /** C3: fewer than 3 related titles is not a rail; the block is hidden. */
   get relatedTiles(): CatalogItem[] {
-    return this.relatedItems.filter((i) => !!normalizeToCard(i).detailPath);
+    const tiles = this.relatedItems.filter((i) => !!normalizeToCard(i).detailPath);
+    return tiles.length >= 3 ? tiles : [];
   }
 
   /** "Ficha" key/value facts for the right panel: only what the payload states. */
@@ -361,19 +362,9 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
                 return of({ item: null, related: [] as CatalogItem[] });
               }
 
-              const primaryRelated = this.normalizeRelatedItems(item.related || [], item.catalogId);
-              // M10-B: a work page's rail comes from the enrichment call (verified, indexable works only), not from a
-              // popular-titles query.
-              if (primaryRelated.length || item.source === 'tmdb') {
-                return of({ item, related: primaryRelated });
-              }
-
-              return this.loadFallbackRelated(item).pipe(
-                map((related) => ({ item, related })),
-                // The detail is the primary result. Do not keep the whole page in
-                // a loading state while a secondary related-content query runs.
-                startWith({ item, related: [] as CatalogItem[] })
-              );
+              // M10-B/C3: the rail comes from the API (enrichment call): indexable works, or programmes related by genre and
+              // slot. Never a "what is on now" query, which listed unrelated channels (Teen Mom, Joyas TV).
+              return of({ item, related: this.normalizeRelatedItems(item.related || [], item.catalogId) });
             })
           );
         })
@@ -569,60 +560,8 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
 
         if (enrichment.related.length && !this.relatedItems.length) {
           this.relatedItems = this.normalizeRelatedItems(enrichment.related, item.catalogId);
-        } else if (!enrichment.related.length && !this.relatedItems.length && item.source !== 'tmdb') {
-          // M10-B: a work page's rail lists verified, indexable works only (API); with none it stays absent instead of
-          // falling back to a popular-titles query whose slugs nothing verified.
-          this.loadFallbackRelated(item)
-            .pipe(takeUntil(this.destroy$))
-            .subscribe((related) => {
-              if (this.item?.catalogId === item.catalogId) {
-                this.relatedItems = related;
-              }
-            });
         }
       });
-  }
-
-  /**
-   * M10-C: the fallback rail of a programme or airing page keeps only airings (`source: 'program'`). Each one links
-   * the work page its broadcast verified (`workPath`, set by the M10 gate) or its own airing page. TMDB catalogue
-   * results ("popular" films and series) are dropped: their slugs come from a title search nothing verified.
-   */
-  private loadFallbackRelated(item: CatalogItem) {
-    const primaryQuery = this.buildFallbackRelatedQuery(item, true);
-    const airingsOnly = (items: CatalogItem[]) =>
-      this.normalizeRelatedItems((items || []).filter((candidate) => candidate?.source === 'program'), item.catalogId);
-    return this.catalogService.query(primaryQuery).pipe(
-      map((response) => airingsOnly(response.items)),
-      switchMap((related) => {
-        if (related.length || item.contentType === 'program') {
-          return of(related);
-        }
-
-        return this.catalogService.query(this.buildFallbackRelatedQuery(item, false)).pipe(
-          map((response) => airingsOnly(response.items))
-        );
-      }),
-      catchError(() => of([]))
-    );
-  }
-
-  /** M10-C: ranked by airtime, so airings come first (the `popular` order put TMDB titles on top, which the rail drops). */
-  private buildFallbackRelatedQuery(
-    item: CatalogItem,
-    strict: boolean
-  ): CatalogQuery {
-    const query: CatalogQuery = {
-      types: [item.contentType],
-      sort: 'airtime',
-      limit: 8,
-    };
-
-    if (strict && item.genres?.length) {
-      query.genres = item.genres.slice(0, item.contentType === 'program' ? 1 : 2);
-    }
-
-    return query;
   }
 
   private normalizeRelatedItems(items: CatalogItem[], currentCatalogId: string): CatalogItem[] {

@@ -53,6 +53,9 @@ import { TVReadAiringModel } from '@/infrastructure/database/models/TVReadAiring
 import type { ProgrammeEditorial } from '@/domain/services/programmeEditorial';
 import { ownPoster } from '@/domain/services/ownPoster';
 import { TVProgramBrandModel } from '@/infrastructure/database/models/TVProgramBrand.model';
+import { MediaCatalogModel } from '@/infrastructure/database/models/MediaCatalogEntry.model';
+import { rankRelatedProgrammes } from '@/domain/services/relatedProgrammes';
+import mongoose from 'mongoose';
 import { MediaCatalogService } from './MediaCatalogService';
 import { tmdbPresenters } from './TmdbDetailEnrichment';
 import { addPhaseReport, measureTiming } from '@/shared/utils/performanceTiming';
@@ -2280,28 +2283,61 @@ export class CatalogService {
     };
   }
 
+  /**
+   * C3: "Programas parecidos": other brands airing within 2 h of this slot on the same kind of channel, related by TMDB
+   * genre or editorial category (rankRelatedProgrammes), each linking its own `/programas/` page, which must be
+   * indexable (A8). 3 to 8 tiles, or none.
+   */
   private async loadRelatedForTvReadItem(
     item: TvReadItemDTO
   ): Promise<CatalogItemDTO[]> {
-    const response = await this.tvReadQueryService.query({
-      view: 'day',
-      date: item.airing.date,
-      category: item.program.editorialCategory,
-      limit: 120,
-      includeChannels: false,
-    });
+    const windowMs = 2 * 3_600_000;
+    const ownKey = item.program.brandKey;
+    // An airing may be a feed copy on a minor channel: the brand's main channel in the window sets the audience.
+    const anchor = (ownKey ? await this.tvReadQueryService.getAiringsAround(item.airing.start, windowMs, { brandKey: ownKey }) : [])[0] ?? item;
+    const scope = anchor.channel.market?.scope;
+    const [rows, indexable] = await Promise.all([
+      this.tvReadQueryService.getAiringsAround(item.airing.start, windowMs, scope ? { scope } : {}),
+      // A failed read must not open the rail to every brand: it rejects and the rail stays absent.
+      this.indexableSlugs ? this.indexableSlugs() : Promise.resolve(null),
+    ]);
 
-    // The first rows of the day were the same niche titles on every page (SEO audit, Dec 2026). Rank what a viewer of
-    // this programme would watch instead: closest time slot first, main channels (low sortOrder) on ties; one per title.
     const at = new Date(item.airing.start).getTime();
-    const gap = (c: TvReadItemDTO) => Math.abs(new Date(c.airing.start).getTime() - at) || 0;
-    const seen = new Set([item.program.title]);
-    return response.items
-      .filter((candidate) => candidate.id !== item.id)
-      .sort((a, b) => gap(a) - gap(b) || (a.channel.sortOrder ?? 999) - (b.channel.sortOrder ?? 999))
-      .filter((candidate) => !seen.has(candidate.program.title) && !!seen.add(candidate.program.title))
-      .slice(0, 8)
-      .map((candidate) => this.mapTvReadItemToCatalogItem(candidate));
+    const gap = (row: TvReadItemDTO) => Math.abs(new Date(row.airing.start).getTime() - at) || 0;
+    const closest = new Map<string, TvReadItemDTO>(); // rows come main channels first, so ties keep the main channel
+    for (const row of rows) {
+      const key = row.program.brandKey;
+      const kept = key ? closest.get(key) : undefined;
+      if (key && (!kept || gap(row) < gap(kept))) closest.set(key, row);
+    }
+
+    const brands = new Map((await TVProgramBrandModel.find(
+      { brandKey: { $in: [ownKey, ...closest.keys()].filter(Boolean) } },
+      { _id: 0, brandKey: 1, title: 1, editorialCategory: 1, mediaId: 1 }
+    ).lean()).map((brand) => [brand.brandKey, brand]));
+    const mediaIds = [...brands.values()].map((brand) => brand.mediaId).filter((id): id is string => !!id && mongoose.isValidObjectId(id));
+    const genres = new Map((await MediaCatalogModel.find({ _id: { $in: mediaIds } }, { canonicalGenres: 1 }).lean())
+      .map((media) => [String(media._id), media.canonicalGenres ?? []]));
+    const genresOf = (mediaId?: string) => (mediaId && genres.get(mediaId)) || [];
+
+    const ownBrand = brands.get(ownKey);
+    const candidates = [...closest.values()].flatMap((row) => {
+      const brand = brands.get(row.program.brandKey);
+      const slug = brand?.title ? slugifyTitle(brand.title) : 'sin-titulo';
+      if (!brand || slug === 'sin-titulo' || (indexable && !indexable.has(slug))) return [];
+      return [{ row, slug, brandKey: brand.brandKey, title: brand.title, genres: genresOf(brand.mediaId),
+        category: brand.editorialCategory ?? row.program.editorialCategory, gapMs: gap(row), sortOrder: row.channel.sortOrder ?? 999 }];
+    });
+    const own = { brandKey: ownKey, title: ownBrand?.title ?? item.program.title, genres: genresOf(ownBrand?.mediaId),
+      category: ownBrand?.editorialCategory ?? item.program.editorialCategory };
+
+    return rankRelatedProgrammes(own, candidates).map(({ row, slug, title }) => ({
+      ...this.mapTvReadItemToCatalogItem(row),
+      title,
+      slug,
+      detailPath: `/programas/${slug}`,
+      workPath: undefined, // the indexable programme page, never an unchecked work page
+    }));
   }
 
   private async resolveTvReadProviders(

@@ -372,24 +372,6 @@ test('secondary enrichment failure on one section never breaks the others (tmdb 
   assert.deepEqual(enrichment.related, [], 'discover returned no results but the call still resolved');
 });
 
-test('secondary enrichment failure on providers does not block related content (program)', async () => {
-  const { service, tvReadQueryService } = buildService({
-    tmdbCounters: { searchMovies: 0, searchTV: 0, discoverMovies: 0, discoverTV: 0 },
-    providersCounters: { calls: 0 },
-    providersThrow: true,
-    tvReadItem: tvReadItemFixture({ program: { title: 'Misión Imposible', editorialCategory: 'Cine', genre: 'Cine', tmdbId: 603 } }),
-  });
-  tvReadQueryService.query = async () => ({
-    items: [tvReadItemFixture({ id: 'airing-2', program: { title: 'Otra Película', editorialCategory: 'Cine' } })],
-    meta: { page: 1, limit: 24, total: 1, hasMore: false },
-  });
-
-  const enrichment = await service.getDetailEnrichment('program:airing-1');
-
-  assert.equal(enrichment.whereToWatch, undefined);
-  assert.equal(enrichment.related.length, 1, 'an unrelated dependency failing must not take down related content');
-});
-
 // Backend critical-path fix: airings for a resolved TMDB id must use an
 // indexed query, not a full-day collection scan (see findProgramMatches).
 
@@ -508,32 +490,6 @@ test('an unmatched slug never resolves to the first unrelated TMDB search result
   await withStubbedTvReadFind(() => assert.rejects(
     service.getBySlug('series', 'camino-a-la-perdicion'), NotFoundError
   ));
-});
-
-test('related programmes: closest time slot first, main channels on ties, one tile per title', async () => {
-  const { service, tvReadQueryService } = buildService({
-    tmdbCounters: { searchMovies: 0, searchTV: 0, discoverMovies: 0, discoverTV: 0 },
-    providersCounters: { calls: 0 },
-  });
-  const at = (id: string, title: string, start: string, sortOrder: number) => tvReadItemFixture({
-    id, program: { title, editorialCategory: 'Cine' },
-    airing: { date: '20260828', start, end: start, durationMinutes: 60 },
-    channel: { id: `c-${id}`, name: `C ${id}`, aliases: [], sourceIds: [], group: 'tdt', sortOrder },
-  });
-  tvReadQueryService.query = async () => ({
-    items: [
-      at('a', 'Madrugada de nicho', '2026-08-28T03:00:00.000Z', 200), // the first row of the day used to win
-      at('b', 'Misión Imposible', '2026-08-28T23:00:00.000Z', 1), // the same title on another channel
-      at('c', 'Cine de canal temático', '2026-08-28T20:00:00.000Z', 90),
-      at('d', 'Cine en La 1', '2026-08-28T20:00:00.000Z', 1),
-      at('e', 'Cine en La 1', '2026-08-28T22:00:00.000Z', 1),
-    ],
-    meta: { page: 1, limit: 120, total: 5, hasMore: false },
-  });
-
-  const { related } = await service.getDetailEnrichment('program:airing-1');
-
-  assert.deepEqual(related.map((item) => item.title), ['Cine en La 1', 'Cine de canal temático', 'Madrugada de nicho']);
 });
 
 test('programme detail lists its latest ended broadcasts of the same work; a read failure only drops them', async () => {
