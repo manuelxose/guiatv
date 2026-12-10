@@ -27,10 +27,11 @@ describe(PanelTileComponent.name, () => {
     }).compileComponents();
   });
 
-  const render = (item: TvReadItemDTO, variant: 'tv' | 'poster' = 'tv'): HTMLImageElement => {
+  const render = (item: TvReadItemDTO, variant: 'tv' | 'poster' = 'tv', priority = false): HTMLImageElement => {
     const fixture = TestBed.createComponent(PanelTileComponent);
     fixture.componentRef.setInput('item', item);
     fixture.componentRef.setInput('variant', variant);
+    fixture.componentRef.setInput('priority', priority);
     fixture.detectChanges();
     return (fixture.nativeElement as HTMLElement).querySelector('.tile__img') as HTMLImageElement;
   };
@@ -62,5 +63,29 @@ describe(PanelTileComponent.name, () => {
     const img = render(airing({ poster: { kind: 'poster', role: 'primary', source: 'epg_program_image', url: POSTER }, backdrop: { kind: 'backdrop', role: 'fallback', source: 'tmdb_backdrop', url: BACKDROP } }), 'poster');
 
     expect(img.getAttribute('src')).toBe(POSTER);
+  });
+
+  it('names the title in the alt text and reserves the card aspect ratio', () => {
+    const item = airing({ poster: { kind: 'poster', role: 'primary', source: 'epg_program_image', url: POSTER } });
+
+    const poster = render(item, 'poster');
+    const tv = render(item);
+
+    expect(poster.getAttribute('alt')).toBe('Cartel de Mañaneros 360');
+    expect([poster.getAttribute('width'), poster.getAttribute('height')]).toEqual(['500', '750']);
+    expect(tv.getAttribute('alt')).toBe('Imagen de Mañaneros 360');
+    expect([tv.getAttribute('width'), tv.getAttribute('height')]).toEqual(['780', '439']);
+  });
+
+  it('loads only the priority card eagerly with high fetch priority', () => {
+    const item = airing({ poster: { kind: 'poster', role: 'primary', source: 'epg_program_image', url: POSTER } });
+
+    const first = render(item, 'tv', true);
+    const rest = render(item);
+
+    expect(first.getAttribute('loading')).toBe('eager');
+    expect(first.getAttribute('fetchpriority')).toBe('high');
+    expect(rest.getAttribute('loading')).toBe('lazy');
+    expect(rest.hasAttribute('fetchpriority')).toBeFalse();
   });
 });

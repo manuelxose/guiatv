@@ -10,6 +10,8 @@ export class MetaService {
   public url: string =
     environment.SITE_URL || 'https://guiaprogramaciontv.com';
 
+  static readonly DEFAULT_OG_IMAGE = '/assets/og-image.jpg';
+
   constructor(
     private meta: Meta,
     private title: Title,
@@ -64,7 +66,8 @@ export class MetaService {
     // og:image/twitter:image must be absolute per the Open Graph spec — unlike
     // canonicalUrl (resolved below), relative fallback paths (e.g. a local
     // /assets/... image) were being emitted as-is. Resolve them the same way.
-    const rawOgImg = config.ogImage || config.image;
+    // Pages with no image of their own share the site card (1200×630) instead of none.
+    const rawOgImg = config.ogImage || config.image || MetaService.DEFAULT_OG_IMAGE;
     const ogImg = rawOgImg && /^https?:\/\//i.test(rawOgImg)
       ? rawOgImg
       : rawOgImg

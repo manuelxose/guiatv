@@ -68,7 +68,7 @@
         <div class="ct__sec-h"><h2 id="ct-results">{{ items().length | number }} {{ noun() }}</h2><a [routerLink]="appPaths.guide" [queryParams]="{ category: category() }">Ver en la parrilla ›</a></div>
         @if (items().length) {
         <div class="ct__grid">
-          @for (item of visibleItems(); track item.id) {<app-panel-tile [item]="item"></app-panel-tile>}
+          @for (item of visibleItems(); track item.id; let i = $index) {<app-panel-tile [item]="item" [priority]="i === 0"></app-panel-tile>}
         </div>
         @if (items().length > shown()) {
         <button type="button" class="ct__more" (click)="shown.set(shown() + 48)">Ver más {{ noun() }} ({{ items().length - shown() }})</button>

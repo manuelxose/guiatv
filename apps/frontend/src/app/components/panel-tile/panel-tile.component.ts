@@ -29,7 +29,9 @@ const TYPE_LABEL = { movie: 'Película', series: 'Serie', program: 'Programa' } 
       <a class="tile__link" [routerLink]="c.detailPath">
         <div class="tile__thumb" [class.tile__thumb--fit]="variant() === 'tv'">
           @if (imageUrl() && !imageFailed()) {
-          <img class="tile__img" [src]="imageUrl()" alt="" loading="lazy" decoding="async" (error)="onImageError()" />
+          <img class="tile__img" [src]="imageUrl()" [alt]="imageAlt()" [attr.width]="variant() === 'poster' ? 500 : 780"
+            [attr.height]="variant() === 'poster' ? 750 : 439" [attr.loading]="priority() ? 'eager' : 'lazy'"
+            [attr.fetchpriority]="priority() ? 'high' : null" decoding="async" (error)="onImageError()" />
           }
           <span class="tile__pill" [class.tile__pill--live]="c.liveNow">{{ pill() }}</span>
         </div>
@@ -52,6 +54,8 @@ export class PanelTileComponent {
   /** Look up an affiliate offer for this card (only for a bounded set of cards). */
   readonly affiliate = input(false);
   readonly placement = input<AffiliatePlacementKey>('home');
+  /** The page's first visible card: load its image eagerly, it is the likely LCP. */
+  readonly priority = input(false);
 
   readonly card = computed(() => normalizeToCard(this.item()));
   readonly imageFailed = signal(false);
@@ -82,6 +86,12 @@ export class PanelTileComponent {
       /^https:\/\/image\.tmdb\.org\/t\/p\/original\//,
       `https://image.tmdb.org/t/p/${size}/`
     );
+  });
+
+  readonly imageAlt = computed(() => {
+    const title = this.card().title;
+    if (!title) return '';
+    return `${this.variant() === 'poster' ? 'Cartel' : 'Imagen'} de ${title}`;
   });
 
   onImageError(): void {
