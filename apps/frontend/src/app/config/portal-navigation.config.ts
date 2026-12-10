@@ -275,6 +275,7 @@ export function resolvePortalPrimaryDestination(path: string): PortalPrimaryDest
   if (
     normalized.startsWith(APP_PATHS.guide) ||
     normalized.startsWith(APP_PATHS.tonight) ||
+    normalized.startsWith('/informes/tdt/') ||
     normalized.startsWith(APP_PATHS.movies) ||
     normalized.startsWith(APP_PATHS.series) ||
     normalized === APP_PATHS.channels ||

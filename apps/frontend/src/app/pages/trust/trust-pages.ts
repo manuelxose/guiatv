@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { APP_PATHS } from '../../config/route-map';
 import { MetaService } from '../../services/meta.service';
 import { generateBreadcrumbSchema, serializeJsonLd } from '../../utils/utils';
 
@@ -120,6 +121,21 @@ export class ContactPageComponent extends TrustPage {
         </ul>
         <p>No todos los canales del registro tienen la misma calidad de datos. Por eso no todas las fichas de programa se
           ofrecen a los buscadores: solo las que tienen información propia suficiente.</p>
+      </section>
+
+      <section id="informes" class="space-y-3" aria-labelledby="m-informes">
+        <h2 id="m-informes" class="${H2}">Informes mensuales de la TDT</h2>
+        <p>Cada madrugada guardamos la parrilla del día que termina. Los informes de
+          <a routerLink="${APP_PATHS.latestTvReport}" class="${LINK}">lo más programado en la TDT</a> suman esos días, para los canales nacionales, cuando el mes ha terminado:</p>
+        <ul class="list-disc space-y-1 pl-6">
+          <li>un pase es una emisión anunciada; cada episodio y cada repetición cuentan;</li>
+          <li>si dos guías anuncian emisiones que se pisan en más de la mitad del tiempo, se queda la que confirman más guías;</li>
+          <li>los episodios se agrupan por el título de la serie;</li>
+          <li>una película cuenta si su hueco dura entre 70 minutos y cinco horas, y entra en la lista a partir de cuatro pases;</li>
+          <li>la teletienda y los espacios sin título propio no entran en las listas, pero sí en las horas de cada canal.</li>
+        </ul>
+        <p>Son datos de lo anunciado: no miden audiencia ni recogen los cambios de última hora. Las cifras de un informe publicado
+          no cambian solas; si corregimos un error, lo indicamos en el propio informe.</p>
       </section>
 
       <section class="space-y-3" aria-labelledby="m-tmdb">

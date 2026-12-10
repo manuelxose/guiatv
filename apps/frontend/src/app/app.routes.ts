@@ -309,6 +309,12 @@ export const routes: Routes = [
     data: { layout: 'portal-page' },
   },
   {
+    // F4. No route title: the page sets it from its data.
+    path: 'informes/tdt/:month',
+    loadComponent: () => import('./pages/tv-report/tv-report-page.component').then((m) => m.TvReportPageComponent),
+    data: { layout: 'portal-page' },
+  },
+  {
     path: 'tendencias',
     loadComponent: () =>
       import('./pages/stats/stats.component').then(

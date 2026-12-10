@@ -15,6 +15,7 @@
     "job:clean": "node dist/jobs/cli/cleanOldPrograms.cli.js",
     "job:sync-blog": "node dist/jobs/cli/syncArticleFeeds.cli.js",
     "job:archiveHistory": "node dist/jobs/cli/archiveBroadcastHistory.cli.js",
+    "job:monthlyReport": "node dist/jobs/cli/monthlyTvReport.cli.js",
     "job:football:ingestion": "node dist/jobs/football/cli/runIngestion.cli.js",
     "job:football:backfill": "node dist/jobs/football/cli/backfillFootballDataIo.cli.js",
     "create-indexes": "node dist/scripts/create-indexes.js",

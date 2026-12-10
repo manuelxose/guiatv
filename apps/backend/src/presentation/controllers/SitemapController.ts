@@ -576,6 +576,8 @@ export class SitemapController {
       { loc: '/sobre-nosotros', changefreq: 'monthly', priority: 0.6 },
       { loc: '/contacto', changefreq: 'monthly', priority: 0.5 },
       { loc: '/metodologia', changefreq: 'monthly', priority: 0.5 },
+      // F4: one line per published report (apps/frontend/src/app/pages/tv-report/tv-reports.ts).
+      { loc: '/informes/tdt/2026-11', lastmod: '2026-12-10', changefreq: 'yearly', priority: 0.7 },
       { loc: '/equipo', changefreq: 'monthly', priority: 0.5 },
       { loc: '/prensa', changefreq: 'monthly', priority: 0.5 },
       { loc: '/developers', changefreq: 'monthly', priority: 0.5 },

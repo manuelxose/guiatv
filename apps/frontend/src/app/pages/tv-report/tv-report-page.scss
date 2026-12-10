@@ -1,0 +1,26 @@
+// Monthly report: on top of the films hub's .ct / .kx layout.
+.rp__note { color: var(--sv2-text-muted); font-size: var(--sv2-fs-xs); }
+.rp__text { margin: 0; font-size: var(--sv2-fs-sm); line-height: 1.6; a { color: inherit; } }
+ul.rp__text { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
+
+.rp__facts {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  margin: 0;
+  div { display: flex; flex-direction: column-reverse; padding: 12px; border: 1px solid var(--sv2-border); border-radius: var(--sv2-r-md); }
+  dt { color: var(--sv2-text-muted); font-size: var(--sv2-fs-xs); }
+  dd { margin: 0; font-size: 1.5rem; font-weight: 800; }
+}
+
+.rp__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sv2-fs-sm);
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--sv2-border); text-align: left; vertical-align: top; }
+  thead th { color: var(--sv2-text-muted); font-size: var(--sv2-fs-xs); }
+  tbody th { font-weight: 700; overflow-wrap: break-word; }
+  small { display: block; color: var(--sv2-text-muted); font-size: var(--sv2-fs-xs); font-weight: 400; }
+  a { color: inherit; }
+  .rp__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
