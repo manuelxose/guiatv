@@ -22,6 +22,7 @@ export const APP_PATHS = {
   developers: '/developers',
   embed: '/embed',
   embedProgramGuide: '/embed/programacion',
+  embedTonight: '/embed/esta-noche',
   embedFreeFootball: '/embed/futbol-en-abierto',
   stats: '/tendencias',
   latestTvReport: '/informes/tdt/2026-11',

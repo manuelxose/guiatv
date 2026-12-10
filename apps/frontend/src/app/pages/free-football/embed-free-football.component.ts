@@ -21,14 +21,7 @@ import { FreeFootballTableComponent } from './free-football-table.component';
       <p><small>Hora peninsular. Fuente: <a [href]="page" target="_blank" rel="noopener">Guía Programación TV</a></small></p>
     </main>
   `,
-  // Fixed light colours: the frame cannot know the theme of the page around it.
-  styles: `
-    main { --ff-line: #d9dce1; --ff-muted: #5b6270; display: grid; gap: 14px; align-content: start; position: fixed; inset: 0; overflow: auto; padding: 12px; background: #fff; color: #16181d; }
-    h1, p { margin: 0; }
-    h1 { font-size: 1.1rem; }
-    p { font-size: .875rem; }
-    a { color: inherit; }
-  `,
+  styleUrl: '../embed-page/embed-frame.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmbedFreeFootballComponent {

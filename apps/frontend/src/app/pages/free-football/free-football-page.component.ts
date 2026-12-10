@@ -12,6 +12,7 @@ import { PORTAL_ICON_PATHS } from '../../config/portal-navigation.config';
 import { APP_PATHS } from '../../config/route-map';
 import { MetaService } from '../../services/meta.service';
 import { generateBreadcrumbSchema, serializeJsonLd } from '../../utils/utils';
+import { EmbedSnippetComponent } from '../embed-page/embed-snippet.component';
 import { BASE_URL, PageState, dayText, hhmm, pageState, sentence } from '../tonight/tonight-page.utils';
 import { FreeFootballTableComponent, channelText } from './free-football-table.component';
 
@@ -22,9 +23,9 @@ const WHEN = ['Hoy', 'Mañana', 'Pasado mañana'];
 @Component({
   selector: 'app-free-football-page',
   standalone: true,
-  imports: [RouterModule, PanelShellComponent, PanelNavComponent, FaqSectionComponent, FreeFootballTableComponent],
+  imports: [RouterModule, PanelShellComponent, PanelNavComponent, FaqSectionComponent, FreeFootballTableComponent, EmbedSnippetComponent],
   templateUrl: './free-football-page.component.html',
-  styleUrls: ['../content-page/content-page.component.scss', '../tonight/tonight-page.scss', '../tv-report/tv-report-page.scss', './free-football-page.scss'],
+  styleUrls: ['../content-page/content-page.component.scss', '../tonight/tonight-page.scss', '../tv-report/tv-report-page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FreeFootballPageComponent {
@@ -86,10 +87,6 @@ export class FreeFootballPageComponent {
       ? this.sanitizer.bypassSecurityTrustHtml(`<script type="application/ld+json">${serializeJsonLd(generateBreadcrumbSchema(crumbs, BASE_URL))}</script>`)
       : null;
   });
-
-  /** Tall enough for the matches of a usual weekend; the frame scrolls beyond that. */
-  readonly embedCode = `<iframe src="${BASE_URL}${APP_PATHS.embedFreeFootball}" width="100%" height="480" style="border:0" title="Fútbol en abierto en TV" loading="lazy"></iframe>
-<p>Fuente: <a href="${BASE_URL}${APP_PATHS.freeFootball}" rel="nofollow">Guía Programación TV</a></p>`;
 
   constructor() {
     const meta = inject(MetaService);

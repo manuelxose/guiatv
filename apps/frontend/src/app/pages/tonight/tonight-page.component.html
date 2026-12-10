@@ -128,6 +128,13 @@
       </section>
       }
 
+      @if (!channel()) {
+      <section class="ct__sec" aria-labelledby="tn-embed">
+        <div class="ct__sec-h"><h2 id="tn-embed">Pon «Esta noche en TV» en tu web</h2></div>
+        <app-embed-snippet name="Esta noche en TV" [path]="appPaths.embedTonight" [source]="appPaths.tonight" [height]="460" />
+      </section>
+      }
+
       <p class="tn__note">Horarios de España peninsular. Datos de películas y series: TMDB.</p>
       <app-faq-section [items]="faq()" [heading]="channel() ? 'Preguntas frecuentes sobre esta noche en ' + channel()!.name : 'Preguntas frecuentes sobre la tele de esta noche'"></app-faq-section>
       }

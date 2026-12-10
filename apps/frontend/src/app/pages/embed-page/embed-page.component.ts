@@ -4,7 +4,9 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { PanelNavComponent } from '../../components/panel-nav/panel-nav.component';
 import { PanelShellComponent } from '../../components/panel-shell/panel-shell.component';
 import { TV_SECTION_LINKS } from '../../config/tv-section-nav';
+import { APP_PATHS } from '../../config/route-map';
 import { MetaService } from '../../services/meta.service';
+import { EmbedSnippetComponent } from './embed-snippet.component';
 
 const SITE = 'https://guiaprogramaciontv.com';
 
@@ -39,7 +41,7 @@ const CATEGORY_GROUP: Record<Category, string | null> = {
 @Component({
   selector: 'app-embed-page',
   standalone: true,
-  imports: [PanelShellComponent, PanelNavComponent],
+  imports: [PanelShellComponent, PanelNavComponent, EmbedSnippetComponent],
   templateUrl: './embed-page.component.html',
   styleUrls: ['./embed-page.component.scss'],
 })
@@ -48,6 +50,7 @@ export class EmbedPageComponent implements OnInit {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
+  readonly appPaths = APP_PATHS;
   readonly sideLinks = TV_SECTION_LINKS;
 
   readonly themes: Option<Theme>[] = [
