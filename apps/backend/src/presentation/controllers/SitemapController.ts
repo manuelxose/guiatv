@@ -11,6 +11,7 @@ import { slugifyTitle } from '../../domain/services/detailPath';
 import { programmePolicyApplies, type ProgrammeDisposition } from '../../application/services/ProgrammeSeoPolicy';
 import { ProgrammeEligibility, clearProgrammeEligibilityLastGood, invalidateProgrammeEligibility } from '../../application/services/ProgrammeEligibility';
 import { TvReadQueryService } from '../../application/services/TvReadQueryService';
+import type { TonightService } from '../../application/services/TonightService';
 import { PUBLIC_EDITORIAL_FILTER } from '../../application/services/EditorialReviewPolicy';
 import { logger } from '../../shared/utils/logger';
 import { timeStep } from '../../shared/utils/stepTimeline';
@@ -100,7 +101,9 @@ export class SitemapController {
         const disposition = await programSlugDisposition(slug);
         return disposition ? { title: '', disposition } : null;
       }), CACHE_TTL_MS)
-      : undefined
+      : undefined,
+    /** F1: the "esta noche" and dated films pages that exist today. */
+    private readonly tonightService?: Pick<TonightService, 'tonight' | 'films' | 'filmDates'>
   ) {}
 
   /* ------------------------------------------------------------------ */
@@ -298,12 +301,36 @@ export class SitemapController {
   /*  Sub-sitemap builders                                               */
   /* ------------------------------------------------------------------ */
 
-  private async buildStaticSitemap(): Promise<string> {
+  private async buildStaticSitemap(): Promise<string | { xml: string; validUntil: number; fallback?: true }> {
     const todayIso = this.formatLastmod(new Date());
-    return this.renderUrlset(this.getStaticUrls(todayIso));
+    const urls = this.getStaticUrls(todayIso);
+    if (!this.tonightService) return this.renderUrlset(urls);
+    try {
+      const [tonight, filmsTonight, dates] = await Promise.all([
+        this.tonightService.tonight(), this.tonightService.films(), this.tonightService.filmDates(),
+      ]);
+      const daily = (loc: string, priority: number) => urls.push({ loc, lastmod: this.localDate(), changefreq: 'daily', priority });
+      if (tonight.channels.length) daily('/programacion-tv/esta-noche', 0.9);
+      if (filmsTonight) daily('/programacion-tv/peliculas/esta-noche', 0.9);
+      for (const date of dates) daily(`/programacion-tv/peliculas/${date}`, 0.6);
+      return { xml: this.renderUrlset(urls), validUntil: this.nextMidnight() };
+    } catch (error) {
+      // The other pages do not depend on the schedule: list them now and look again in a minute.
+      log.error('Tonight pages missing from the static sitemap', { error });
+      return { xml: this.renderUrlset(urls), validUntil: Date.now() + STALE_RETRY_MS, fallback: true };
+    }
   }
 
-  private async buildChannelsSitemap(): Promise<string> {
+  /** The Madrid day (the process runs with TZ=Europe/Madrid), not the UTC one: these pages change at local midnight. */
+  private localDate(): string {
+    return this.formatYmd(new Date()).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+  }
+
+  private nextMidnight(): number {
+    return new Date().setHours(24, 0, 0, 0);
+  }
+
+  private async buildChannelsSitemap(): Promise<string | { xml: string; validUntil: number; fallback?: true }> {
     // A channel page is its schedule, regenerated every day.
     const todayIso = this.formatLastmod(new Date());
     const urls: SitemapUrlEntry[] = [];
@@ -327,7 +354,16 @@ export class SitemapController {
           priority: 0.7,
         });
       }
-      return this.renderUrlset(urls);
+      if (!this.tonightService) return this.renderUrlset(urls);
+      try {
+        for (const channel of (await this.tonightService.tonight()).channels) {
+          if (channel.scope === 'national') urls.push({ loc: `${channel.path}/esta-noche`, lastmod: this.localDate(), changefreq: 'daily', priority: 0.7 });
+        }
+        return { xml: this.renderUrlset(urls), validUntil: this.nextMidnight() };
+      } catch (error) {
+        log.error('Tonight pages missing from the channels sitemap', { error });
+        return { xml: this.renderUrlset(urls), validUntil: Date.now() + STALE_RETRY_MS, fallback: true };
+      }
     }
 
     // Compatibility fallback for installations without the public TV read

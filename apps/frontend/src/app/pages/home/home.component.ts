@@ -92,7 +92,7 @@ export class HomeComponent {
   readonly sideLinks: PanelNavLink[] = [
     { label: 'Inicio', path: APP_PATHS.home, iconPath: PORTAL_ICON_PATHS.home, exact: true },
     { label: 'Qué echan ahora', path: APP_PATHS.guide, queryParams: { liveView: 'now' }, iconPath: PORTAL_ICON_PATHS.liveDot },
-    { label: 'Esta noche', path: APP_PATHS.guide, queryParams: { liveView: 'night' }, iconPath: PORTAL_ICON_PATHS.clock },
+    { label: 'Esta noche', path: APP_PATHS.tonight, iconPath: PORTAL_ICON_PATHS.clock },
     { label: 'Parrilla completa', path: APP_PATHS.guide, queryParams: { liveView: 'now' }, iconPath: PORTAL_ICON_PATHS.calendar },
     { label: 'Películas en TV', path: APP_PATHS.movies, iconPath: PORTAL_ICON_PATHS.play },
     { label: 'Series en TV', path: APP_PATHS.series, iconPath: PORTAL_ICON_PATHS.channels },

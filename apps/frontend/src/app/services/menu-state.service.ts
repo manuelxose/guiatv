@@ -159,7 +159,7 @@ export class MenuStateService {
       return 'deportes';
     }
 
-    if (path.startsWith('/programacion-tv/en-directo')) {
+    if (path.startsWith('/programacion-tv/en-directo') || path === '/programacion-tv/esta-noche') {
       return 'en-directo';
     }
 

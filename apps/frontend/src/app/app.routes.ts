@@ -92,6 +92,27 @@ export const routes: Routes = [
     title: 'Películas - Guía TV',
     data: { type: 'movies', layout: 'portal-page' }
   },
+  // F1. No route titles: these pages set them from their data.
+  {
+    path: 'programacion-tv/esta-noche',
+    loadComponent: () => import('./pages/tonight/tonight-page.component').then((m) => m.TonightPageComponent),
+    data: { layout: 'portal-page' },
+  },
+  {
+    path: 'programacion-tv/peliculas/esta-noche',
+    loadComponent: () => import('./pages/tonight/films-page.component').then((m) => m.FilmsPageComponent),
+    data: { layout: 'portal-page' },
+  },
+  {
+    path: 'programacion-tv/peliculas/:date',
+    loadComponent: () => import('./pages/tonight/films-page.component').then((m) => m.FilmsPageComponent),
+    data: { layout: 'portal-page' },
+  },
+  {
+    path: 'canales/:id/esta-noche',
+    loadComponent: () => import('./pages/tonight/tonight-page.component').then((m) => m.TonightPageComponent),
+    data: { layout: 'portal-page' },
+  },
   {
     path: 'programacion-tv/en-directo',
     loadComponent: () =>

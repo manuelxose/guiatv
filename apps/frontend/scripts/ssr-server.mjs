@@ -73,9 +73,10 @@ const KNOWN_ROUTES = [
   /^\/para-ti$/,
   /^\/admin$/,
   /^\/programacion-tv\/(series|peliculas|guia-canales|en-directo|que-ver-hoy)$/,
+  /^\/programacion-tv\/(esta-noche|peliculas\/(esta-noche|\d{4}-\d{2}-\d{2}))$/,
   /^\/programacion-tv\/ver-canal\/[^/]+$/,
   /^\/canales$/,
-  /^\/canales\/[^/]+$/,
+  /^\/canales\/[^/]+(\/esta-noche)?$/,
   /^\/plataformas$/,
   /^\/deportes$/,
   /^\/deportes\/futbol(\/.*)?$/,
@@ -344,6 +345,14 @@ app.get('/canales/:slug', async (req, res, next) => {
 app.get('/canales/:id', (req, res, next) =>
   /[_A-Z]/.test(req.params.id) ? movedTo(req, res, `/canales/${encodeURIComponent(req.params.id.replace(/_/g, '-').toLowerCase())}`) : next()
 );
+app.get('/canales/:id/esta-noche', (req, res, next) =>
+  /[_A-Z]/.test(req.params.id) ? movedTo(req, res, `/canales/${encodeURIComponent(req.params.id.replace(/_/g, '-').toLowerCase())}/esta-noche`) : next()
+);
+// F1: a past day's films page never comes back, so it hands its links to the films hub instead of piling up as noindex.
+app.get(/^\/programacion-tv\/peliculas\/(\d{4}-\d{2}-\d{2})$/, (req, res, next) => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return req.params[0] < today ? res.redirect(301, '/programacion-tv/peliculas') : next();
+});
 // Slugs are lowercase: `/programas/El-Senor-…` answered 200 as a duplicate of the lowercase page.
 app.get('/programas/:slug', (req, res, next) =>
   /[A-Z]/.test(req.params.slug) ? movedTo(req, res, `/programas/${encodeURIComponent(req.params.slug.toLowerCase())}`) : next()

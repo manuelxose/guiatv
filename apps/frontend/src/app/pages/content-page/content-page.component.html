@@ -50,6 +50,7 @@
         <div class="ct__chips ct__chips--seg">
           @for (g of groups; track g.id) {<a [routerLink]="[]" [queryParams]="linkFor({ grupo: g.id })" [class.on]="group() === g.id" [attr.aria-current]="group() === g.id ? 'true' : null">{{ g.label }}</a>}
         </div>
+        @if (type() === 'movies') {<div class="ct__chips"><a [routerLink]="appPaths.moviesTonight">Guía de películas de esta noche ›</a></div>}
       </div>
     </nav>
 

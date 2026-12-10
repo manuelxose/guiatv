@@ -192,6 +192,23 @@ describe('CanalCompletoComponent — channel-page affiliate CTA', () => {
     expect(new Set(hrefs[1])).toEqual(new Set(['/contenido/program:mf-1']), 'no programmePath: unchanged');
   });
 
+  it('F1: links the evening page of a national channel whose evening is known', () => {
+    const tonight = (title: string, scope: string) => {
+      TestBed.resetTestingModule();
+      const surface = buildSurface({ id: 'cuatro', name: 'Cuatro', normalizedName: 'cuatro', market: { scope } } as never);
+      const item = airing('evening', '2026-10-23T18:45:00Z', '2026-10-23T19:30:00Z'); // 20:45 in Madrid
+      surface.scheduleItems = [{ ...item, program: { ...item.program, title } }];
+      configure(surface);
+      const component = TestBed.createComponent(CanalCompletoComponent).componentInstance;
+      component.ngOnInit();
+      spyOnProperty(component, 'pageDate').and.returnValue('2026-10-23');
+      return component.tonightPath;
+    };
+    expect(tonight('Horizonte', 'national_tdt')).toBe('/canales/cuatro/esta-noche');
+    expect(tonight('Cuatro', 'national_tdt')).withContext('filler').toBeNull();
+    expect(tonight('Horizonte', 'regional')).toBeNull();
+  });
+
   it('shows only the supplied evening schedule and applies the existing category filter', () => {
     const surface = buildSurface();
     surface.tonightItems = [airing('evening', '2026-10-23T20:00:00Z', '2026-10-23T21:00:00Z')];

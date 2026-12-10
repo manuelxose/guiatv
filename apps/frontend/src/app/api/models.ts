@@ -244,6 +244,54 @@ export interface TvGuideSurfaceDTO {
   };
 }
 
+/** F1 "esta noche" pages: backend `TonightService`. */
+export interface TonightProgrammeDTO {
+  title: string;
+  path: string;
+  start: string;
+  end: string;
+  category: string;
+  description?: string;
+  image?: string;
+  /** TMDB data, only when the programme's identity is verified. */
+  facts?: { year?: string; runtimeMinutes?: number; rating?: number; genres: string[]; directors: string[]; cast: string[] };
+}
+
+export interface TonightChannelDTO {
+  id: string;
+  name: string;
+  path: string;
+  icon?: string;
+  scope: 'national' | 'regional';
+  region?: string;
+  main: TonightProgrammeDTO;
+  items: TonightProgrammeDTO[];
+}
+
+export interface TonightDTO {
+  date: string;
+  channels: TonightChannelDTO[];
+}
+
+export interface TonightChannelPageDTO {
+  date: string;
+  channel: TonightChannelDTO;
+  others: Array<Pick<TonightChannelDTO, 'name' | 'path' | 'icon' | 'main'>>;
+}
+
+export interface FilmDTO extends Omit<TonightProgrammeDTO, 'start' | 'end'> {
+  free: boolean;
+  featured: boolean;
+  airings: Array<{ start: string; end: string; channel: string; channelPath: string; free: boolean }>;
+}
+
+export interface FilmsDTO {
+  date: string;
+  night: boolean;
+  films: FilmDTO[];
+  dates: string[];
+}
+
 export interface TvChannelSurfaceDTO {
   date: string;
   channel: ChannelMetaDTO | null;

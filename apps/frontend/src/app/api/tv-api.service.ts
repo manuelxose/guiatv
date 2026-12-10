@@ -5,6 +5,9 @@ import { ApiClientService } from './api-client.service';
 import {
   ApiResponse,
   DateAlias,
+  FilmsDTO,
+  TonightChannelPageDTO,
+  TonightDTO,
   TvChannelSurfaceDTO,
   TvGuideSurfaceDTO,
   TvReadChannelsResponseDTO,
@@ -189,6 +192,22 @@ export class TvApiService {
       { date },
       60_000
     );
+  }
+
+  /** F1: the evening of the national and regional channels. */
+  getTonight(): Observable<ApiResponse<TonightDTO>> {
+    return this.cachedGet('/tv/tonight', '/tv/tonight', undefined, 60_000);
+  }
+
+  /** F1: the evening of one national channel; fails with 404 for any other. */
+  getTonightChannel(slug: string): Observable<ApiResponse<TonightChannelPageDTO>> {
+    const path = `/tv/tonight/${encodeURIComponent(slug)}`;
+    return this.cachedGet(path, path, undefined, 60_000);
+  }
+
+  /** F1: the films of a yyyy-mm-dd day, or of tonight; fails with 404 when that day has no page. */
+  getFilms(date?: string): Observable<ApiResponse<FilmsDTO>> {
+    return this.cachedGet(`/tv/films:${date || 'tonight'}`, '/tv/films', { date }, 60_000);
   }
 
   private readonly transferred = new Set<StateKey<unknown>>();

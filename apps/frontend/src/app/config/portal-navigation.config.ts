@@ -274,6 +274,7 @@ export function resolvePortalPrimaryDestination(path: string): PortalPrimaryDest
   if (normalized.startsWith(APP_PATHS.platforms) || normalized.startsWith(APP_PATHS.streamingComparison)) return 'streaming';
   if (
     normalized.startsWith(APP_PATHS.guide) ||
+    normalized.startsWith(APP_PATHS.tonight) ||
     normalized.startsWith(APP_PATHS.movies) ||
     normalized.startsWith(APP_PATHS.series) ||
     normalized === APP_PATHS.channels ||
@@ -312,7 +313,7 @@ export const PORTAL_MOBILE_MENU: readonly PortalMenuGroup[] = [
     iconPath: PORTAL_ICON_PATHS.live,
     links: [
       { label: 'Qué echan ahora', path: APP_PATHS.guide, queryParams: { liveView: 'now' } },
-      { label: 'Esta noche', path: APP_PATHS.guide, queryParams: { liveView: 'night' } },
+      { label: 'Esta noche', path: APP_PATHS.tonight },
       { label: 'Parrilla completa', path: APP_PATHS.guide, queryParams: { liveView: 'now' } },
       { label: 'Canales', path: APP_PATHS.channels },
       { label: 'Películas en TV', path: APP_PATHS.movies },

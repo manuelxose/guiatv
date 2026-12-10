@@ -667,3 +667,54 @@ test('E2: sitemap-blog.xml asks only for public guides that are not noindex', as
     invalidateSitemapCache();
   }
 });
+
+test('F1: the sitemap lists the tonight pages that exist today, dated with the day', async () => {
+  invalidateSitemapCache();
+  clearSitemapLastGood();
+  const tonightService = {
+    tonight: async () => ({ date: '', channels: [{ path: '/canales/la-1', scope: 'national' }, { path: '/canales/telemadrid', scope: 'regional' }] }),
+    films: async () => ({ films: [{}] }),
+    filmDates: async () => ['2026-12-10', '2026-12-11'],
+  } as any;
+  const controller = new SitemapController({} as any, {} as any, undefined, undefined, { getChannels: async () => ({ channels: [] }) } as any,
+    undefined, undefined, undefined, undefined, tonightService);
+  const [statics, channels] = [fakeReqRes(), fakeReqRes()];
+
+  await controller.getStaticSitemap(statics.req, statics.res, assert.fail as any);
+  await controller.getChannelsSitemap(channels.req, channels.res, assert.fail as any);
+
+  for (const path of ['esta-noche', 'peliculas/esta-noche', 'peliculas/2026-12-10', 'peliculas/2026-12-11']) {
+    const entry = statics.getSentXml().split('<url>').find((url) => url.includes(`/programacion-tv/${path}</loc>`));
+    assert.match(entry ?? '', /<lastmod>20[0-9-]{8}</, path);
+  }
+  assert.match(channels.getSentXml(), /\/canales\/la-1\/esta-noche<\/loc>/);
+  assert.doesNotMatch(channels.getSentXml(), /telemadrid/);
+  invalidateSitemapCache();
+});
+
+test('F1: without films tonight the films page is not listed; a schedule failure keeps the other static pages', async () => {
+  const sitemap = async (tonightService: any) => {
+    invalidateSitemapCache();
+    clearSitemapLastGood();
+    const { req, res, getSentXml } = fakeReqRes();
+    await new SitemapController({} as any, {} as any, undefined, undefined, undefined, undefined, undefined, undefined, undefined, tonightService)
+      .getStaticSitemap(req, res, assert.fail as any);
+    return getSentXml();
+  };
+
+  const noFilms = await sitemap({ tonight: async () => ({ channels: [{}] }), films: async () => null, filmDates: async () => [] });
+  const outage = await sitemap({ tonight: async () => { throw new Error('no schedule'); }, films: async () => null, filmDates: async () => [] });
+
+  assert.match(noFilms, /\/programacion-tv\/esta-noche</);
+  assert.doesNotMatch(noFilms, /peliculas\/esta-noche/);
+  assert.doesNotMatch(outage, /esta-noche/);
+  assert.match(outage, /\/canales</);
+
+  invalidateSitemapCache();
+  const { req, res, getSentXml } = fakeReqRes();
+  const directory = { getChannels: async () => ({ channels: [{ channel: { id: 'la_1', normalizedName: 'la_1', name: 'La 1', group: 'tdt' } }] }) } as any;
+  await new SitemapController({} as any, {} as any, undefined, undefined, directory, undefined, undefined, undefined, undefined,
+    { tonight: async () => { throw new Error('no schedule'); } } as any).getChannelsSitemap(req, res, assert.fail as any);
+  assert.match(getSentXml(), /\/canales\/la-1</);
+  invalidateSitemapCache();
+});

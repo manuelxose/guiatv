@@ -249,6 +249,13 @@ export class CanalCompletoComponent implements OnInit, OnDestroy {
     return (Object.keys(DAYPARTS) as Daypart[]).filter((id) => sections.has(id)).map((id) => ({ id, label: DAYPARTS[id], items: sections.get(id)! }));
   }
 
+  /** F1: the channel's "esta noche" page, which exists for a national channel with a known evening (not a filler titled like it). */
+  get tonightPath(): string | null {
+    const known = this.activeDayAlias === 'today' && this.channel?.market?.scope === 'national_tdt' &&
+      this.programs.some((p) => daypartOf(p.start, this.pageDate) === 'prime' && p.title.toLowerCase() !== this.canal.toLowerCase());
+    return known ? `${this.channelPath}/esta-noche` : null;
+  }
+
   get filteredTonightPrograms(): ChannelProgram[] {
     return this.byGenre(this.tonightPrograms);
   }

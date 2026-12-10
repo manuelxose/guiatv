@@ -106,8 +106,9 @@
       </p>
       <nav class="home__chips" aria-label="Accesos rápidos">
         <a [routerLink]="appPaths.guide" [queryParams]="{ liveView: 'now' }">Qué echan ahora</a>
-        <a [routerLink]="appPaths.guide" [queryParams]="{ liveView: 'night' }">Esta noche</a>
+        <a [routerLink]="appPaths.tonight">Esta noche</a>
         <a [routerLink]="appPaths.movies">Películas en TV</a>
+        <a [routerLink]="appPaths.moviesTonight">Películas esta noche</a>
         <a [routerLink]="appPaths.series">Series en TV</a>
         <a [routerLink]="appPaths.sports">Fútbol hoy</a>
         <a [routerLink]="appPaths.channels">Todos los canales</a>
@@ -146,7 +147,7 @@
 
       @if (tonight().length) {
       <section class="home__module" aria-labelledby="home-tonight">
-        <div class="home__sec-h"><h2 id="home-tonight">Qué ponen esta noche en televisión</h2><a [routerLink]="appPaths.guide" [queryParams]="{ liveView: 'night' }">Parrilla de esta noche ›</a></div>
+        <div class="home__sec-h"><h2 id="home-tonight">Qué ponen esta noche en televisión</h2><a [routerLink]="appPaths.tonight">Esta noche en todos los canales ›</a></div>
         <div class="home__grid">
           @for (item of tonight().slice(0, 8); track $index) {<app-panel-tile [item]="item"></app-panel-tile>}
         </div>

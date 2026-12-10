@@ -96,6 +96,7 @@
     <nav class="cp__filters" aria-label="Elegir día y género">
       <div class="chips">
         @for (d of days; track d.value) {<a [routerLink]="[]" [queryParams]="paramsFor({ dia: d.param })" [class.on]="activeDayAlias === d.value" [attr.aria-current]="activeDayAlias === d.value ? 'true' : null">{{ d.label }}</a>}
+        @if (tonightPath; as path) {<a [routerLink]="path">{{ canal }} esta noche ›</a>}
       </div>
       @if (genres.length) {
       <div class="chips chips--sm">
@@ -162,7 +163,7 @@
 
     @if (filteredTonightPrograms.length) {
     <section aria-labelledby="cp-tonight">
-      <div class="cp__sec-head"><h2 id="cp-tonight" class="cp__h2">{{ activeDayAlias === 'today' ? 'Qué ponen esta noche' : 'La noche de ' + dayText }} en {{ canal }}</h2><a [routerLink]="appPaths.guide" [queryParams]="{ liveView: 'night' }">Parrilla de esta noche ›</a></div>
+      <div class="cp__sec-head"><h2 id="cp-tonight" class="cp__h2">{{ activeDayAlias === 'today' ? 'Qué ponen esta noche' : 'La noche de ' + dayText }} en {{ canal }}</h2><a [routerLink]="appPaths.tonight">Esta noche en todos los canales ›</a></div>
       <div class="cp__grid">
         @for (p of filteredTonightPrograms.slice(0, 8); track p.id) {<app-panel-tile [item]="p.raw"></app-panel-tile>}
       </div>
