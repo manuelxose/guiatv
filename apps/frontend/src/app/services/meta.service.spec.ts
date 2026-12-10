@@ -34,6 +34,27 @@ describe('MetaService canonical', () => {
   });
 });
 
+describe('MetaService og:image', () => {
+  it('falls back to the absolute site card when the page has no image', () => {
+    const service = TestBed.inject(MetaService);
+    const meta = TestBed.inject(Meta);
+
+    service.setMetaTags({ title: 'x', description: 'x', canonicalUrl: '/' });
+
+    expect(meta.getTag('property="og:image"')?.content).toBe(`${service.url}/assets/og-image.jpg`);
+    expect(meta.getTag('name="twitter:image"')?.content).toBe(`${service.url}/assets/og-image.jpg`);
+  });
+
+  it('keeps the page image when there is one', () => {
+    const service = TestBed.inject(MetaService);
+    const meta = TestBed.inject(Meta);
+
+    service.setMetaTags({ title: 'x', description: 'x', canonicalUrl: '/', image: 'https://img.test/a.jpg' });
+
+    expect(meta.getTag('property="og:image"')?.content).toBe('https://img.test/a.jpg');
+  });
+});
+
 describe('MetaService.clamp', () => {
   it('keeps short text and cuts long text at a word boundary', () => {
     expect(MetaService.clamp('Corto', 160)).toBe('Corto');

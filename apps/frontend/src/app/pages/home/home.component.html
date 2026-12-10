@@ -140,7 +140,7 @@
       <section class="home__module" aria-labelledby="home-now">
         <div class="home__sec-h"><h2 id="home-now">Qué echan ahora en la tele</h2><a [routerLink]="appPaths.guide" [queryParams]="{ liveView: 'now' }">TV en directo ›</a></div>
         <div class="home__grid">
-          @for (item of liveNow().slice(0, 8); track $index) {<app-panel-tile [item]="item"></app-panel-tile>}
+          @for (item of liveNow().slice(0, 8); track $index; let i = $index) {<app-panel-tile [item]="item" [priority]="i === 0"></app-panel-tile>}
         </div>
       </section>
       }
@@ -150,7 +150,7 @@
       @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-tonight">Qué ponen esta noche en televisión</h2><a [routerLink]="appPaths.tonight">Esta noche en todos los canales ›</a></div>
         <div class="home__grid">
-          @for (item of tonight().slice(0, 8); track $index) {<app-panel-tile [item]="item"></app-panel-tile>}
+          @for (item of tonight().slice(0, 8); track $index; let i = $index) {<app-panel-tile [item]="item" [priority]="i === 0 && !liveNow().length"></app-panel-tile>}
         </div>
       }
       </section>
@@ -257,7 +257,7 @@
         <div class="home__grid home__grid--wide">
           @for (post of guidePosts(); track post.id) {
           <a class="home__guide" [routerLink]="post.canonicalPath">
-            <span class="home__guide-thumb">@if (post.coverImage) {<img [src]="post.coverImage" [alt]="post.coverAlt || ''" loading="lazy" decoding="async" />}<span>{{ post.categoryName }}</span></span>
+            <span class="home__guide-thumb">@if (post.coverImage) {<img [src]="post.coverImage" [alt]="post.coverAlt || ''" width="320" height="180" loading="lazy" decoding="async" />}<span>{{ post.categoryName }}</span></span>
             <h3>{{ post.title }}</h3>
             <small>{{ post.readingMinutes }} min de lectura</small>
           </a>

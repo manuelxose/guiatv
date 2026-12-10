@@ -11,7 +11,7 @@
       </div>
       @if (currentProgram; as live) {
       <a class="cx__media" [routerLink]="live.detailPath" tabindex="-1" aria-hidden="true">
-        @if (live.image) {<img [src]="live.image" alt="" loading="lazy" decoding="async" />}
+        @if (live.image) {<img [src]="live.image" alt="" width="640" height="360" loading="eager" fetchpriority="high" decoding="async" />}
         <span class="pill pill--live">En directo</span>
       </a>
       <p class="cx__now"><strong>{{ live.title }}</strong></p>
