@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { MediaCatalogModel } from '@/infrastructure/database/models/MediaCatalogEntry.model';
 import { TVReadAiringModel } from '@/infrastructure/database/models/TVReadAiring.model';
-import { indexableWorkPaths, indexableWorks, readWorkRows, readWorkSeo, workSeo } from './WorkSeoPolicy';
+import { indexableWorks, readWorkRows, readWorkSeo, sitemapWorks, workSeo } from './WorkSeoPolicy';
 
 const mongoUri = process.env.TEST_MONGO_URI;
 const SYNOPSIS = 'Una joven huérfana vive con su madrastra y sus dos hermanastras, que la tratan como a una criada. '.repeat(4);
@@ -37,15 +37,15 @@ test('M09-C: sitemap work paths = indexable, aired at least once (any date), in 
     await TVReadAiringModel.collection.insertMany([aired('a1', 1, 'Cine'), aired('a2', 2, 'Series'), aired('a3', 3, 'Cine'), aired('a4', 5, 'Cine'), aired('a5', 7, 'Cine', '20260320'),
       aired('a6', 8, 'Cine'), aired('a7', 9, 'Cine')]);   // tmdb 9 never aired as a series
 
-    const on = await indexableWorkPaths({ WORK_SEO_POLICY: 'on' } as NodeJS.ProcessEnv);
+    const on = (await sitemapWorks({ WORK_SEO_POLICY: 'on' } as NodeJS.ProcessEnv)).map((w) => w.path);
     assert.deepEqual(on, ['/peliculas/corta-emitida', '/peliculas/cenicienta', '/series/la-promesa'].sort());
-    assert.deepEqual(await indexableWorkPaths({} as NodeJS.ProcessEnv), [], 'off: nothing');
+    assert.deepEqual(await sitemapWorks({} as NodeJS.ProcessEnv), [], 'off: nothing');
     // M10-B: the related-works rail reads the same set, with each work's own identity and genres.
     const works = await indexableWorks({ WORK_SEO_POLICY: 'on' } as NodeJS.ProcessEnv);
     assert.deepEqual(works.map((w) => w.path), on);
     assert.deepEqual(works.find((w) => w.path === '/peliculas/cenicienta'),
       { kind: 'movie', tmdbId: 1, path: '/peliculas/cenicienta', title: 'Cenicienta', genreIds: [1], posterPath: '/abc12.jpg', year: '2015', rating: undefined });
-    assert.deepEqual(await indexableWorkPaths({ WORK_SEO_POLICY: 'canary', WORK_SEO_CANARY_PERCENT: 'x' } as NodeJS.ProcessEnv), [], 'invalid canary: nothing');
+    assert.deepEqual(await sitemapWorks({ WORK_SEO_POLICY: 'canary', WORK_SEO_CANARY_PERCENT: 'x' } as NodeJS.ProcessEnv), [], 'invalid canary: nothing');
 
     // The page's verdict on the same rows agrees with the sitemap.
     assert.equal(workSeo('movie', 'cenicienta', 1, await readWorkRows('cenicienta')).disposition, 'indexable');
@@ -70,6 +70,33 @@ test('M09-C: sitemap work paths = indexable, aired at least once (any date), in 
       const id = { 'corta-emitida': 8, cenicienta: 1, 'la-promesa': 2 }[slug]!;
       assert.equal((await readWorkSeo(dir === 'peliculas' ? 'movie' : 'series', slug, id)).disposition, 'indexable', p);
     }
+  } finally {
+    await mongoose.connection.dropDatabase().catch(() => undefined);
+    await mongoose.disconnect();
+  }
+});
+
+test('F3: a work changed when it was last enriched or last went on air, whichever is later; a future airing is not a change', { skip: !mongoUri }, async () => {
+  await mongoose.connect(mongoUri as string, { dbName: `guiatv_test_f3_${process.pid}` });
+  try {
+    await MediaCatalogModel.collection.insertMany([
+      work(1, 'movie', 'Emitida despues'), work(2, 'movie', 'Enriquecida despues'), work(3, 'movie', 'Solo futura'),
+      work(1, 'tv', 'Mismo id', { lastEnrichedAt: new Date('2026-09-15') }),
+    ]);
+    const at = (id: string, tmdbId: number, start: string, category: 'Cine' | 'Series' = 'Cine') => ({ ...aired(id, tmdbId, category), airing: { start } });
+    await TVReadAiringModel.collection.insertMany([
+      at('a', 1, '2026-11-01T20:00:00.000Z'), at('b', 1, '2026-11-20T20:00:00.000Z'), at('c', 1, '2026-12-12T20:00:00.000Z'),
+      at('d', 2, '2026-04-10T20:00:00.000Z'), at('e', 3, '2026-12-12T20:00:00.000Z'), at('f', 1, '2026-08-01T20:00:00.000Z', 'Series'),
+    ]);
+
+    const works = await sitemapWorks({ WORK_SEO_POLICY: 'on' } as NodeJS.ProcessEnv, new Date('2026-12-10T12:00:00Z'));
+
+    assert.deepEqual(Object.fromEntries(works.map((w) => [w.path, w.lastChanged.toISOString().slice(0, 10)])), {
+      '/peliculas/emitida-despues': '2026-11-20',
+      '/peliculas/enriquecida-despues': '2026-10-01',
+      '/peliculas/solo-futura': '2026-10-01',
+      '/series/mismo-id': '2026-09-15',
+    });
   } finally {
     await mongoose.connection.dropDatabase().catch(() => undefined);
     await mongoose.disconnect();
