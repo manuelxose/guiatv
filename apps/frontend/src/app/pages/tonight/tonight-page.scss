@@ -1,0 +1,54 @@
+// "Esta noche" pages: on top of the films hub's .ct / .kx layout.
+.ct > h1 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); }
+.tn__chips { flex-wrap: wrap; }
+.tn__cards, .tn__channels { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.tn__meta, .tn__note { color: var(--sv2-text-muted); font-size: var(--sv2-fs-xs); }
+.tn__note { margin: 0; }
+
+.tn__list, .tn__films { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tn__row {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--sv2-border);
+  border-radius: var(--sv2-r-md);
+  img { flex: none; width: 160px; height: 90px; border-radius: var(--sv2-r-md); object-fit: cover; }
+  div { display: grid; align-content: start; gap: 4px; min-width: 0; }
+  h3, p { margin: 0; }
+  h3 { font-size: var(--sv2-fs-md); }
+  p { font-size: var(--sv2-fs-sm); }
+  p.tn__meta { font-size: var(--sv2-fs-xs); }
+  a { color: inherit; }
+}
+.tn__row--main { border-color: var(--section-accent); background: var(--sv2-surface-2); }
+.tn__tag { color: var(--section-accent-text); font-size: var(--sv2-fs-xs); font-weight: 700; }
+
+.tn__channel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--sv2-border);
+  border-radius: var(--sv2-r-md);
+  header { display: flex; align-items: center; gap: 10px; }
+  header img { object-fit: contain; }
+  h3, p { margin: 0; }
+  h3 { font-size: var(--sv2-fs-md); }
+  a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
+  ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--sv2-fs-sm); }
+  time { display: inline-block; width: 44px; color: var(--sv2-text-muted); font-variant-numeric: tabular-nums; }
+}
+.tn__main { display: grid; gap: 4px; padding: 10px; border-radius: var(--sv2-r-md); background: var(--sv2-surface-2); }
+.tn__main .tn__name { color: var(--section-accent-text); font-size: var(--sv2-fs-xs); font-weight: 700; }
+.tn__text { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: var(--sv2-fs-sm); }
+
+.tn__films {
+  li { display: flex; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--sv2-border); }
+  time { flex: none; width: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  div { display: grid; min-width: 0; }
+  a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
+}
+
+@media (max-width: 560px) {
+  .tn__row img { width: 96px; height: 54px; }
+}

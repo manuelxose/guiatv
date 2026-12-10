@@ -1070,6 +1070,23 @@ export class TvReadQueryService {
     return rows.filter((row) => isConsumerVisibleTvReadItem(row)).slice(0, limit);
   }
 
+  /** F1: every visible airing that starts in [from, to) on channels of these market scopes, in channel order. */
+  async getAiringsStarting(from: Date, to: Date, filter: { scopes: string[]; category?: string }): Promise<TvReadItemDTO[]> {
+    const dates = new Set([from, to].map((date) => DateUtils.formatYYYYMMDD(date)));
+    const rows = (await this.readAiringModel.find({
+      date: { $in: [...dates] },
+      'airing.start': { $gte: from.toISOString(), $lt: to.toISOString() },
+      'channel.market.scope': { $in: filter.scopes },
+      ...(filter.category ? { 'program.editorialCategory': filter.category } : {}),
+      'trustDecision.consumerSuppressed': { $ne: true },
+      'program.titleResolutionState': { $nin: ['generic_unresolved', 'generic_suppressed'] },
+    })
+      .sort({ 'channel.sortOrder': 1, 'channel.id': 1, 'airing.start': 1 })
+      .lean()
+      .exec()) as unknown as TvReadItemDTO[];
+    return rows;
+  }
+
   /**
    * C3: the visible airings that start within `windowMs` of `start` (ISO), optionally of one brand or on channels of one
    * market scope, main channels first. The candidates of the "Programas parecidos" rail; the broadcast days around

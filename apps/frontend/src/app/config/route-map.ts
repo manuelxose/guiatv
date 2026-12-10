@@ -10,6 +10,8 @@ export const APP_PATHS = {
   live: '/programacion-tv/en-directo',
   series: '/programacion-tv/series',
   movies: '/programacion-tv/peliculas',
+  tonight: '/programacion-tv/esta-noche',
+  moviesTonight: '/programacion-tv/peliculas/esta-noche',
   content: '/contenido', // legacy — kept for redirect support
   blog: '/guias',
   top10: '/guias/rankings',

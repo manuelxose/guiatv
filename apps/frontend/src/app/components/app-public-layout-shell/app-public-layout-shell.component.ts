@@ -53,7 +53,8 @@ function resolvePublicShellSection(path: string): PortalPublicShellSection {
     path === '/canales' ||
     path.startsWith('/canales/') ||
     path.startsWith('/programacion-tv/ver-canal') ||
-    path.startsWith('/programacion-tv/en-directo')
+    path.startsWith('/programacion-tv/en-directo') ||
+    path === APP_PATHS.tonight
   ) {
     return 'live';
   }

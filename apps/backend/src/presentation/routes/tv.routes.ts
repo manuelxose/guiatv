@@ -15,6 +15,9 @@ export const createTvRoutes = (controller: TvController, live?: TvLiveController
   router.get('/read', asyncHandler(controller.read.bind(controller)));
   router.get('/read/channels', asyncHandler(controller.readChannels.bind(controller)));
   router.get('/read/schedule', asyncHandler(controller.readSchedule.bind(controller)));
+  router.get('/tonight', asyncHandler(controller.tonight.bind(controller)));
+  router.get('/tonight/:slug', asyncHandler(controller.tonightChannel.bind(controller)));
+  router.get('/films', asyncHandler(controller.films.bind(controller)));
   router.get('/surface/guide', asyncHandler(controller.guideSurface.bind(controller)));
   router.get(
     '/surface/channels/:channelId',

@@ -24,6 +24,8 @@ const STATIC_LABELS: Record<string, string> = {
   '/deportes/futbol': 'Fútbol',
   '/programacion-tv/series': 'Programación · Series',
   '/programacion-tv/peliculas': 'Programación · Películas',
+  '/programacion-tv/esta-noche': 'Programación · Esta noche',
+  '/programacion-tv/peliculas/esta-noche': 'Películas · Esta noche',
   '/programacion-tv/en-directo': 'TV en directo',
   '/programacion-tv/que-ver-hoy': 'Qué ver hoy',
   '/programacion-tv/guia-canales': 'Guía de canales',

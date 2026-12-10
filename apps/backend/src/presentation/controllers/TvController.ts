@@ -5,6 +5,8 @@ import {
   TvReadQueryService,
 } from '@/application/services/TvReadQueryService';
 import { TvSurfaceService } from '@/application/services/TvSurfaceService';
+import type { TonightService } from '@/application/services/TonightService';
+import { NotFoundError } from '@/shared/errors';
 import type { ChannelFeedAliasResolver } from '@/application/services/ChannelFeedAliases';
 
 const HOUR_MS = 3_600_000;
@@ -58,7 +60,8 @@ export class TvController {
     private readonly tvReadQueryService: TvReadQueryService,
     private readonly tvSurfaceService: TvSurfaceService,
     /** M10-C: lists never show a verified second feed of a channel (it repeats that channel and its page is a 301). */
-    private readonly channelFeedAliases?: Pick<ChannelFeedAliasResolver, 'current'>
+    private readonly channelFeedAliases?: Pick<ChannelFeedAliasResolver, 'current'>,
+    private readonly tonightService?: Pick<TonightService, 'tonight' | 'tonightChannel' | 'films'>
   ) {}
 
   /** Never waits nor fails a request: without the alias list every channel is listed, as before M10-C. */
@@ -218,6 +221,25 @@ export class TvController {
     });
 
     res.status(200).json(successResponse(result, result.meta));
+  }
+
+  /** F1: the evening of the national and regional channels. */
+  async tonight(_req: Request, res: Response): Promise<void> {
+    res.status(200).json(successResponse(await this.tonightService!.tonight()));
+  }
+
+  /** F1: the evening of one national channel; 404 for any other channel or without airings. */
+  async tonightChannel(req: Request, res: Response): Promise<void> {
+    const page = await this.tonightService!.tonightChannel(String(req.params.slug));
+    if (!page) throw new NotFoundError('Tonight page', String(req.params.slug));
+    res.status(200).json(successResponse(page));
+  }
+
+  /** F1: the films of `?date=yyyy-mm-dd`, or of tonight; 404 when that page does not exist. */
+  async films(req: Request, res: Response): Promise<void> {
+    const films = await this.tonightService!.films(req.query.date ? String(req.query.date) : undefined);
+    if (!films) throw new NotFoundError('Films page', String(req.query.date || 'tonight'));
+    res.status(200).json(successResponse(films));
   }
 
   async channelSurface(req: Request, res: Response): Promise<void> {

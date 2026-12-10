@@ -1,0 +1,136 @@
+@if (structuredData(); as ld) {<div [innerHTML]="ld"></div>}
+
+<app-panel-shell sideLabel="Programación TV" contextLabel="Esta noche por hora" [(contextOpen)]="contextOpen">
+  <app-panel-nav panelSide title="Programación TV" [links]="sideLinks"></app-panel-nav>
+
+  <section panelContext class="kx" aria-labelledby="kx-title">
+    <div class="kx__head"><h2 id="kx-title">{{ channel() ? 'Esta noche en otros canales' : 'Esta noche, por hora' }}</h2><a [routerLink]="appPaths.guide">Parrilla ›</a></div>
+    <ul class="kx__list">
+      @for (c of mainsByTime(); track c.path) {
+      <li><a [routerLink]="c.path + '/esta-noche'"><time>{{ hhmm(c.main.start) }}</time><span><strong>{{ c.main.title }}</strong><small>{{ c.name }}</small></span></a></li>
+      }
+    </ul>
+  </section>
+
+  <div class="ct">
+    <nav class="ct__subnav ct__chips" aria-label="Programación TV">
+      @for (l of sideLinks; track l.path) {<a [routerLink]="l.path" routerLinkActive="on" ariaCurrentWhenActive="page">{{ l.label }}</a>}
+    </nav>
+
+    @switch (status()) {
+      @case ('loading') {
+      <div class="ct__grid" aria-busy="true">@for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {<div class="ct__skeleton"></div>}</div>
+      }
+      @case ('missing') {
+      <h1>Sin programación para esta noche</h1>
+      <div class="ct__notice">No tenemos la programación de esta noche de este canal. <a [routerLink]="appPaths.tonight">Ver qué echan en los demás</a></div>
+      }
+      @case ('error') {
+      <h1>Programación de esta noche</h1>
+      <div class="ct__notice ct__notice--error">No pudimos cargar la programación. <button type="button" (click)="retry()">Reintentar</button></div>
+      }
+      @default {
+      <header class="ct__intro">
+        <nav class="ct__bc" aria-label="Migas de pan">
+          <a [routerLink]="appPaths.home">Inicio</a><span aria-hidden="true">›</span>
+          @if (channel(); as c) {
+          <a [routerLink]="appPaths.channels">Canales</a><span aria-hidden="true">›</span><a [routerLink]="c.path">{{ c.name }}</a>
+          } @else {
+          <a [routerLink]="appPaths.guide">Programación TV</a>
+          }
+          <span aria-hidden="true">›</span><span aria-current="page">Esta noche</span>
+        </nav>
+        <h1>{{ h1() }}</h1>
+        <p>{{ intro() }}</p>
+      </header>
+
+      <nav class="ct__chips tn__chips" aria-label="Más programación">
+        @if (channel(); as c) {
+        <a [routerLink]="c.path">Programación completa de {{ c.name }}</a>
+        <a [routerLink]="appPaths.tonight">Esta noche en todos los canales</a>
+        }
+        <a [routerLink]="appPaths.moviesTonight">Películas de esta noche</a>
+        <a [routerLink]="appPaths.series">Series en TV</a>
+      </nav>
+
+      @if (channel(); as c) {
+      <section class="ct__sec" aria-labelledby="tn-schedule">
+        <div class="ct__sec-h"><h2 id="tn-schedule">Qué echan esta noche en {{ c.name }}</h2></div>
+        <ol class="tn__list">
+          @for (item of c.items; track item.start) {
+          <li class="tn__row" [class.tn__row--main]="item.start === c.main.start">
+            @if (item.image) {<img [src]="item.image" alt="" width="160" height="90" loading="lazy" decoding="async" (error)="hideImage($event)" />}
+            <div>
+              @if (item.start === c.main.start) {<span class="tn__tag">Programa principal</span>}
+              <h3><a [routerLink]="item.path">{{ item.title }}</a></h3>
+              <p class="tn__meta">{{ timeAndFacts(item) }}</p>
+              @if (item.description) {<p>{{ item.description }}</p>}
+              @if (item.facts?.cast?.length) {<p class="tn__meta">Reparto: {{ item.facts!.cast.join(', ') }}</p>}
+            </div>
+          </li>
+          }
+        </ol>
+      </section>
+      }
+
+      @if (highlights().length) {
+      <section class="ct__sec" aria-labelledby="tn-top">
+        <div class="ct__sec-h"><h2 id="tn-top">{{ channel() ? 'Cine y series en otros canales' : 'Cine y series destacados de esta noche' }}</h2><a [routerLink]="appPaths.moviesTonight">Todas las películas ›</a></div>
+        <div class="tn__cards">
+          @for (h of highlights(); track $index) {<app-programme-card [programme]="h.main" [airings]="h.airings"></app-programme-card>}
+        </div>
+      </section>
+      }
+
+      @if (national().length) {
+      <section class="ct__sec" aria-labelledby="tn-national">
+        <div class="ct__sec-h"><h2 id="tn-national">Canales nacionales de la TDT</h2><a [routerLink]="appPaths.channels">Todos los canales ›</a></div>
+        <div class="tn__channels">
+          @for (c of national(); track c.id) {
+          <article class="tn__channel">
+            <header>
+              @if (c.icon) {<img [src]="c.icon" alt="" width="36" height="36" loading="lazy" (error)="hideImage($event)" />}
+              <h3><a [routerLink]="c.path + '/esta-noche'">{{ c.name }} esta noche</a></h3>
+            </header>
+            <div class="tn__main">
+              <strong><a [routerLink]="c.main.path">{{ c.main.title }}</a></strong>
+              <p class="tn__meta">{{ timeAndFacts(c.main) }}</p>
+              @if (c.main.description) {<p class="tn__text">{{ c.main.description }}</p>}
+            </div>
+            <ol>
+              @for (item of c.items; track item.start) {
+              @if (item.start !== c.main.start) {<li><time>{{ hhmm(item.start) }}</time> <a [routerLink]="item.path">{{ item.title }}</a></li>}
+              }
+            </ol>
+          </article>
+          }
+        </div>
+      </section>
+      }
+
+      @if (regions().length) {
+      <section class="ct__sec" aria-labelledby="tn-regional">
+        <div class="ct__sec-h"><h2 id="tn-regional">Canales autonómicos</h2></div>
+        <div class="tn__channels">
+          @for (region of regions(); track region.name) {
+          <article class="tn__channel">
+            <h3>{{ region.name }}</h3>
+            @for (c of region.channels; track c.id) {
+            <div class="tn__main">
+              <a class="tn__name" [routerLink]="c.path">{{ c.name }}</a>
+              <strong><a [routerLink]="c.main.path">{{ c.main.title }}</a></strong>
+              <p class="tn__meta">{{ timeAndFacts(c.main) }}</p>
+            </div>
+            }
+          </article>
+          }
+        </div>
+      </section>
+      }
+
+      <p class="tn__note">Horarios de España peninsular. Datos de películas y series: TMDB.</p>
+      <app-faq-section [items]="faq()" [heading]="channel() ? 'Preguntas frecuentes sobre esta noche en ' + channel()!.name : 'Preguntas frecuentes sobre la tele de esta noche'"></app-faq-section>
+      }
+    }
+  </div>
+</app-panel-shell>

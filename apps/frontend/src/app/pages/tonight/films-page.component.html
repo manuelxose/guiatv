@@ -1,0 +1,91 @@
+@if (structuredData(); as ld) {<div [innerHTML]="ld"></div>}
+
+<app-panel-shell sideLabel="Programación TV" contextLabel="Más programación" [(contextOpen)]="contextOpen">
+  <app-panel-nav panelSide title="Programación TV" [links]="sideLinks"></app-panel-nav>
+
+  <section panelContext class="kx" aria-labelledby="kx-title">
+    <div class="kx__head"><h2 id="kx-title">Más programación</h2></div>
+    <ul class="kx__list">
+      <li><a [routerLink]="appPaths.tonight"><span><strong>Esta noche en todos los canales</strong><small>El programa principal de cada cadena</small></span></a></li>
+      <li><a [routerLink]="appPaths.movies"><span><strong>Películas hoy en TV</strong><small>Con las que echan ahora</small></span></a></li>
+      <li><a [routerLink]="appPaths.series"><span><strong>Series en TV</strong><small>Los episodios de hoy</small></span></a></li>
+      <li><a [routerLink]="appPaths.guide"><span><strong>Parrilla completa</strong><small>Todos los canales, hora a hora</small></span></a></li>
+    </ul>
+  </section>
+
+  <div class="ct">
+    <nav class="ct__subnav ct__chips" aria-label="Programación TV">
+      @for (l of sideLinks; track l.path) {<a [routerLink]="l.path" routerLinkActive="on" ariaCurrentWhenActive="page">{{ l.label }}</a>}
+    </nav>
+
+    @switch (status()) {
+      @case ('loading') {
+      <div class="ct__grid" aria-busy="true">@for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {<div class="ct__skeleton"></div>}</div>
+      }
+      @case ('missing') {
+      <h1>No hay películas para esa fecha</h1>
+      <div class="ct__notice">Esa programación aún no está publicada o ya ha pasado. <a [routerLink]="appPaths.movies">Ver las películas de hoy</a></div>
+      }
+      @case ('error') {
+      <h1>Películas en TV</h1>
+      <div class="ct__notice ct__notice--error">No pudimos cargar la programación. <button type="button" (click)="retry()">Reintentar</button></div>
+      }
+      @default {
+      <header class="ct__intro">
+        <nav class="ct__bc" aria-label="Migas de pan">
+          <a [routerLink]="appPaths.home">Inicio</a><span aria-hidden="true">›</span><a [routerLink]="appPaths.movies">Películas en TV</a><span aria-hidden="true">›</span><span aria-current="page">{{ crumb() }}</span>
+        </nav>
+        <h1>{{ h1() }}</h1>
+        <p>{{ intro() }}</p>
+      </header>
+
+      <nav class="ct__chips tn__chips" aria-label="Elegir día">
+        <a [routerLink]="appPaths.moviesTonight" [class.on]="view()!.night" [attr.aria-current]="view()!.night ? 'page' : null">Esta noche</a>
+        @for (date of view()!.dates; track date) {
+        <a [routerLink]="appPaths.movies + '/' + date" [class.on]="!view()!.night && view()!.date === date" [attr.aria-current]="!view()!.night && view()!.date === date ? 'page' : null">{{ dayText(date) }}</a>
+        }
+      </nav>
+
+      @if (featured().length) {
+      <section class="ct__sec" aria-labelledby="fm-top">
+        <div class="ct__sec-h"><h2 id="fm-top">Las mejor valoradas</h2></div>
+        <div class="tn__cards">
+          @for (film of featured(); track film.path) {<app-programme-card [programme]="film" [airings]="airings(film)"></app-programme-card>}
+        </div>
+      </section>
+      }
+
+      @if (free().length) {
+      <section class="ct__sec" aria-labelledby="fm-free">
+        <div class="ct__sec-h"><h2 id="fm-free">Películas gratis en canales en abierto</h2></div>
+        <div class="tn__cards">
+          @for (film of free(); track film.path) {<app-programme-card [programme]="film" [airings]="airings(film)"></app-programme-card>}
+        </div>
+      </section>
+      }
+
+      @if (pay().length) {
+      <section class="ct__sec" aria-labelledby="fm-pay">
+        <div class="ct__sec-h"><h2 id="fm-pay">Películas en canales de pago</h2></div>
+        <ol class="tn__films">
+          @for (film of pay(); track film.path) {
+          <li>
+            <time>{{ hhmm(film.airings[0].start) }}</time>
+            <div>
+              <a [routerLink]="film.path"><strong>{{ film.title }}</strong></a>
+              <span class="tn__meta">
+                @for (a of airings(film); track $index) {<span><a [routerLink]="a.channelPath">{{ a.channel }}</a>{{ $index ? ' (' + a.time + ')' : '' }} · </span>}{{ factsLine(film) }}
+              </span>
+            </div>
+          </li>
+          }
+        </ol>
+      </section>
+      }
+
+      <p class="tn__note">Horarios de España peninsular. Datos de películas: TMDB.</p>
+      <app-faq-section [items]="faq()" heading="Preguntas frecuentes sobre películas en TV"></app-faq-section>
+      }
+    }
+  </div>
+</app-panel-shell>

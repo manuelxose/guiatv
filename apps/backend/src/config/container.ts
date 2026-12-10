@@ -355,6 +355,10 @@ export class Container {
     this.dependencies.set('programmeEligibility', programmeEligibility);
     const tvSurfaceService = new TvSurfaceService(tvReadQueryService, this.get('cacheRepository'), channelFeedAliases, programmeEligibility);
     this.dependencies.set('tvSurfaceService', tvSurfaceService);
+    const { TonightService } = await import('../application/services/TonightService');
+    this.dependencies.set('tonightService', new TonightService(
+      tvReadQueryService, this.get('mediaCatalogRepository'), this.get('cacheRepository'), programmeEligibility
+    ));
 
     // Football bounded context (provider abstraction + reconciliation + BFF).
     const { EpgFootballDataProvider } = await import(
@@ -675,7 +679,8 @@ export class Container {
     const tvController = new TvController(
       this.get('tvReadQueryService'),
       this.get('tvSurfaceService'),
-      this.get('channelFeedAliases')
+      this.get('channelFeedAliases'),
+      this.get('tonightService')
     );
     this.dependencies.set('tvController', tvController);
 
@@ -859,7 +864,8 @@ export class Container {
       (slug) => this.get<{ programSlugDisposition(slug: string): Promise<ProgrammeDisposition | null> }>('catalogService').programSlugDisposition(slug),
       async () => (await import('../application/services/WorkSeoPolicy')).indexableWorkPaths(),
       this.get('channelFeedAliases'),
-      this.get('programmeEligibility')
+      this.get('programmeEligibility'),
+      this.get('tonightService')
     );
     this.dependencies.set('sitemapController', sitemapController);
     if (process.env.NODE_ENV !== 'test') sitemapController.warm();

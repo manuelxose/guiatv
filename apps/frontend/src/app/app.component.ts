@@ -248,7 +248,7 @@ export class AppComponent implements OnInit, OnDestroy {
     if (tab.kind === 'assistant') return this.isChatbotOpen && !this.isChatMinimized;
     if (tab.id === 'home') return path === '/';
     if (tab.id === 'live') {
-      return path.startsWith('/programacion-tv/en-directo') || path === '/canales' || path.startsWith('/canales/');
+      return path.startsWith('/programacion-tv/en-directo') || path === APP_PATHS.tonight || path === '/canales' || path.startsWith('/canales/');
     }
     if (tab.id === 'discover') {
       return path.startsWith('/programacion-tv/que-ver-hoy') || path.startsWith('/programas/') || path.startsWith('/peliculas/') || path.startsWith('/series/');
