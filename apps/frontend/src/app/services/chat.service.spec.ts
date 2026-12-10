@@ -144,6 +144,7 @@ describe('ChatService', () => {
     if (authenticated$) {
       authenticated$.next(false);
     }
+    localStorage.clear(); // the token would sign in whichever spec runs next
     http.verify();
   });
 
