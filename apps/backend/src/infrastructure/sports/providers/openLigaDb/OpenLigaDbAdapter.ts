@@ -70,8 +70,6 @@ export const OPENLIGADB_COMPETITION_MAP: Readonly<Record<string, string>> = {
   pl: 'premier-league',
   dfb: 'dfb-pokal',
   bl2: 'bundesliga-2',
-  // Verified by probe 2026-11-06: 380 real 2026/27 fixtures since 2026-08-15.
-  la1: 'laliga',
   // Verified by probe 2026-11-09: Nations League A 2026, 48 fixtures, 32 finished, 4 groups.
   nla: 'nations-league',
 };

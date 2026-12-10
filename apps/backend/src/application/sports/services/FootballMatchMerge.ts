@@ -33,6 +33,8 @@ const STOPWORDS = new Set([
 const EXONYMS: Record<string, string> = {
   mailand: 'milan', neapel: 'napoli', kopenhagen: 'copenhagen', lissabon: 'lisbon', turin: 'torino', rom: 'roma',
   munchen: 'munich', koln: 'cologne', prag: 'prague', moskau: 'moscow', bruegge: 'brugge', brugge: 'brugge', genua: 'genoa',
+  avan: 'ararat', // FC Avan Academy is the former name of FC Ararat-Armenia
+  marsella: 'marseille', copenhague: 'copenhagen', friburgo: 'freiburg', salzburgo: 'salzburg', praga: 'prague', belgrado: 'belgrade', atenas: 'athens', napoles: 'napoli', oporto: 'porto', brujas: 'brugge', lisboa: 'lisbon', estrasburgo: 'strasbourg', bolonia: 'bologna',
   florenz: 'fiorentina', sevilla: 'sevilla', glasgow: 'glasgow', eindhoven: 'psv', belgrad: 'belgrade', athen: 'athens',
 };
 
@@ -53,6 +55,18 @@ export function sameTeam(a: Pick<FootballTeam, 'name' | 'shortName'>, b: Pick<Fo
   return tokens(b.name).some((t) => left.has(t.slice(0, 5)));
 }
 
+/** Whole-name match, for names from different sources: one's significant words are all in the other ("Celta", "RC Celta de Vigo"). */
+export function sameName(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((name) => new Set(tokens(name.replace(/^at\. /i, 'Atletico ')).map((t) => t.slice(0, 5))));
+  const [short, long] = x.size <= y.size ? [x, y] : [y, x];
+  return short.size > 0 && [...short].every((t) => long.has(t));
+}
+
+/** How many sides of the fixture the names agree with (0-2). At one competition and time, one side is enough: a team plays one match. */
+export function sidesInCommon(fixture: Pick<FootballMatch, 'homeTeam' | 'awayTeam'>, home: string, away: string): number {
+  return Number(sameName(fixture.homeTeam.name, home)) + Number(sameName(fixture.awayTeam.name, away));
+}
+
 export function sameFixture(a: FootballMatch, b: FootballMatch): boolean {
   if (a.competition?.slug !== b.competition?.slug) return false;
   const drift = Math.abs(Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt));
@@ -63,6 +77,16 @@ export function sameFixture(a: FootballMatch, b: FootballMatch): boolean {
 function providerOf(m: FootballMatch): string {
   return m.sourceProvenance?.source ?? Object.keys(m.providerIds ?? {})[0] ?? '';
 }
+
+/**
+ * OpenLigaDB's LaLiga confuses the teams ("AFC Ajax" for Athletic, "SC Cambuur" for Osasuna) and puts whole rounds at one
+ * made-up time (measured 2026-12-10). It is not ingested any more; this keeps its stored rows out. The other two
+ * providers have every LaLiga match.
+ */
+export const isTrusted = (m: FootballMatch): boolean => !(m.competition?.slug === 'laliga' && providerOf(m) === 'openligadb');
+
+/** football-data.org writes "time to be confirmed" as midnight UTC. */
+export const isTimeUnknown = (m: Pick<FootballMatch, 'kickoffAt'>): boolean => /T00:00:00(\.000)?Z$/.test(m.kickoffAt);
 
 function providerRank(m: FootballMatch): number {
   const i = (PROVIDER_ORDER as readonly string[]).indexOf(providerOf(m));
@@ -108,6 +132,8 @@ export function mergeFixtureGroup(group: FootballMatch[], nowMs: number = Date.n
   const best = ordered.reduce((acc, m) => (claimStrength(m) > claimStrength(acc) ? m : acc), base);
   const merged: FootballMatch = {
     ...base,
+    // OpenLigaDB leaves wrong times uncorrected (Celje - Olympiacos, 2026-12-10): the last provider in order is the most exact.
+    kickoffAt: [...ordered].reverse().find((m) => !isTimeUnknown(m))?.kickoffAt ?? base.kickoffAt,
     providerIds: Object.assign({}, ...others.map((m) => m.providerIds ?? {}), base.providerIds ?? {}),
     competition: { ...base.competition, logo: base.competition?.logo ?? others.find((m) => m.competition?.logo)?.competition.logo ?? null },
     homeTeam: fillTeam(base.homeTeam, others.map((m) => m.homeTeam)),
@@ -131,7 +157,7 @@ export function mergeFixtureGroup(group: FootballMatch[], nowMs: number = Date.n
 export function mergeProviderMatches(matches: readonly FootballMatch[], nowMs: number = Date.now()): FootballMatch[] {
   const groups: FootballMatch[][] = [];
   for (const match of matches) {
-    if (!match) continue;
+    if (!match || !isTrusted(match)) continue;
     const group = groups.find((g) => providerOf(g[0]) !== providerOf(match) && !g.some((m) => providerOf(m) === providerOf(match)) && sameFixture(g[0], match));
     if (group) group.push(match);
     else groups.push([match]);

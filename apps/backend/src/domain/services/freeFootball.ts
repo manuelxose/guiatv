@@ -4,7 +4,7 @@
  * competition, this season, a slot long enough for a whole match, at match time, and no earlier airing of the same match.
  */
 export interface FootballAiring {
-  channel: { id: string; name: string; path: string; icon?: string; scope: 'national' | 'regional'; region?: string };
+  channel: { id: string; name: string; path: string; icon?: string; scope: 'national' | 'regional' | 'pay'; region?: string };
   title: string;
   description?: string;
   start: string;
@@ -28,9 +28,11 @@ const MAX_MATCH_MS = 240 * 60_000;
 /** shortcut: kick-offs from 11:00 to 22:59 in Madrid; widen it for a tournament played in America. */
 const FIRST_HOUR = 11;
 const LAST_HOUR = 22;
+/** shortcut: the federation leagues' rounds are from Friday to Sunday, and pay channels repeat them on the other days; a midweek round there is lost. */
+const isMidweek = (iso: string) => ['Mon', 'Tue', 'Wed', 'Thu'].includes(new Date(iso).toLocaleDateString('en-US', { timeZone: 'Europe/Madrid', weekday: 'short' }));
 const SAME_KICKOFF_MS = 45 * 60_000;
 
-const OTHER_SPORT = /sala\b|futsal|balon[cm]|basquet|basket|\bfiba\b|endesa|handbol|handball|vole[yi]|hockey|hoquei|hoqui|patines|padel|rugby|waterpolo|futbol playa|esports/;
+const OTHER_SPORT = /sala\b|futsal|balon[cm]|basquet|basket|\bfiba\b|endesa|handbol|handball|vole[yi]|hockey|hoquei|hoqui|patines|padel|dardos|darts|rugby|waterpolo|futbol playa|esports/;
 const NOT_A_MATCH = /resumen|mejores momentos|historia|clasicos|vintage|leyenda/;
 
 const COMPETITIONS: Array<[RegExp, string]> = [
@@ -67,6 +69,16 @@ const COMPETITIONS: Array<[RegExp, string]> = [
   [/^liga francesa|^ligue 1/, 'Liga francesa'],
   [/^copa de alemania|^dfb.pokal/, 'Copa de Alemania'],
   [/^bundesliga/, 'Bundesliga'],
+  [/^premier league/, 'Premier League'],
+  [/^(efl )?championship/, 'Championship'],
+  [/^(fa cup|copa de inglaterra)/, 'FA Cup'],
+  [/^(carabao cup|efl cup|copa de la liga inglesa)/, 'Carabao Cup'],
+  [/^serie a\b/, 'Serie A'],
+  [/^(coppa italia|copa de italia)/, 'Copa de Italia'],
+  [/^(liga portugal|liga portuguesa|primeira liga)/, 'Liga portuguesa'],
+  [/^eredivisie/, 'Eredivisie'],
+  [/^(liga saudi|saudi pro league)/, 'Liga Saudí'],
+  [/^liga argentina/, 'Liga argentina'],
   [/^copa de brasil/, 'Copa de Brasil'],
   [/^(copa )?libertadores/, 'Copa Libertadores'],
   [/^(copa )?sudamericana/, 'Copa Sudamericana'],
@@ -135,6 +147,7 @@ export function freeFootballMatches(airings: FootballAiring[]): FreeMatch[] {
     if (!match.season && match.competition === 'Copa del Rey' && !/mapfre/i.test(airing.title)) continue;
     // The club's channel shows its first teams' matches recorded, days later.
     if (airing.channel.id === 'real_madrid_tv' && !/^(Youth League|(Primera|Segunda) Federación)$/.test(match.competition)) continue;
+    if (airing.channel.scope === 'pay' && /Federación$/.test(match.competition) && isMidweek(airing.start)) continue;
     if (parsed.slice(0, index).some((other) => sameMatch(other.match, match) && ms(airing.start) >= ms(other.airing.end))) continue;
 
     const known = matches.find((other) => sameMatch(other.match, match));
@@ -143,9 +156,9 @@ export function freeFootballMatches(airings: FootballAiring[]): FreeMatch[] {
       matches.push({ match, result: { home, away, competition, round, start: airing.start, live, channels: [airing.channel] } });
       continue;
     }
-    // Two guides place the same match at different times: a national channel's time wins over a regional one's.
+    // Two guides place the same match at different times: a national channel's time wins.
     if (ms(airing.start) - ms(known.result.start) > SAME_KICKOFF_MS) {
-      if (airing.channel.scope === 'regional' || known.result.channels.some((channel) => channel.scope === 'national')) continue;
+      if (airing.channel.scope !== 'national' || known.result.channels.some((channel) => channel.scope === 'national')) continue;
       Object.assign(known.result, { start: airing.start, channels: [] });
     }
     known.result.live ||= match.live;

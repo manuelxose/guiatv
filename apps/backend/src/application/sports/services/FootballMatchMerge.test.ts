@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FootballMatch } from '../../../domain/sports/football/types';
-import { boundLive, mergeProviderMatches, sameTeam } from './FootballMatchMerge';
+import { boundLive, mergeProviderMatches, sameTeam, sidesInCommon } from './FootballMatchMerge';
 
 const NOW = Date.parse('2026-11-09T10:00:00Z');
 
@@ -9,7 +9,7 @@ function m(source: string, id: string, home: string, away: string, kickoffAt: st
   const team = (name: string) => ({ id: `${source}:${name}`, slug: name.toLowerCase().replace(/\W+/g, '-'), name, aliases: [], providerIds: { [source]: name }, crest: null, lastUpdatedAt: '' });
   return {
     id, slug: `${home}-${away}`.toLowerCase().replace(/\W+/g, '-'), providerIds: { [source]: id },
-    competition: { id: 'catalog:laliga', slug: 'laliga', name: 'LaLiga' },
+    competition: { id: 'catalog:test', slug: 'test', name: 'Test' },
     kickoffAt, status: 'scheduled', homeTeam: team(home), awayTeam: team(away), score: { home: null, away: null },
     broadcasts: [], sourceProvenance: { source, confidence: 'high' }, lastUpdatedAt: '2026-10-01T00:00:00Z', ...extra,
   } as FootballMatch;
@@ -73,4 +73,27 @@ test('a provider minute beats a clock-inferred live, and no provider is promoted
   const [solo] = mergeProviderMatches([m('openligadb', '3', 'X', 'Y', '2026-11-12T20:00:00Z')], NOW);
   assert.equal(solo.status, 'scheduled');
   assert.equal('minute' in solo, false);
+});
+
+test("OpenLigaDB's LaLiga, with its wrong teams, is never served; its other competitions are", () => {
+  const laliga = { competition: { id: 'catalog:laliga', slug: 'laliga', name: 'LaLiga' } } as Partial<FootballMatch>;
+  const wrong = m('openligadb', '1', 'SC Cambuur', 'Elche CF', '2026-12-06T14:30:00Z', laliga);
+  const right = m('football-data-org', '2', 'CA Osasuna', 'Elche CF', '2026-12-06T13:00:00Z', laliga);
+  assert.deepEqual(mergeProviderMatches([wrong, right], NOW).map((x) => x.id), ['2']);
+  assert.equal(mergeProviderMatches([m('openligadb', '3', 'A', 'B', '2026-12-06T14:30:00Z')], NOW).length, 1);
+});
+
+test('the most exact provider gives the time, unless it does not know it yet', () => {
+  const rough = m('openligadb', '1', 'NK Celje', 'Olympiakos', '2026-12-10T20:00:00Z');
+  const exact = m('football-data-org', '2', 'NK Celje', 'Olympiakos', '2026-12-10T17:45:00Z');
+  assert.equal(mergeProviderMatches([rough, exact], NOW)[0].kickoffAt, '2026-12-10T17:45:00Z');
+  const early = m('openligadb', '1', 'NK Celje', 'Olympiakos', '2026-12-10T01:00:00Z');
+  assert.equal(mergeProviderMatches([early, { ...exact, kickoffAt: '2026-12-10T00:00:00Z' }], NOW)[0].kickoffAt, '2026-12-10T01:00:00Z');
+});
+
+test('sidesInCommon compares whole names: "Real" alone never joins two clubs', () => {
+  const real = m('football-data-org', '1', 'Real Sociedad de Futbol', 'Club Atletico de Madrid', '2026-12-13T13:00:00Z');
+  assert.equal(sidesInCommon(real, 'Real Sociedad', 'Atlético de Madrid'), 2);
+  assert.equal(sidesInCommon(real, 'Real Betis', 'At. Madrid'), 1);
+  assert.equal(sidesInCommon(real, 'Real Madrid', 'Sevilla'), 0);
 });

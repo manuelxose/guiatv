@@ -159,6 +159,7 @@ export const createFootballRoutes = (controller: FootballController, authService
 
   router.get('/teams/:slug', asyncHandler(controller.teamDetail.bind(controller)));
 
+  router.get('/on-tv', asyncHandler(controller.onTv.bind(controller)));
   router.get('/news', asyncHandler(controller.news.bind(controller)));
   router.get('/search', asyncHandler(controller.search.bind(controller)));
 

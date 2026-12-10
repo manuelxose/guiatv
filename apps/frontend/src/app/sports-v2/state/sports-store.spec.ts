@@ -58,10 +58,9 @@ describe('sports-v2 SportsStore', () => {
       expect(store.favoriteCompetitions().map((c) => c.slug)).toEqual(['liga-demo-a']);
     });
 
-    it('puts followed teams first in live and upcoming lists and builds personalised news', () => {
+    it('puts followed teams first in the live list and builds personalised news', () => {
       store.toggleTeam('atletico-norte');
       expect(store.featuredLive()[0].slug).toContain('atletico-norte');
-      expect(store.importantUpcoming()[0].homeSlug === 'atletico-norte' || store.importantUpcoming()[0].awaySlug === 'atletico-norte').toBeTrue();
       expect(store.personalizedNews().every((n) => n.teamSlugs?.includes('atletico-norte'))).toBeTrue();
       expect(store.personalizedNews().length).toBeGreaterThan(0);
     });

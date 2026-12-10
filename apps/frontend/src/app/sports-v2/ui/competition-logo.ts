@@ -9,7 +9,7 @@ import { Sv2IconComponent } from './icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (url() && !failed()) {
-      <img [src]="url()" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" (error)="failed.set(true)" />
+      <img [src]="url()" alt="" width="32" height="32" loading="lazy" decoding="async" referrerpolicy="no-referrer" (error)="failed.set(true)" />
     } @else {
       <app-sv2-icon name="trophy" />
     }

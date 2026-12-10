@@ -2,6 +2,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { dayKey } from '../domain/calendar';
 import { Match, NewsItem, SiteResult, SportsSnapshot } from '../domain/models';
+import { OnTvDay } from '../domain/on-tv';
 import { buildDemoSnapshot } from './demo-fixtures';
 
 /** Injectable clock so day navigation and tests are deterministic. */
@@ -19,6 +20,10 @@ export abstract class FootballData {
   abstract load(): Promise<SportsSnapshot>;
   /** Currently-live matches as reported by the provider. */
   liveUpdates(): Promise<readonly Match[]> {
+    return Promise.resolve([]);
+  }
+  /** The week from today with the Spanish channels of each match. */
+  onTv(): Promise<readonly OnTvDay[]> {
     return Promise.resolve([]);
   }
   /** Fixtures for one day outside the preloaded window. */
