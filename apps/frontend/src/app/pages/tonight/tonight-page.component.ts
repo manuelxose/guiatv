@@ -12,6 +12,7 @@ import { APP_PATHS } from '../../config/route-map';
 import { TV_SECTION_LINKS } from '../../config/tv-section-nav';
 import { MetaService } from '../../services/meta.service';
 import { generateBreadcrumbSchema, generateItemListSchema, serializeJsonLd } from '../../utils/utils';
+import { EmbedSnippetComponent } from '../embed-page/embed-snippet.component';
 import { ProgrammeCardComponent } from './programme-card.component';
 import { BASE_URL, PageState, dayText, factsLine, hhmm, markWithoutContent, pageState, sentence } from './tonight-page.utils';
 
@@ -23,7 +24,7 @@ type TonightView = Pick<TonightDTO, 'date'> & Partial<TonightDTO> & Partial<Toni
 @Component({
   selector: 'app-tonight-page',
   standalone: true,
-  imports: [RouterModule, PanelShellComponent, PanelNavComponent, FaqSectionComponent, ProgrammeCardComponent],
+  imports: [RouterModule, PanelShellComponent, PanelNavComponent, FaqSectionComponent, ProgrammeCardComponent, EmbedSnippetComponent],
   templateUrl: './tonight-page.component.html',
   styleUrls: ['../content-page/content-page.component.scss', './tonight-page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

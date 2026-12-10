@@ -42,6 +42,16 @@ test('F1: tonight pages answer 200, 404, 503 and 301 as their data says', { time
       assert.match(page.html, /"@type":"ItemList"/, path);
     }
 
+    // F4: the widget for other sites: in the HTML, frameable, never indexed and without the rest of the evening.
+    const widget = await fetch(`${ssr.origin}/embed/esta-noche`);
+    const html = await widget.text();
+    assert.equal(widget.status, 200);
+    assert.ok(html.includes('El hormiguero'));
+    assert.ok(html.includes('"items":[]'));
+    assert.equal(widget.headers.get('content-security-policy'), 'frame-ancestors *');
+    assert.equal(widget.headers.get('x-frame-options'), null);
+    assert.ok(widget.headers.get('x-robots-tag').includes('noindex'));
+
     assert.equal((await get('/canales/telemadrid/esta-noche')).status, 404);
     assert.equal((await get(`/programacion-tv/peliculas/${day(9)}`)).status, 404);
     assert.equal((await get('/programacion-tv/peliculas/accion')).status, 404);

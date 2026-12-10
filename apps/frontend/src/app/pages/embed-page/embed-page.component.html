@@ -12,6 +12,7 @@
     <nav class="embed-doc__jump" aria-label="En esta página">
       <a href="/embed#vista-previa">Vista previa</a>
       <a href="/embed#insertar">Insertar</a>
+      <a href="/embed#listas">Listas compactas</a>
       <a href="/embed#parametros">Parámetros</a>
       <a href="/embed#api">API</a>
     </nav>
@@ -81,6 +82,17 @@
       Los iframes que ya usaban <code>/embed/programacion</code> siguen funcionando con sus parámetros de siempre y ahora
       muestran esta parrilla. Al pulsar un programa, su ficha se abre dentro del widget; los enlaces a Guía TV se abren en una pestaña nueva, así que nadie sale de tu página.
     </p>
+  </section>
+
+  <section class="embed-doc__section" id="listas" aria-labelledby="lists-title">
+    <div class="embed-doc__section-head">
+      <h2 id="lists-title">Listas compactas</h2>
+      <p>Para una barra lateral o un artículo. No tienen opciones y se ven sin JavaScript.</p>
+    </div>
+    <h3 class="embed-doc__table-title">Esta noche en TV</h3>
+    <app-embed-snippet name="Esta noche en TV" [path]="appPaths.embedTonight" [source]="appPaths.tonight" [height]="460" />
+    <h3 class="embed-doc__table-title">Fútbol en abierto en TV</h3>
+    <app-embed-snippet name="Fútbol en abierto en TV" [path]="appPaths.embedFreeFootball" [source]="appPaths.freeFootball" [height]="480" />
   </section>
 
   <section class="embed-doc__section" id="parametros" aria-labelledby="params-title">

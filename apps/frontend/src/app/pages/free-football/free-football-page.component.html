@@ -70,8 +70,7 @@
 
       <section class="ct__sec" aria-labelledby="ff-embed">
         <div class="ct__sec-h"><h2 id="ff-embed">Pon esta tabla en tu web</h2></div>
-        <p class="rp__text">Copia este código. La tabla es gratuita y se actualiza sola. <a [href]="appPaths.embedFreeFootball" target="_blank" rel="noopener">Ver cómo queda</a></p>
-        <pre class="ff__code" tabindex="0" aria-label="Código para insertar la tabla"><code>{{ embedCode }}</code></pre>
+        <app-embed-snippet name="Fútbol en abierto en TV" [path]="appPaths.embedFreeFootball" [source]="appPaths.freeFootball" [height]="480" />
       </section>
 
       <app-faq-section [items]="faq()" heading="Preguntas frecuentes sobre el fútbol en abierto"></app-faq-section>

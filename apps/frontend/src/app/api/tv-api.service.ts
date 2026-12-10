@@ -201,6 +201,14 @@ export class TvApiService {
     return this.cachedGet('/tv/tonight', '/tv/tonight', undefined, 60_000);
   }
 
+  /** F4: only the main programme of the first six national channels (La 1 to La Sexta): the widget must not carry the whole evening (68 KB). */
+  getTonightMain(): Observable<ApiResponse<TonightDTO>> {
+    return this.cachedGet<ApiResponse<TonightDTO>>('/tv/tonight:main', '/tv/tonight', undefined, 60_000, (response) =>
+      response.data
+        ? { ...response, data: { ...response.data, channels: response.data.channels.filter((c) => c.scope === 'national').slice(0, 6).map((c) => ({ ...c, items: [] })) } }
+        : response);
+  }
+
   /** F1: the evening of one national channel; fails with 404 for any other. */
   getTonightChannel(slug: string): Observable<ApiResponse<TonightChannelPageDTO>> {
     const path = `/tv/tonight/${encodeURIComponent(slug)}`;

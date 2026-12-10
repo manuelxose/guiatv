@@ -1,0 +1,18 @@
+// The small server-rendered widgets. Fixed light colours: the frame cannot know the theme of the page around it.
+main {
+  --ff-line: #d9dce1;
+  --ff-muted: #5b6270;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  overflow: auto;
+  padding: 12px;
+  background: #fff;
+  color: #16181d;
+}
+h1, p { margin: 0; }
+h1 { font-size: 1.1rem; }
+p { font-size: .875rem; }
+a { color: inherit; text-decoration: underline; }

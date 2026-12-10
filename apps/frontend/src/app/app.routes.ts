@@ -306,6 +306,11 @@ export const routes: Routes = [
     data: { layout: 'minimal-shell' },
   },
   {
+    path: 'embed/esta-noche',
+    loadComponent: () => import('./pages/tonight/embed-tonight.component').then((m) => m.EmbedTonightComponent),
+    data: { layout: 'minimal-shell' },
+  },
+  {
     path: 'embed/futbol-en-abierto',
     loadComponent: () => import('./pages/free-football/embed-free-football.component').then((m) => m.EmbedFreeFootballComponent),
     data: { layout: 'minimal-shell' },

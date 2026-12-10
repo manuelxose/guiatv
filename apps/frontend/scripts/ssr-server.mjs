@@ -90,7 +90,7 @@ const KNOWN_ROUTES = [
   /^\/comparador-streaming$/,
   /^\/developers$/,
   /^\/embed$/,
-  /^\/embed\/(programacion|futbol-en-abierto)$/,
+  /^\/embed\/(programacion|esta-noche|futbol-en-abierto)$/,
   /^\/tendencias$/,
   /^\/informes\/tdt\/\d{4}-\d{2}$/,
   /^\/sobre-nosotros$/,
@@ -113,10 +113,10 @@ const NOINDEX_ROUTES = [
   /^\/(?:iniciar-sesion|registro|perfil|mi-cuenta|comunidad|para-ti|admin)(?:\/.*)?$/,
   /^\/contenido\/[^/]+$/,
   // Iframe widgets for third-party sites, never a search result.
-  /^\/embed\/(programacion|futbol-en-abierto)$/,
+  /^\/embed\/(programacion|esta-noche|futbol-en-abierto)$/,
 ];
 // The only pages other sites may frame (the widgets); everything else stays SAMEORIGIN.
-const FRAMEABLE_PATHS = ['/embed/programacion', '/embed/futbol-en-abierto'];
+const FRAMEABLE_PATHS = ['/embed/programacion', '/embed/esta-noche', '/embed/futbol-en-abierto'];
 
 function isKnownRoute(url) {
   const path = url.split('?')[0].split('#')[0];

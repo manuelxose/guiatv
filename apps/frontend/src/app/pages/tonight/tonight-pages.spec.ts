@@ -9,6 +9,7 @@ import { TvApiService } from '../../api/tv-api.service';
 import { PanelNavComponent } from '../../components/panel-nav/panel-nav.component';
 import { PanelShellComponent } from '../../components/panel-shell/panel-shell.component';
 import { MetaService } from '../../services/meta.service';
+import { EmbedTonightComponent } from './embed-tonight.component';
 import { FilmsPageComponent } from './films-page.component';
 import { TonightPageComponent } from './tonight-page.component';
 
@@ -152,5 +153,23 @@ describe('FilmsPageComponent', () => {
     const { tags } = render(FilmsPageComponent, { date: '2027-01-01' }, { getFilms: notFound });
 
     expect(tags()).toEqual(jasmine.objectContaining({ httpStatus: 404, canonicalUrl: null }));
+  });
+});
+
+describe('EmbedTonightComponent', () => {
+  it('lists the main programme of each channel, with links that leave the frame', () => {
+    const { host, links, tags } = render(EmbedTonightComponent, {}, { getTonightMain: () => of({ data: { date: '2026-12-10', channels: [antena3, beMad] } }) });
+
+    expect(Array.from(host.querySelectorAll('li')).map((li) => [li.querySelector('time'), li.querySelector('strong'), li.querySelector('small')].map((e) => e!.textContent))).toEqual([['21:45', 'El hormiguero', 'Antena 3'], ['22:00', 'Predators', 'BE MAD']]);
+    expect(links()).toEqual(['/canales/antena-3/esta-noche', '/canales/be-mad/esta-noche', '/programacion-tv/esta-noche']);
+    expect(Array.from(host.querySelectorAll('a')).every((a) => a.target === '_blank')).toBeTrue();
+    expect(tags().robots).toBe('noindex, follow');
+  });
+
+  it('is unavailable when the API fails', () => {
+    const { host, meta } = render(EmbedTonightComponent, {}, { getTonightMain: outage });
+
+    expect(meta.markUnavailable).toHaveBeenCalled();
+    expect(host.textContent).toContain('Ahora no podemos mostrar la programación.');
   });
 });

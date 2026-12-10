@@ -65,7 +65,7 @@ describe('FreeFootballPageComponent', () => {
 
     expect(host.querySelector('.ct__intro p')!.textContent).toContain('el C - Z en GOL (21:00) y 1 más.');
     expect(host.querySelector('.rp__table tbody')!.textContent).toContain('LaLiga Hypermotion y Copa de Alemania');
-    expect(host.querySelector('.ff__code')!.textContent).toContain('rel="nofollow"');
+    expect(host.querySelector('app-embed-snippet pre')!.textContent).toContain('rel="nofollow"');
   });
 
   it('is unavailable, not empty, when the API fails', () => {
