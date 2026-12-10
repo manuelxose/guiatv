@@ -116,6 +116,31 @@ describe('AffiliateImpressionDirective', () => {
     expect(trackImpressions).not.toHaveBeenCalled();
   });
 
+  it('keeps its observer when the template passes an equal context as a new object', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.context = { ...CONTEXT };
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    expect(FakeIntersectionObserver.instances.length).toBe(1);
+    expect(FakeIntersectionObserver.instances[0].disconnect).not.toHaveBeenCalled();
+  });
+
+  it('observes again when the element is reused for another offer', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    FakeIntersectionObserver.instances[0].trigger(true);
+
+    fixture.componentInstance.offer = { ...OFFER, offerId: 'offer-2' };
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    FakeIntersectionObserver.instances[1].trigger(true);
+
+    expect(trackImpressions.calls.allArgs().map(([[impression]]) => impression.offerId)).toEqual(['offer-1', 'offer-2']);
+  });
+
   it('does nothing during SSR — no observer is created and nothing is tracked', () => {
     TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
     const fixture = TestBed.createComponent(HostComponent);

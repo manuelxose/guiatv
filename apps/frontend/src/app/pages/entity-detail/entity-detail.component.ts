@@ -1,6 +1,6 @@
 import { CommonModule, isPlatformServer } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, DestroyRef, Injector, OnInit, PLATFORM_ID, RESPONSE_INIT, afterNextRender, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, Injector, OnInit, PLATFORM_ID, RESPONSE_INIT, TransferState, afterNextRender, inject, makeStateKey } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,6 +24,8 @@ import { broadcastDisplay, buildMovieSchema, ENTITY_CANONICAL_PATH, formatRuntim
 const SITE = 'https://guiaprogramaciontv.com';
 /** The relative times on the page are re-measured this often in the browser (never on the server: a timer would hold the render). */
 const TICK_MS = 30_000;
+/** Path the server rendered with the catalogue page. Angular transfers no error responses, so the browser would ask again and redraw the page. */
+const LEGACY_PATH = makeStateKey<string>('entity-legacy-path');
 
 @Component({
   selector: 'app-entity-detail',
@@ -185,6 +187,7 @@ export class EntityDetailComponent implements OnInit {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly server = isPlatformServer(inject(PLATFORM_ID));
+  private readonly transferState = inject(TransferState);
   entity?: PublicEntity;
   legacy = false;
   loading = true;
@@ -226,14 +229,23 @@ export class EntityDetailComponent implements OnInit {
         this.loading = true;
         this.unavailable = false;
         this.structuredData = null;
+        const path = this.router.url.split(/[?#]/)[0];
+        if (hydrating && this.transferState.get(LEGACY_PATH, '') === path) {
+          this.transferState.remove(LEGACY_PATH);
+          hydrating = false;
+          this.loading = false;
+          this.legacy = true;
+          return EMPTY;
+        }
         if (!hydrating) this.setMeta('Ficha - Guía TV', null);
         hydrating = false;
         return this.http.get<{ success: boolean; data: PublicEntity }>(`${environment.API_BASE_URL}/entities/resolve`, {
-          params: { path: this.router.url.split(/[?#]/)[0], redirect: 'false' },
+          params: { path, redirect: 'false' },
         }).pipe(catchError((error: HttpErrorResponse) => {
           this.loading = false;
           if (error.status === 404 && error.error?.error?.code === 'ENTITY_PUBLIC_READ_DISABLED' && this.route.snapshot.data['contentType']) {
             this.legacy = true;
+            if (this.server) this.transferState.set(LEGACY_PATH, path);
           } else {
             this.fail([400, 404, 410].includes(error.status) ? error.status : 503);
           }

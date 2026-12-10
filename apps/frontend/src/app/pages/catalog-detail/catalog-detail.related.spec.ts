@@ -6,6 +6,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { of } from 'rxjs';
 import { CatalogItem, CatalogService } from '../../services/catalog.service';
 import { CatalogDetailComponent } from './catalog-detail.component';
+import { renderDeferred } from '../../testing/render-deferred';
 
 // M10-B: the "Relacionados" rail of a work page links only the verified, indexable works the API returns.
 const work = (over: Partial<CatalogItem> = {}): CatalogItem => ({
@@ -43,8 +44,9 @@ describe('CatalogDetailComponent: M10-B related works', () => {
   }
   const hrefs = (el: HTMLElement) => Array.from(el.querySelectorAll('#similares a[href]')).map((a) => a.getAttribute('href'));
 
-  it('renders the API related works as plain anchors to their canonical paths, never a popular-titles query', () => {
+  it('renders the API related works as plain anchors to their canonical paths, never a popular-titles query', async () => {
     const { fixture, query } = render(work(), [related(2, 'malcolm'), related(3, 'friends'), related(4, 'seinfeld')]);
+    await renderDeferred(fixture);
     expect(query).not.toHaveBeenCalled();
     expect(hrefs(fixture.nativeElement)).toContain('/series/malcolm');
     expect(hrefs(fixture.nativeElement)).toContain('/series/friends');
@@ -96,8 +98,9 @@ describe('CatalogDetailComponent: C3 related programmes', () => {
   }
   const hrefs = (el: HTMLElement) => Array.from(el.querySelectorAll('#similares a[href]')).map((a) => a.getAttribute('href'));
 
-  it('renders the related programmes the API returns, linking their programme pages', () => {
+  it('renders the related programmes the API returns, linking their programme pages', async () => {
     const { fixture, query } = render([tile('el-intermedio'), tile('la-revuelta'), tile('late-xou')]);
+    await renderDeferred(fixture);
     expect(fixture.nativeElement.querySelector('#fd-related')?.textContent).toContain('Programas parecidos');
     expect(hrefs(fixture.nativeElement)).toEqual(['/programas/el-intermedio', '/programas/la-revuelta', '/programas/late-xou']);
     expect(query).not.toHaveBeenCalled();

@@ -7,6 +7,7 @@ import { Meta } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { CatalogItem, CatalogService } from '../../services/catalog.service';
 import { CatalogDetailComponent } from './catalog-detail.component';
+import { renderDeferred } from '../../testing/render-deferred';
 
 // M09-B: a /programas/ page declares the canonical and robots of its API payload (backend ProgrammeSeoPolicy).
 const programme = (over: Partial<CatalogItem> = {}): CatalogItem => ({
@@ -124,9 +125,10 @@ describe('CatalogDetailComponent: M09-B programme SEO signals', () => {
     fixture.destroy();
   });
 
-  it('lists the latest ended broadcasts with their day, time and channel link; no section without any', () => {
+  it('lists the latest ended broadcasts with their day, time and channel link; no section without any', async () => {
     const past = (start: string, title = 'El hormiguero') => ({ channelId: 'antena3', channelNormalizedName: 'antena-3', channelName: 'Antena 3', start, end: start, title, catalogId: `program:${start}`, detailPath: '/contenido/x' });
     const fixture = render(programme({ contentType: 'program', tmdbId: undefined, title: 'El hormiguero', pastAirings: [past('2026-12-01T20:45:00.000Z'), past('2026-11-30T20:45:00.000Z', 'El hormiguero: especial')] }), '/programas/el-hormiguero');
+    await renderDeferred(fixture);
     const items = Array.from(fixture.nativeElement.querySelectorAll('#ultimas-emisiones li')) as HTMLElement[];
     expect(fixture.nativeElement.querySelector('#fd-past')?.textContent.trim()).toBe('Últimas emisiones de El hormiguero');
     expect(items.length).toBe(2);

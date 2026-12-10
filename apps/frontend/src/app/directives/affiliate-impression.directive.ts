@@ -36,8 +36,14 @@ export class AffiliateImpressionDirective implements OnChanges, OnDestroy {
 
   private observer?: IntersectionObserver;
   private fired = false;
+  private observedKey = '';
 
   ngOnChanges(): void {
+    // Templates pass `impressionContext()`, a new object on every change detection. Observing again for an equal one
+    // looped for ever: a new observer always calls back, its callback runs change detection, and that brings a new object.
+    const key = JSON.stringify([this.offer?.offerId, this.context]);
+    if (key === this.observedKey) return;
+    this.observedKey = key;
     // A recycled node (trackBy reuse) can be handed a new offer for the same
     // element — allow a fresh impression for the new offer.
     this.fired = false;

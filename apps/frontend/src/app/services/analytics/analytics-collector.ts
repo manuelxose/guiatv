@@ -118,7 +118,8 @@ export class AnalyticsCollector implements OnDestroy {
 
   private applyGa4(): void {
     if (this.unmeasured || this.consent.state !== 'granted' || this.configState !== 'ready' || !this.ga4Id) return;
-    this.ga4.enable(this.ga4Id, this.lastPageViewPath || '/', this.landingReferrer);
+    // The config can answer before the router does: the landing view then went to GA4 as "/" whatever the page was.
+    this.ga4.enable(this.ga4Id, this.lastPageViewPath || sanitizePath(this.document.location?.pathname) || '/', this.landingReferrer);
     if (this.lastPageViewPath) this.ga4.pageView(this.lastPageViewPath, this.currentTitle());
   }
 

@@ -62,7 +62,7 @@
     <!-- Hero: backdrop (when there is one), poster, title, facts and the main actions. -->
     <header class="fd__hero" [class.fd__hero--art]="content.backdrop || content.poster || content.image">
       @if (content.backdrop || content.poster || content.image) {
-      <img class="fd__backdrop" [src]="backdropUrl(content.backdrop || content.poster?.url || content.image || '')" alt="" decoding="async" />
+      <img class="fd__backdrop" [src]="backdropUrl(content.backdrop || content.poster?.url || content.image || '')" alt="" fetchpriority="high" decoding="async" />
       }
       <div class="fd__hero-body">
         <!-- C2: our own copy of the programme image (A7) first, with its real dimensions; the API's image only without one. -->
@@ -156,6 +156,7 @@
 
     @if (content.pastAirings?.length) {
     <section id="ultimas-emisiones" class="fd__anchor" aria-labelledby="fd-past">
+    @defer (on immediate; hydrate on viewport) {
       <h2 id="fd-past" class="fd__h2">Últimas emisiones de {{ content.title }}</h2>
       <ol class="fd__past">
         @for (airing of content.pastAirings; track airing.catalogId) {
@@ -166,6 +167,7 @@
         </li>
         }
       </ol>
+    }
     </section>
     }
 
@@ -195,6 +197,7 @@
 
     @if (content.cast?.length) {
     <section id="reparto" class="fd__anchor" aria-labelledby="fd-cast">
+    @defer (on immediate; hydrate on viewport) {
       <h2 id="fd-cast" class="fd__h2">Reparto de {{ content.title }}</h2>
       @if (content.director) {<p class="fd__note">Dirección: <strong>{{ content.director }}</strong></p>}
       <ul class="fd__cast">
@@ -206,11 +209,13 @@
         </li>
         }
       </ul>
+    }
     </section>
     }
 
     @if (schedule.channel.length) {
     <section id="en-el-canal" class="fd__anchor" aria-labelledby="channel-programmes-heading">
+    @defer (on immediate; hydrate on viewport) {
       <div class="fd__sec-head">
         <h2 id="channel-programmes-heading" class="fd__h2">Qué más echan en {{ content.channel?.name || 'este canal' }}</h2>
         @if (content.channel?.id) {<a [routerLink]="channelCanonicalPath(content.channel, content.channel!.id)">Programación completa ›</a>}
@@ -228,15 +233,18 @@
         </a>
         }
       </div>
+    }
     </section>
     }
 
     @if (relatedTiles.length) {
     <section id="similares" class="fd__anchor" aria-labelledby="fd-related">
+    @defer (on immediate; hydrate on viewport) {
       <h2 id="fd-related" class="fd__h2">{{ content.contentType === 'program' ? 'Programas parecidos' : 'Si te gusta ' + content.title }}</h2>
       <div class="fd__grid">
         @for (rel of relatedTiles; track rel.catalogId) {<app-panel-tile [item]="rel" [variant]="rel.source === 'tmdb' ? 'poster' : 'tv'"></app-panel-tile>}
       </div>
+    }
     </section>
     }
 

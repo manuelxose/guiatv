@@ -6,7 +6,8 @@
   gap: 22px;
   container-type: inline-size;
 
-  section {
+  section,
+  .cp__part {
     display: grid;
     gap: 10px;
   }

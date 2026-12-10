@@ -69,8 +69,9 @@ describe('TvApiService hand-off to the browser', () => {
 
 describe('TvApiService channel directory', () => {
   it('hands the browser channel identities only, never the airings of every channel (2.3 MB per channel page)', async () => {
+    const la1 = { id: 'la_1', name: 'La 1', normalizedName: 'la_1', icon: '/la_1.webp', group: 'tdt', access: 'free' };
     const full = { success: true, data: { date: '20261202', channels: [
-      { channel: { id: 'la_1', name: 'La 1' }, counts: { total: 30, live: 1, tonight: 4 }, current: { id: 'x' }, next: { id: 'y' }, tonight: [{ id: 'z' }] },
+      { channel: { ...la1, aliases: ['la1'], sourceIds: ['LA1.es'] }, counts: { total: 30, live: 1, tonight: 4 }, current: { id: 'x' }, next: { id: 'y' }, tonight: [{ id: 'z' }] },
     ], meta: { total: 1 } } };
     const get = jasmine.createSpy('get').and.returnValue(of(full));
     TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }, { provide: ApiClientService, useValue: { get } }] });
@@ -79,7 +80,7 @@ describe('TvApiService channel directory', () => {
 
     const result = await lastValueFrom(service.getTvReadChannelDirectory());
 
-    const slim = { channel: { id: 'la_1', name: 'La 1' }, counts: { total: 30, live: 1, tonight: 4 } };
+    const slim = { channel: la1, counts: { total: 30, live: 1, tonight: 4 } };
     expect(result.data?.channels).toEqual([slim] as never);
     expect(get).toHaveBeenCalledOnceWith('/tv/read/channels', { date: 'today' }, { transferCache: false });
     expect((state.get(makeStateKey<any>('tv-api-v2:/tv/read/channels:directory:today'), null) as any).data.channels).toEqual([slim]);

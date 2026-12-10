@@ -147,23 +147,28 @@
 
       @if (tonight().length) {
       <section class="home__module" aria-labelledby="home-tonight">
+      @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-tonight">Qué ponen esta noche en televisión</h2><a [routerLink]="appPaths.tonight">Esta noche en todos los canales ›</a></div>
         <div class="home__grid">
           @for (item of tonight().slice(0, 8); track $index) {<app-panel-tile [item]="item"></app-panel-tile>}
         </div>
+      }
       </section>
       }
 
       @if (tvMovies().length) {
       <section class="home__module" aria-labelledby="home-films">
+      @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-films">Películas hoy en TV</h2><a [routerLink]="appPaths.movies">Todas las películas en TV ›</a></div>
         <div class="home__grid">
           @for (item of tvMovies(); track $index) {<app-panel-tile [item]="item"></app-panel-tile>}
         </div>
+      }
       </section>
       }
 
       <section class="home__module" aria-labelledby="home-football">
+      @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-football">Partidos de hoy y dónde verlos</h2><a [routerLink]="appPaths.sports">Todos los partidos ›</a></div>
         @if (todaysMatches().length) {
         <div class="home__grid home__grid--wide">
@@ -182,10 +187,12 @@
           <span>Partidos en directo, horarios, competiciones y el canal que emite cada partido.</span>
         </a>
         }
+      }
       </section>
 
       @if (channelRows().length) {
       <section class="home__module" aria-labelledby="home-channels">
+      @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-channels">Programación de los canales de TV</h2><a [routerLink]="appPaths.channels">Todos los canales ›</a></div>
         <div class="home__grid">
           @for (row of channelRows(); track row.path) {
@@ -204,6 +211,7 @@
           </a>
           }
         </div>
+      }
       </section>
       }
 
@@ -228,6 +236,7 @@
 
       @if (featuredPlatforms().length) {
       <section class="home__module" aria-labelledby="home-platforms">
+      @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-platforms">Plataformas de streaming en España</h2><a [routerLink]="appPaths.platforms">Comparar plataformas ›</a></div>
         <div class="home__grid">
           @for (platform of featuredPlatforms(); track trackByPlatform($index, platform)) {
@@ -237,11 +246,13 @@
           </a>
           }
         </div>
+      }
       </section>
       }
 
       @if (guidePosts().length) {
       <section class="home__module" aria-labelledby="home-guides">
+      @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-guides">Guías para elegir qué y dónde ver</h2><a [routerLink]="appPaths.blog">Todas las guías ›</a></div>
         <div class="home__grid home__grid--wide">
           @for (post of guidePosts(); track post.id) {
@@ -252,15 +263,18 @@
           </a>
           }
         </div>
+      }
       </section>
       }
 
       @if (trendingItems().length) {
       <section class="home__module" aria-labelledby="home-trending">
+      @defer (on immediate; hydrate on viewport) {
         <div class="home__sec-h"><h2 id="home-trending">Lo más visto del catálogo ahora</h2><a [routerLink]="appPaths.stats">Ver tendencias ›</a></div>
         <div class="home__grid">
           @for (item of trendingItems(); track $index) {<app-panel-tile [item]="item" variant="poster"></app-panel-tile>}
         </div>
+      }
       </section>
       }
 

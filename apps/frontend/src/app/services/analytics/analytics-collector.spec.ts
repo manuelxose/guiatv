@@ -251,6 +251,17 @@ describe('AnalyticsCollector (lazy, consent-aware collector)', () => {
     discardPeriodicTasks();
   }));
 
+  it('gives GA4 the address of the landing page when the config answers before the router', fakeAsync(() => {
+    configBody = { success: true, data: { enabled: true, ga4: { enabled: true, measurementId: 'G-TEST1234' } } };
+    const { service, ga4 } = setup('granted');
+    service.init();
+    flushMicrotasks();
+    expect(location.pathname).not.toBe('/');
+    expect(ga4.enable).toHaveBeenCalledWith('G-TEST1234', location.pathname, undefined);
+    service.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
   it('does not measure admin pages', fakeAsync(() => {
     const { service } = setup('granted');
     service.init();

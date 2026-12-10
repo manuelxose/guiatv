@@ -66,9 +66,29 @@
     <!-- Critical CSS inline (estilos mínimos para above-the-fold, respetan tema) -->
     <style>
       /* Critical CSS - Evita FOUC */
+      /* Shown until Inter arrives: the device's own font scaled to Inter's width and height (measured on a channel page),
+         so lines do not wrap again at the swap (0.11 of CLS there). Here because the critical-CSS step leaves local() faces out. */
+      @font-face {
+        font-family: 'Inter Fallback';
+        font-weight: 400;
+        src: local('Arial'), local('Roboto');
+        size-adjust: 105.5%;
+        ascent-override: 91.8%;
+        descent-override: 22.9%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: 'Inter Fallback';
+        font-weight: 700;
+        src: local('Arial Bold'), local('Roboto Bold');
+        size-adjust: 101.9%;
+        ascent-override: 95.1%;
+        descent-override: 23.7%;
+        line-gap-override: 0%;
+      }
       body {
         margin: 0;
-        font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif;
+        font-family: 'Inter', 'Inter Fallback', system-ui, -apple-system, Segoe UI, sans-serif;
         background: #fdfdfd;
         min-height: 100vh;
         color: #121212;

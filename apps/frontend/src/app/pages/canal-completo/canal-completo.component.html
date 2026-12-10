@@ -134,6 +134,8 @@
       <p class="cp__note">Horarios de España peninsular. Mostramos las emisiones confirmadas; la parrilla puede estar incompleta.</p>
       @if (filteredSchedule.length) {
       @for (section of scheduleSections; track section.id) {
+      <div class="cp__part">
+      @defer (on immediate; hydrate on viewport) {
       <h2 [id]="'cp-' + section.id" class="cp__h2 cp__daypart">{{ section.label }}</h2>
       <ol class="tl" [attr.aria-labelledby]="'cp-' + section.id">
         @for (row of section.items; track row.program.id) {
@@ -153,6 +155,8 @@
         }
       </ol>
       }
+      </div>
+      }
       } @else {
       <div class="cp__empty">
         <strong>Sin emisiones para esta selección</strong>
@@ -163,19 +167,23 @@
 
     @if (filteredTonightPrograms.length) {
     <section aria-labelledby="cp-tonight">
+    @defer (on immediate; hydrate on viewport) {
       <div class="cp__sec-head"><h2 id="cp-tonight" class="cp__h2">{{ activeDayAlias === 'today' ? 'Qué ponen esta noche' : 'La noche de ' + dayText }} en {{ canal }}</h2><a [routerLink]="appPaths.tonight">Esta noche en todos los canales ›</a></div>
       <div class="cp__grid">
         @for (p of filteredTonightPrograms.slice(0, 8); track p.id) {<app-panel-tile [item]="p.raw"></app-panel-tile>}
       </div>
+    }
     </section>
     }
 
     @if (selectedGenre === 'all' && filmsAndSeries.length > 1) {
     <section aria-labelledby="cp-films">
+    @defer (on immediate; hydrate on viewport) {
       <div class="cp__sec-head"><h2 id="cp-films" class="cp__h2">Películas y series en {{ canal }} {{ dayText }}</h2><a [routerLink]="appPaths.movies">Películas en TV ›</a></div>
       <div class="cp__grid">
         @for (p of filmsAndSeries; track p.id) {<app-panel-tile [item]="p.raw"></app-panel-tile>}
       </div>
+    }
     </section>
     }
 
@@ -198,6 +206,7 @@
 
     @if (otherChannelCards.length || otherChannels.length) {
     <section aria-labelledby="cp-others">
+    @defer (on immediate; hydrate on viewport) {
       <div class="cp__sec-head">
         <h2 id="cp-others" class="cp__h2">Qué echan en otros canales</h2>
         <a [routerLink]="appPaths.channels">Guía de canales ›</a>
@@ -226,6 +235,7 @@
         @for (c of otherChannels; track c.path) {<a [routerLink]="c.path">{{ c.name }}</a>}
       </div>
       }
+    }
     </section>
     }
 

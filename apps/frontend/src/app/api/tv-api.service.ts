@@ -4,6 +4,7 @@ import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { ApiClientService } from './api-client.service';
 import {
   ApiResponse,
+  ChannelMetaDTO,
   DateAlias,
   FilmsDTO,
   TonightChannelPageDTO,
@@ -97,7 +98,7 @@ export class TvApiService {
   }
 
   /**
-   * Channel names, groups and logos only (no now/next/tonight airings): for menus and "otros canales" links. The full
+   * Channel names, groups and logos only (no now/next/tonight airings, aliases or feed ids): for menus and "otros canales" links. The full
    * `getTvReadChannels('today')` response is ~2.3 MB and was serialised into every channel page's HTML.
    */
   getTvReadChannelDirectory(date: DateAlias = 'today'): Observable<ApiResponse<TvReadChannelsResponseDTO>> {
@@ -107,7 +108,7 @@ export class TvApiService {
       { date },
       60_000,
       (response) => response?.data?.channels
-        ? { ...response, data: { ...response.data, channels: response.data.channels.map(({ channel, counts }) => ({ channel, counts })) } }
+        ? { ...response, data: { ...response.data, channels: response.data.channels.map(({ channel: { id, name, normalizedName, icon, group, access }, counts }) => ({ channel: { id, name, normalizedName, icon, group, access } as ChannelMetaDTO, counts })) } }
         : response
     );
   }
