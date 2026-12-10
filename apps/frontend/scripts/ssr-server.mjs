@@ -92,6 +92,7 @@ const KNOWN_ROUTES = [
   /^\/embed$/,
   /^\/embed\/programacion$/,
   /^\/tendencias$/,
+  /^\/informes\/tdt\/\d{4}-\d{2}$/,
   /^\/sobre-nosotros$/,
   /^\/prensa$/,
   /^\/program-full-details\/[^/]+$/,

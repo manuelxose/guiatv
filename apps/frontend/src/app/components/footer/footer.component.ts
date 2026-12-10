@@ -92,6 +92,7 @@ export class FooterComponent {
         { label: 'Guías', path: APP_PATHS.blog },
         { label: 'Rankings', path: APP_PATHS.top10 },
         { label: 'Tendencias', path: APP_PATHS.stats },
+        { label: 'Lo más programado en la TDT', path: APP_PATHS.latestTvReport },
         { label: 'Para ti', path: APP_PATHS.forYou },
         { label: 'Comunidad', path: APP_PATHS.community },
       ],

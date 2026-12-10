@@ -1,0 +1,96 @@
+@if (structuredData(); as ld) {<div [innerHTML]="ld"></div>}
+
+<app-panel-shell sideLabel="Programación TV" contextLabel="Sobre el informe" [(contextOpen)]="contextOpen">
+  <app-panel-nav panelSide title="Programación TV" [links]="sideLinks"></app-panel-nav>
+
+  <section panelContext class="kx" aria-labelledby="kx-title">
+    <div class="kx__head"><h2 id="kx-title">Sobre el informe</h2></div>
+    <ul class="kx__list">
+      <li><a routerLink="/metodologia" fragment="informes"><span><strong>Cómo se cuenta</strong><small>De dónde salen los datos y sus límites</small></span></a></li>
+      <li><a [routerLink]="appPaths.pressKit"><span><strong>Kit de prensa</strong><small>Logotipos y descripción del servicio</small></span></a></li>
+      <li><a [routerLink]="appPaths.tonight"><span><strong>Esta noche en la tele</strong><small>El programa principal de cada cadena</small></span></a></li>
+      <li><a [routerLink]="appPaths.channels"><span><strong>Guía de canales</strong><small>La programación de cada canal</small></span></a></li>
+    </ul>
+  </section>
+
+  <div class="ct">
+    <nav class="ct__subnav ct__chips" aria-label="Programación TV">
+      @for (l of sideLinks; track l.path) {<a [routerLink]="l.path">{{ l.label }}</a>}
+    </nav>
+
+    @if (report(); as r) {
+    <header class="ct__intro">
+      <nav class="ct__bc" aria-label="Migas de pan"><a [routerLink]="appPaths.home">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Informe de {{ monthText() }}</span></nav>
+      <h1>{{ h1() }}</h1>
+      <p>{{ intro() }}</p>
+      <p class="rp__note">Publicado el {{ publishedText() }} por Guía Programación TV.</p>
+    </header>
+
+    <dl class="rp__facts">
+      <div><dt>Canales nacionales</dt><dd>{{ r.channels.length }}</dd></div>
+      <div><dt>Pases programados</dt><dd>{{ number(r.airings) }}</dd></div>
+      <div><dt>Horas de programación</dt><dd>{{ number(r.hours) }}</dd></div>
+      <div><dt>Películas distintas</dt><dd>{{ number(r.films) }}</dd></div>
+    </dl>
+
+    @for (list of lists(); track list.id) {
+    <section class="ct__sec" [attr.aria-labelledby]="'rp-' + list.id">
+      <div class="ct__sec-h"><h2 [id]="'rp-' + list.id">{{ list.title }}</h2></div>
+      <table class="rp__table">
+        <thead><tr><th scope="col">Puesto</th><th scope="col">Título</th><th scope="col" class="rp__num">Pases</th><th scope="col" class="rp__num">Horas</th></tr></thead>
+        <tbody>
+          @for (row of list.rows; track row.title) {
+          <tr>
+            <td>{{ $index + 1 }}</td>
+            <th scope="row">@if (row.path) {<a [routerLink]="row.path">{{ row.title }}</a>} @else {{{ row.title }}}<small>{{ row.channels.join(', ') }}</small></th>
+            <td class="rp__num">{{ number(row.airings) }}</td>
+            <td class="rp__num">{{ number(row.hours) }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+    }
+
+    <section class="ct__sec" aria-labelledby="rp-canales">
+      <div class="ct__sec-h"><h2 id="rp-canales">El programa que más horas ocupa en cada canal</h2></div>
+      <p class="rp__text">{{ channelIntro() }}</p>
+      <table class="rp__table">
+        <thead><tr><th scope="col">Canal</th><th scope="col">Programa</th><th scope="col" class="rp__num">Horas</th><th scope="col" class="rp__num">% del canal</th></tr></thead>
+        <tbody>
+          @for (c of channels(); track c.path) {
+          <tr>
+            <th scope="row"><a [routerLink]="c.path">{{ c.name }}</a></th>
+            <td>{{ c.top.title }}</td>
+            <td class="rp__num">{{ number(c.top.hours) }}</td>
+            <td class="rp__num">{{ c.top.percent }} %</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="ct__sec" aria-labelledby="rp-metodo">
+      <div class="ct__sec-h"><h2 id="rp-metodo">Cómo leer estos datos</h2></div>
+      <ul class="rp__text">
+        <li>Contamos lo que anuncian las guías de programación, no lo que se emitió finalmente ni la audiencia.</li>
+        <li>{{ gaps() }}</li>
+        <li>Cada episodio o cada repetición es un pase. Si dos guías anuncian el mismo pase con unos minutos de diferencia, cuenta una vez.</li>
+        <li>Las horas incluyen la publicidad, porque son las de la parrilla.</li>
+        <li>Una diferencia de pocos pases entre dos títulos no es significativa: las guías no siempre coinciden.</li>
+        <li>No entran en las listas la teletienda ni los huecos que la guía llama solo «Cine».</li>
+      </ul>
+      <p class="rp__text">El proceso completo está en la <a routerLink="/metodologia" fragment="informes">metodología</a>.</p>
+    </section>
+
+    <section class="ct__sec" aria-labelledby="rp-citar">
+      <div class="ct__sec-h"><h2 id="rp-citar">Descargar y citar</h2></div>
+      <p class="rp__text"><a [href]="csv()" download>Descargar las listas en CSV</a>. Puedes usar estas cifras en tu medio o tu web citando como fuente a Guía Programación TV.
+        Si ves un error, avísanos desde <a routerLink="/contacto">Contacto</a>.</p>
+    </section>
+    } @else {
+    <h1>No hay informe de ese mes</h1>
+    <div class="ct__notice">Publicamos un informe cuando el mes ha terminado y tenemos todos sus días. <a [routerLink]="appPaths.latestTvReport">Ver el último informe</a></div>
+    }
+  </div>
+</app-panel-shell>

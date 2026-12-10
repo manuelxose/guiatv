@@ -1,0 +1,753 @@
+{
+  "month": "2026-11",
+  "airings": 19905,
+  "hours": 16825,
+  "films": 633,
+  "series": [
+    {
+      "title": "La que se avecina",
+      "airings": 238,
+      "hours": 417,
+      "channels": [
+        "Factoría de Ficción",
+        "Telecinco"
+      ],
+      "path": "/series/la-que-se-avecina"
+    },
+    {
+      "title": "Big Bang",
+      "airings": 237,
+      "hours": 126,
+      "channels": [
+        "Neox"
+      ],
+      "path": "/series/big-bang"
+    },
+    {
+      "title": "Aída",
+      "airings": 150,
+      "hours": 168,
+      "channels": [
+        "Factoría de Ficción"
+      ],
+      "path": "/series/aida"
+    },
+    {
+      "title": "Mentes criminales",
+      "airings": 135,
+      "hours": 118,
+      "channels": [
+        "Energy"
+      ],
+      "path": "/series/mentes-criminales"
+    },
+    {
+      "title": "Los Simpson",
+      "airings": 123,
+      "hours": 78,
+      "channels": [
+        "Neox"
+      ],
+      "path": "/series/los-simpson"
+    },
+    {
+      "title": "Friends",
+      "airings": 119,
+      "hours": 84,
+      "channels": [
+        "Neox"
+      ],
+      "path": "/series/friends"
+    },
+    {
+      "title": "Bones",
+      "airings": 112,
+      "hours": 102,
+      "channels": [
+        "Divinity"
+      ]
+    },
+    {
+      "title": "9-1-1",
+      "airings": 97,
+      "hours": 92,
+      "channels": [
+        "Divinity"
+      ],
+      "path": "/series/9-1-1"
+    },
+    {
+      "title": "NCIS: Los Ángeles",
+      "airings": 94,
+      "hours": 87,
+      "channels": [
+        "Energy"
+      ],
+      "path": "/series/ncis-los-angeles"
+    },
+    {
+      "title": "Chicago Fire",
+      "airings": 94,
+      "hours": 77,
+      "channels": [
+        "Divinity"
+      ],
+      "path": "/series/chicago-fire"
+    },
+    {
+      "title": "Cuéntame cómo pasó",
+      "airings": 92,
+      "hours": 100,
+      "channels": [
+        "Clan"
+      ],
+      "path": "/series/cuentame-como-paso"
+    },
+    {
+      "title": "C.S.I.",
+      "airings": 90,
+      "hours": 68,
+      "channels": [
+        "Energy"
+      ]
+    },
+    {
+      "title": "NCIS: Nueva Orleans",
+      "airings": 84,
+      "hours": 75,
+      "channels": [
+        "Energy"
+      ],
+      "path": "/series/ncis-nueva-orleans"
+    },
+    {
+      "title": "Los misterios de Murdoch",
+      "airings": 81,
+      "hours": 117,
+      "channels": [
+        "Atreseries"
+      ],
+      "path": "/series/los-misterios-de-murdoch"
+    },
+    {
+      "title": "Con el culo al aire",
+      "airings": 77,
+      "hours": 101,
+      "channels": [
+        "Atreseries"
+      ],
+      "path": "/programas/con-el-culo-al-aire"
+    },
+    {
+      "title": "Pasión Prohibida",
+      "airings": 74,
+      "hours": 50,
+      "channels": [
+        "Divinity"
+      ],
+      "path": "/series/pasion-prohibida"
+    },
+    {
+      "title": "Major Crimes",
+      "airings": 56,
+      "hours": 71,
+      "channels": [
+        "Atreseries"
+      ],
+      "path": "/series/major-crimes"
+    },
+    {
+      "title": "Ley y orden: unidad de víctimas especiales",
+      "airings": 55,
+      "hours": 44,
+      "channels": [
+        "Nova"
+      ]
+    },
+    {
+      "title": "Scorpion",
+      "airings": 52,
+      "hours": 45,
+      "channels": [
+        "Energy"
+      ],
+      "path": "/series/scorpion"
+    },
+    {
+      "title": "C.S.I. NY",
+      "airings": 47,
+      "hours": 39,
+      "channels": [
+        "Energy"
+      ]
+    },
+    {
+      "title": "Los Thunderman: Infiltrados",
+      "airings": 47,
+      "hours": 20,
+      "channels": [
+        "Boing"
+      ],
+      "path": "/series/los-thunderman-infiltrados"
+    },
+    {
+      "title": "Dragon Ball Super",
+      "airings": 47,
+      "hours": 17,
+      "channels": [
+        "Boing"
+      ]
+    },
+    {
+      "title": "CSI: Miami",
+      "airings": 43,
+      "hours": 37,
+      "channels": [
+        "Energy"
+      ],
+      "path": "/series/csi-miami"
+    },
+    {
+      "title": "Alerta Cobra",
+      "airings": 41,
+      "hours": 36,
+      "channels": [
+        "Cuatro"
+      ],
+      "path": "/series/alerta-cobra"
+    },
+    {
+      "title": "Hawai 5.0",
+      "airings": 40,
+      "hours": 40,
+      "channels": [
+        "Energy"
+      ]
+    }
+  ],
+  "kids": [
+    {
+      "title": "El asombroso mundo de Gumball",
+      "airings": 409,
+      "hours": 89,
+      "channels": [
+        "Boing"
+      ]
+    },
+    {
+      "title": "Bluey",
+      "airings": 379,
+      "hours": 44,
+      "channels": [
+        "Clan"
+      ]
+    },
+    {
+      "title": "Doraemon",
+      "airings": 278,
+      "hours": 133,
+      "channels": [
+        "Boing"
+      ]
+    },
+    {
+      "title": "Grizzy y los lemmings",
+      "airings": 259,
+      "hours": 34,
+      "channels": [
+        "Boing"
+      ]
+    },
+    {
+      "title": "El show de Tom y Jerry",
+      "airings": 163,
+      "hours": 22,
+      "channels": [
+        "Boing"
+      ]
+    },
+    {
+      "title": "Los Green en la Gran Ciudad",
+      "airings": 151,
+      "hours": 53,
+      "channels": [
+        "Clan"
+      ]
+    },
+    {
+      "title": "El valiente príncipe Ivandoe",
+      "airings": 130,
+      "hours": 25,
+      "channels": [
+        "Boing"
+      ],
+      "path": "/programas/el-valiente-principe-ivandoe"
+    },
+    {
+      "title": "Looney Tunes Cartoons",
+      "airings": 129,
+      "hours": 28,
+      "channels": [
+        "Boing"
+      ]
+    },
+    {
+      "title": "Simon",
+      "airings": 118,
+      "hours": 10,
+      "channels": [
+        "Clan"
+      ],
+      "path": "/programas/simon"
+    },
+    {
+      "title": "La pelu del Señor Pan",
+      "airings": 95,
+      "hours": 21,
+      "channels": [
+        "Boing"
+      ]
+    }
+  ],
+  "shows": [
+    {
+      "title": "Caso cerrado",
+      "airings": 234,
+      "hours": 219,
+      "channels": [
+        "Ten"
+      ]
+    },
+    {
+      "title": "¿Quién da más?",
+      "airings": 211,
+      "hours": 121,
+      "channels": [
+        "Mega"
+      ]
+    },
+    {
+      "title": "Ferias carnívoras",
+      "airings": 177,
+      "hours": 71,
+      "channels": [
+        "Mega"
+      ],
+      "path": "/programas/ferias-carnivoras"
+    },
+    {
+      "title": "Mountain Men",
+      "airings": 98,
+      "hours": 108,
+      "channels": [
+        "Mega"
+      ]
+    },
+    {
+      "title": "Maestros de la restauración",
+      "airings": 91,
+      "hours": 69,
+      "channels": [
+        "DKISS",
+        "Discovery"
+      ]
+    },
+    {
+      "title": "Vida bajo cero",
+      "airings": 90,
+      "hours": 103,
+      "channels": [
+        "Mega"
+      ],
+      "path": "/programas/vida-bajo-cero"
+    },
+    {
+      "title": "¿Cómo lo hacen?",
+      "airings": 90,
+      "hours": 36,
+      "channels": [
+        "Discovery"
+      ]
+    },
+    {
+      "title": "¡Toma Salami!: La tv que nos parió",
+      "airings": 79,
+      "hours": 27,
+      "channels": [
+        "Cuatro",
+        "Energy",
+        "Factoría de Ficción"
+      ],
+      "path": "/programas/toma-salami-la-tv-que-nos-pario"
+    },
+    {
+      "title": "Maestros de la restauración: el taller",
+      "airings": 72,
+      "hours": 55,
+      "channels": [
+        "DKISS"
+      ]
+    },
+    {
+      "title": "Venganza: millonarios asesinos",
+      "airings": 69,
+      "hours": 57,
+      "channels": [
+        "Ten"
+      ],
+      "path": "/programas/venganza-millonarios-asesinos"
+    },
+    {
+      "title": "Así se hace",
+      "airings": 66,
+      "hours": 27,
+      "channels": [
+        "Discovery"
+      ],
+      "path": "/programas/asi-se-hace"
+    },
+    {
+      "title": "Forjado a fuego",
+      "airings": 61,
+      "hours": 69,
+      "channels": [
+        "Mega"
+      ]
+    },
+    {
+      "title": "Tu casa en 100 días",
+      "airings": 51,
+      "hours": 42,
+      "channels": [
+        "DKISS"
+      ]
+    },
+    {
+      "title": "Vidas anónimas",
+      "airings": 51,
+      "hours": 31,
+      "channels": [
+        "Mega"
+      ],
+      "path": "/programas/vidas-anonimas"
+    },
+    {
+      "title": "La 2 Express",
+      "airings": 51,
+      "hours": 8,
+      "channels": [
+        "LA 2"
+      ],
+      "path": "/programas/la-2-express"
+    }
+  ],
+  "topFilms": [
+    {
+      "title": "El último héroe",
+      "airings": 5,
+      "hours": 10,
+      "channels": [
+        "BE MAD"
+      ]
+    },
+    {
+      "title": "Apex",
+      "airings": 5,
+      "hours": 8,
+      "channels": [
+        "BE MAD"
+      ]
+    },
+    {
+      "title": "Gru mi villano favorito",
+      "airings": 4,
+      "hours": 8,
+      "channels": [
+        "Boing"
+      ]
+    },
+    {
+      "title": "¡Menudo fenómeno!",
+      "airings": 4,
+      "hours": 7,
+      "channels": [
+        "BE MAD"
+      ]
+    },
+    {
+      "title": "Paradise city",
+      "airings": 4,
+      "hours": 6,
+      "channels": [
+        "BE MAD",
+        "Telecinco"
+      ]
+    }
+  ],
+  "channels": [
+    {
+      "name": "24 Horas",
+      "path": "/canales/24-horas",
+      "hours": 684,
+      "top": {
+        "title": "Noticias 24H",
+        "airings": 456,
+        "hours": 217,
+        "percent": 32
+      }
+    },
+    {
+      "name": "Antena 3",
+      "path": "/canales/antena-3",
+      "hours": 707,
+      "top": {
+        "title": "Espejo Público",
+        "airings": 21,
+        "hours": 93,
+        "percent": 13
+      }
+    },
+    {
+      "name": "Atreseries",
+      "path": "/canales/atreseries",
+      "hours": 702,
+      "top": {
+        "title": "Los misterios de Murdoch",
+        "airings": 81,
+        "hours": 117,
+        "percent": 17
+      }
+    },
+    {
+      "name": "BE MAD",
+      "path": "/canales/be-mad",
+      "hours": 695,
+      "top": {
+        "title": "MotoGP - GP de Valencia",
+        "airings": 8,
+        "hours": 12,
+        "percent": 2
+      }
+    },
+    {
+      "name": "Boing",
+      "path": "/canales/boing",
+      "hours": 716,
+      "top": {
+        "title": "Doraemon",
+        "airings": 278,
+        "hours": 133,
+        "percent": 19
+      }
+    },
+    {
+      "name": "Clan",
+      "path": "/canales/clan",
+      "hours": 704,
+      "top": {
+        "title": "Cuéntame cómo pasó",
+        "airings": 92,
+        "hours": 100,
+        "percent": 14
+      }
+    },
+    {
+      "name": "Cuatro",
+      "path": "/canales/cuatro",
+      "hours": 699,
+      "top": {
+        "title": "En boca de todos",
+        "airings": 21,
+        "hours": 85,
+        "percent": 12
+      }
+    },
+    {
+      "name": "Divinity",
+      "path": "/canales/divinity",
+      "hours": 702,
+      "top": {
+        "title": "Bones",
+        "airings": 112,
+        "hours": 102,
+        "percent": 15
+      }
+    },
+    {
+      "name": "DKISS",
+      "path": "/canales/dkiss",
+      "hours": 691,
+      "top": {
+        "title": "Maestros de la restauración: el taller",
+        "airings": 72,
+        "hours": 55,
+        "percent": 8
+      }
+    },
+    {
+      "name": "Discovery",
+      "path": "/canales/dmax",
+      "hours": 715,
+      "top": {
+        "title": "La fiebre del oro",
+        "airings": 42,
+        "hours": 39,
+        "percent": 5
+      }
+    },
+    {
+      "name": "Energy",
+      "path": "/canales/energy",
+      "hours": 700,
+      "top": {
+        "title": "Mentes criminales",
+        "airings": 135,
+        "hours": 118,
+        "percent": 17
+      }
+    },
+    {
+      "name": "Factoría de Ficción",
+      "path": "/canales/fdf",
+      "hours": 699,
+      "top": {
+        "title": "La que se avecina",
+        "airings": 236,
+        "hours": 413,
+        "percent": 59
+      }
+    },
+    {
+      "name": "GOL",
+      "path": "/canales/gol",
+      "hours": 721,
+      "top": {
+        "title": "ESPN Combates históricos",
+        "airings": 97,
+        "hours": 71,
+        "percent": 10
+      }
+    },
+    {
+      "name": "LA 1",
+      "path": "/canales/la-1",
+      "hours": 697,
+      "top": {
+        "title": "Mañaneros 360",
+        "airings": 21,
+        "hours": 88,
+        "percent": 13
+      }
+    },
+    {
+      "name": "LA 2",
+      "path": "/canales/la-2",
+      "hours": 710,
+      "top": {
+        "title": "Malas lenguas",
+        "airings": 20,
+        "hours": 38,
+        "percent": 5
+      }
+    },
+    {
+      "name": "La Sexta",
+      "path": "/canales/la-sexta",
+      "hours": 700,
+      "top": {
+        "title": "Al rojo vivo",
+        "airings": 22,
+        "hours": 73,
+        "percent": 10
+      }
+    },
+    {
+      "name": "Mega",
+      "path": "/canales/mega",
+      "hours": 704,
+      "top": {
+        "title": "¿Quién da más?",
+        "airings": 211,
+        "hours": 121,
+        "percent": 17
+      }
+    },
+    {
+      "name": "Neox",
+      "path": "/canales/neox",
+      "hours": 687,
+      "top": {
+        "title": "Big Bang",
+        "airings": 237,
+        "hours": 126,
+        "percent": 18
+      }
+    },
+    {
+      "name": "Nova",
+      "path": "/canales/nova",
+      "hours": 699,
+      "top": {
+        "title": "Transplant",
+        "airings": 32,
+        "hours": 46,
+        "percent": 7
+      }
+    },
+    {
+      "name": "Real Madrid TV",
+      "path": "/canales/real-madrid-tv",
+      "hours": 677,
+      "top": {
+        "title": "Ciudad Real Madrid",
+        "airings": 73,
+        "hours": 143,
+        "percent": 21
+      }
+    },
+    {
+      "name": "Telecinco",
+      "path": "/canales/telecinco",
+      "hours": 699,
+      "top": {
+        "title": "Miramimúsica",
+        "airings": 27,
+        "hours": 68,
+        "percent": 10
+      }
+    },
+    {
+      "name": "Teledeporte",
+      "path": "/canales/teledeporte",
+      "hours": 702,
+      "top": {
+        "title": "Liga F",
+        "airings": 36,
+        "hours": 36,
+        "percent": 5
+      }
+    },
+    {
+      "name": "Ten",
+      "path": "/canales/ten",
+      "hours": 699,
+      "top": {
+        "title": "Caso cerrado",
+        "airings": 234,
+        "hours": 219,
+        "percent": 31
+      }
+    },
+    {
+      "name": "TRECE",
+      "path": "/canales/trece",
+      "hours": 717,
+      "top": {
+        "title": "El cascabel",
+        "airings": 30,
+        "hours": 55,
+        "percent": 8
+      }
+    }
+  ]
+}

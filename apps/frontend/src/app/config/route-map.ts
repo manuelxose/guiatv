@@ -22,6 +22,7 @@ export const APP_PATHS = {
   embed: '/embed',
   embedProgramGuide: '/embed/programacion',
   stats: '/tendencias',
+  latestTvReport: '/informes/tdt/2026-11',
   account: '/mi-cuenta',
   community: '/comunidad',
   profile: '/perfil',
