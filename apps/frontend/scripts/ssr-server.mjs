@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { finalizeCanonical } from './ssr-canonical.mjs';
-import { createSsrCache, isEditorialPath, isLivePath } from './ssr-cache.mjs';
+import { createSsrCache, isEditorialPath, isLivePath, keyPath, ssrCacheKey } from './ssr-cache.mjs';
 import { createProgrammeRedirectLookup, programmeRedirectTarget } from './ssr-programme-redirect.mjs';
 
 const require = createRequire(import.meta.url);
@@ -58,10 +58,12 @@ const SSR_ALLOWED_HOST_SET = new Set(SSR_ALLOWED_HOSTS);
 const SSR_TRUST_PROXY_HEADERS = ['x-forwarded-for', 'x-forwarded-proto'];
 const proxyPaths = ['/v2', '/storage', '/sitemap.xml'];
 // Stale-while-revalidate (ssr-cache.mjs): "on now" pages may be served at most 10 min old, others 30 min.
-const ssrCache = createSsrCache({
-  ttlMs: SSR_CACHE_TTL_MS,
-  staleMs: (path) => (isLivePath(path) ? 2 : 6) * SSR_CACHE_TTL_MS,
-});
+const cacheOptions = { ttlMs: SSR_CACHE_TTL_MS, staleMs: (key) => (isLivePath(keyPath(key)) ? 2 : 6) * SSR_CACHE_TTL_MS };
+const ssrCache = createSsrCache(cacheOptions);
+// Filtered variants (`?vista=noche`, `?tipo=pelicula`) are cached apart, so requests with made-up parameters can
+// only churn this one and never evict the plain pages. Half the size: rendered pages weigh up to ~0.9 MB each.
+const variantCache = createSsrCache({ ...cacheOptions, maxEntries: 100 });
+const cacheFor = (key) => (key.includes('?') ? variantCache : ssrCache);
 
 const KNOWN_ROUTES = [
   /^\/$/,
@@ -150,7 +152,7 @@ function stripStatusMarker(html) {
 // One background re-render per path through this server's own pipeline, so status, robots, canonical, host and
 // cache rules all apply; its outcome settles the cache like any other render. Logged without the token.
 function refreshInBackground(pathname) {
-  ssrCache.refreshOnce(pathname, () => new Promise((resolve) => {
+  cacheFor(pathname).refreshOnce(pathname, () => new Promise((resolve) => {
     const started = Date.now();
     const done = (outcome) => {
       const line = `[SSR] stale refresh ${pathname} -> ${outcome} in ${Date.now() - started} ms`;
@@ -509,14 +511,15 @@ app.get('/healthz', (_req, res) => {
 
 app.get('*', async (req, res) => {
   const hasAuthCookie = (req.headers.cookie || '').includes('session');
-  const cachePath = req.originalUrl.split('?')[0];
+  const cachePath = ssrCacheKey(req.originalUrl);
+  const pageCache = cacheFor(cachePath);
   const noindexRoute = isNoindexRoute(req.originalUrl);
   const publicCacheable = !hasAuthCookie && !noindexRoute;
 
   const isRefresh = req.headers['x-ssr-refresh'] === SSR_REFRESH_TOKEN;
 
   if (publicCacheable && !isRefresh) {
-    const cached = ssrCache.get(cachePath);
+    const cached = pageCache.get(cachePath);
     if (cached) {
       res.setHeader('Cache-Control', cached.stale ? 'public, max-age=60, s-maxage=60' : 'public, max-age=60, s-maxage=300');
       res.setHeader('X-SSR-Cache', cached.stale ? 'STALE' : 'HIT');
@@ -530,7 +533,7 @@ app.get('*', async (req, res) => {
   // stale copy, so an obsolete 200 never outlives a confirmed change; a 5xx keeps it (ssr-cache.mjs).
   let stored = false;
   if (publicCacheable) {
-    res.once('finish', () => stored || ssrCache.settle(cachePath, { statusCode: res.statusCode, cacheable: false }));
+    res.once('finish', () => stored || pageCache.settle(cachePath, { statusCode: res.statusCode, cacheable: false }));
   }
 
   res.setHeader('X-SSR-Cache', 'MISS');
@@ -596,7 +599,7 @@ app.get('*', async (req, res) => {
       publicCacheable && !entityResponse && statusCode < 500 ? 'public, max-age=60, s-maxage=300' : 'no-store'
     );
     if (publicCacheable && !entityResponse && statusCode < 500) {
-      ssrCache.settle(cachePath, { statusCode, html, cacheable: true });
+      pageCache.settle(cachePath, { statusCode, html, cacheable: true });
       stored = true;
     }
 
@@ -621,13 +624,17 @@ function pollEnrichmentEpoch() {
       if (typeof epoch === 'string') {
         if (enrichmentEpoch !== null && epoch !== enrichmentEpoch) {
           ssrCache.clear();
+          variantCache.clear();
           console.log(`[SSR] legacy enrichment state ${enrichmentEpoch} -> ${epoch}; rendered-page cache cleared`);
         }
         enrichmentEpoch = epoch;
       }
       const editorial = res.headers['x-editorial-epoch'];
       if (typeof editorial === 'string') {
-        if (editorialEpoch !== null && editorial !== editorialEpoch) ssrCache.clear(isEditorialPath);
+        if (editorialEpoch !== null && editorial !== editorialEpoch) {
+          ssrCache.clear(isEditorialPath);
+          variantCache.clear((key) => isEditorialPath(keyPath(key)));
+        }
         editorialEpoch = editorial;
       }
     })
