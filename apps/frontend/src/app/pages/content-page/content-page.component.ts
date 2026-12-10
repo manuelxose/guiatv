@@ -3,8 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Params, RouterModule } from '@angular/router';
-import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
-import { TvReadItemDTO } from '../../api/models';
+import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import { FilmDTO, TvReadItemDTO } from '../../api/models';
+import { TvApiService } from '../../api/tv-api.service';
 import { FaqItem, FaqSectionComponent } from '../../components/faq-section/faq-section.component';
 import { PanelNavComponent, PanelNavGroup } from '../../components/panel-nav/panel-nav.component';
 import { PanelShellComponent } from '../../components/panel-shell/panel-shell.component';
@@ -16,10 +17,16 @@ import { MetaService } from '../../services/meta.service';
 import { TvDataFacade } from '../../state/tv-data.facade';
 import { normalizeToCard } from '../../utils/tv-normalizers';
 import { generateItemListSchema, serializeJsonLd } from '../../utils/utils';
+import { ProgrammeCardComponent } from '../tonight/programme-card.component';
+import { dayText, factsLine } from '../tonight/tonight-page.utils';
+import { filmBands, madridDate, uniqueFilms } from './film-bands';
 
 type ContentPageType = 'series' | 'movies';
 type TvView = 'hoy' | 'ahora' | 'noche' | 'manana';
-type LoadState = { status: 'loading' | 'ready' | 'error'; items: TvReadItemDTO[] };
+/** `films`: the films of today by film (F1 API, with TMDB facts), for the default films view only. */
+type Loaded = { items: TvReadItemDTO[]; films?: FilmDTO[] };
+type LoadState = { status: 'loading' | 'ready' | 'error' } & Loaded;
+const DAY_MS = 86_400_000;
 
 const BASE_URL = 'https://guiaprogramaciontv.com';
 const timeFmt = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
@@ -42,9 +49,9 @@ const GROUPS: ReadonlyArray<{ id: '' | 'tdt'; label: string }> = [
 @Component({
   selector: 'app-content-page',
   standalone: true,
-  imports: [DecimalPipe, RouterModule, PanelShellComponent, PanelNavComponent, PanelTileComponent, FaqSectionComponent],
+  imports: [DecimalPipe, RouterModule, PanelShellComponent, PanelNavComponent, PanelTileComponent, FaqSectionComponent, ProgrammeCardComponent],
   templateUrl: './content-page.component.html',
-  styleUrls: ['./content-page.component.scss'],
+  styleUrls: ['./content-page.component.scss', '../tonight/tonight-page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContentPageComponent {
@@ -53,6 +60,7 @@ export class ContentPageComponent {
   private readonly meta = inject(MetaService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly chat = inject(ChatService);
+  private readonly api = inject(TvApiService);
 
   readonly appPaths = APP_PATHS;
   readonly sideLinks = TV_SECTION_LINKS;
@@ -81,7 +89,7 @@ export class ContentPageComponent {
     toObservable(this.request).pipe(
       switchMap((req) =>
         this.load(req.view, req.category, req.group).pipe(
-          map((items): LoadState => ({ status: 'ready', items })),
+          map((loaded): LoadState => ({ status: 'ready', ...loaded })),
           catchError(() => of<LoadState>({ status: 'error', items: [] })),
           startWith<LoadState>({ status: 'loading', items: [] })
         )
@@ -98,6 +106,17 @@ export class ContentPageComponent {
   );
 
   readonly status = computed(() => this.state().status);
+  readonly factsLine = factsLine;
+  readonly today = computed(() => madridDate(this.now()));
+  private readonly now = computed(() => (this.state(), Date.now()));
+  /** Default films view: today's films by time band, prime time first; null in every other view. */
+  readonly bands = computed(() => {
+    const films = this.state().films;
+    return films ? filmBands(films, this.now(), this.group() === 'tdt') : null;
+  });
+  private readonly bandFilms = computed(() => uniqueFilms(this.bands() ?? []));
+  /** The first card with an image in the first band: the likely LCP, loaded first. */
+  readonly leadImagePath = computed(() => this.bands()?.[0]?.films.find((film) => film.image)?.path ?? null);
   /**
    * One card per airing, by start time; "today" hides what has already finished.
    * The same broadcast often arrives through several feeds (sub-channels, aliases), so
@@ -132,6 +151,7 @@ export class ContentPageComponent {
   });
 
   readonly h1 = computed(() => {
+    if (this.bands()) return `Películas en TV hoy${this.group() === 'tdt' ? ' en abierto' : ''}, ${dayText(this.today())}`;
     const n = this.Noun();
     const when = { hoy: 'hoy en TV', ahora: 'en la tele ahora', noche: 'de esta noche en TV', manana: 'mañana en TV' }[this.view()];
     return `${n} ${when}${this.group() === 'tdt' ? ' en abierto' : ''}`;
@@ -155,7 +175,9 @@ export class ContentPageComponent {
 
   readonly faq = computed<FaqItem[]>(() => {
     const n = this.noun();
-    const top = this.items().slice(0, 3).map((i) => `«${i.program.title}» (${i.channel.name}, ${this.hhmm(i.airing.start)})`);
+    const top = this.bands()
+      ? this.bandFilms().slice(0, 3).map((f) => `«${f.title}» (${f.airings[0].channel}, ${this.hhmm(f.airings[0].start)})`)
+      : this.items().slice(0, 3).map((i) => `«${i.program.title}» (${i.channel.name}, ${this.hhmm(i.airing.start)})`);
     return [
       {
         question: `¿Qué ${n} echan hoy en la tele?`,
@@ -179,7 +201,10 @@ export class ContentPageComponent {
   });
 
   readonly structuredData = computed<SafeHtml | null>(() => {
-    const itemList = generateItemListSchema(this.items().map((item) => normalizeToCard(item)), this.h1(), BASE_URL);
+    const itemList = this.bands()
+      ? // Every film on the page, each once, pointing to its /peliculas page.
+        generateItemListSchema(this.bandFilms().map((f) => ({ title: f.title, detailPath: f.path, image: f.image })), this.h1(), BASE_URL, Infinity)
+      : generateItemListSchema(this.items().map((item) => normalizeToCard(item)), this.h1(), BASE_URL);
     return itemList ? this.sanitizer.bypassSecurityTrustHtml(`<script type="application/ld+json">${serializeJsonLd(itemList)}</script>`) : null;
   });
 
@@ -222,10 +247,29 @@ export class ContentPageComponent {
     this.refresh.update((v) => v + 1);
   }
 
-  private load(view: TvView, category: string, group: string): Observable<TvReadItemDTO[]> {
+  private load(view: TvView, category: string, group: string): Observable<Loaded> {
+    const airings = this.airings(view, category, group).pipe(map((items) => ({ items })));
+    if (category !== 'Cine' || view !== 'hoy') return airings;
+    // Today's films and tomorrow's small hours (tonight's late night). Tomorrow may not be published yet;
+    // without today's list, the plain airings list is still better than an error.
+    const now = Date.now();
+    return forkJoin([
+      this.api.getFilms(madridDate(now)),
+      this.api.getFilms(madridDate(now + DAY_MS)).pipe(catchError(() => of(null))),
+    ]).pipe(
+      map(([today, tomorrow]): Loaded => ({ items: [], films: [...(today.data?.films ?? []), ...(tomorrow?.data?.films ?? [])] })),
+      catchError(() => airings)
+    );
+  }
+
+  private airings(view: TvView, category: string, group: string): Observable<TvReadItemDTO[]> {
     const filters = { category, group: group || undefined };
     if (view === 'ahora') return this.facade.getLivePrograms({ ...filters, limit: 48 });
     if (view === 'noche') return this.facade.getTonightPrograms({ ...filters, limit: 96 });
     return this.facade.getAllPrograms({ ...filters, date: view === 'manana' ? 'tomorrow' : 'today', limit: 240 });
+  }
+
+  filmAirings(film: FilmDTO): Array<{ time: string; channel: string; channelPath: string }> {
+    return film.airings.slice(0, 4).map((a) => ({ time: this.hhmm(a.start), channel: a.channel, channelPath: a.channelPath }));
   }
 }

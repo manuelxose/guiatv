@@ -12,7 +12,7 @@ import { factsLine } from './tonight-page.utils';
   template: `
     @let p = programme();
     <article class="card">
-      @if (image() && !failed()) {<img [src]="image()" alt="" width="320" height="180" loading="lazy" decoding="async" (error)="failed.set(true)" />}
+      @if (image() && !failed()) {<img [src]="image()" alt="" width="320" height="180" [attr.loading]="priority() ? 'eager' : 'lazy'" [attr.fetchpriority]="priority() ? 'high' : null" decoding="async" (error)="failed.set(true)" />}
       <div class="body">
         <h3><a [routerLink]="p.path">{{ p.title }}</a></h3>
         <p class="when">
@@ -42,6 +42,8 @@ import { factsLine } from './tonight-page.utils';
 export class ProgrammeCardComponent {
   readonly programme = input.required<Pick<TonightProgrammeDTO, 'title' | 'path' | 'category' | 'description' | 'image' | 'facts'>>();
   readonly airings = input.required<Array<{ time: string; channel: string; channelPath: string }>>();
+  /** The page's first visible card: its image is the likely LCP. */
+  readonly priority = input(false);
   readonly failed = signal(false);
   readonly image = computed(() => this.programme().image?.replace('/t/p/w1280/', '/t/p/w780/'));
   readonly line = computed(() => factsLine(this.programme()));
