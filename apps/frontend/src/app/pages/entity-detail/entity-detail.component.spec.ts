@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Meta } from '@angular/platform-browser';
-import { PLATFORM_ID, RESPONSE_INIT } from '@angular/core';
+import { PLATFORM_ID, RESPONSE_INIT, TransferState, makeStateKey } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { WhereToWatchComponent } from '../../components/where-to-watch/where-to-watch.component';
 import { EntityDetailComponent } from './entity-detail.component';
@@ -14,16 +14,17 @@ import { PublicEntity } from './entity-detail.model';
 describe('EntityDetailComponent', () => {
   let http: HttpTestingController;
   let response: ResponseInit;
-  beforeEach(() => {
+  const setup = (platform: 'server' | 'browser') => {
     response = {};
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'test-film' })), fragment: of(null), snapshot: { data: { contentType: 'movie' } } } },
-      { provide: PLATFORM_ID, useValue: 'server' },
+      { provide: PLATFORM_ID, useValue: platform },
       { provide: RESPONSE_INIT, useValue: response },
     ] });
     spyOnProperty(TestBed.inject(Router), 'url').and.returnValue('/peliculas/test-film');
     http = TestBed.inject(HttpTestingController);
-  });
+  };
+  beforeEach(() => setup('server'));
   afterEach(() => http.verify());
 
   it('renders verified public fields with a single self canonical and noindex', () => {
@@ -46,6 +47,23 @@ describe('EntityDetailComponent', () => {
     http.expectOne(r => r.url.endsWith('/entities/resolve')).flush({ error: { code: 'ENTITY_PUBLIC_READ_DISABLED' } }, { status: 404, statusText: 'Not Found' });
     expect(fixture.componentInstance.legacy).toBeTrue();
     fixture.destroy();
+  });
+
+  it('opens the catalogue page in the browser without asking again when the server already fell back to it', () => {
+    const server = TestBed.createComponent(EntityDetailComponent);
+    server.detectChanges();
+    http.expectOne(r => r.url.endsWith('/entities/resolve')).flush({ error: { code: 'ENTITY_PUBLIC_READ_DISABLED' } }, { status: 404, statusText: 'Not Found' });
+    const state = TestBed.inject(TransferState).toJson();
+    server.destroy();
+
+    TestBed.resetTestingModule();
+    setup('browser');
+    for (const [key, value] of Object.entries(JSON.parse(state) as Record<string, unknown>)) TestBed.inject(TransferState).set(makeStateKey<unknown>(key), value);
+    const browser = TestBed.createComponent(EntityDetailComponent);
+    browser.componentInstance.ngOnInit();
+    http.expectNone(r => r.url.endsWith('/entities/resolve'));
+    expect(browser.componentInstance.legacy).toBeTrue();
+    browser.destroy();
   });
 
   for (const status of [404, 410, 503]) {

@@ -14,8 +14,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-// Preserve interactions made before the client bundle finishes hydrating.
-import { provideClientHydration, withEventReplay, withHttpTransferCacheOptions } from '@angular/platform-browser';
+import { provideClientHydration, withHttpTransferCacheOptions, withIncrementalHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 
 // Rutas de la aplicación
@@ -51,7 +50,9 @@ export const appConfig: ApplicationConfig = {
     // takes a context body) also transfers its SSR response instead of the
     // client silently refetching and flashing a loading state right after
     // hydration.
-    provideClientHydration(withEventReplay(), withHttpTransferCacheOptions({ includePostRequests: true })),
+    // Incremental hydration (it includes event replay, so early clicks are kept): `@defer (hydrate on viewport)` blocks
+    // arrive complete in the server HTML and only run their JavaScript when the reader reaches them.
+    provideClientHydration(withIncrementalHydration(), withHttpTransferCacheOptions({ includePostRequests: true })),
 
     {
       provide: ErrorHandler,

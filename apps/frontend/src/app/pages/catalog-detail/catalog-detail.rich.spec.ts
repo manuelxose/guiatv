@@ -6,6 +6,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { of } from 'rxjs';
 import { CatalogItem, CatalogService } from '../../services/catalog.service';
 import { CatalogDetailComponent } from './catalog-detail.component';
+import { renderDeferred } from '../../testing/render-deferred';
 
 // C2: the rich programme page: opening paragraph, details block, history, where to watch online and our own image.
 const HOUR = 3_600_000;
@@ -126,17 +127,19 @@ describe('CatalogDetailComponent: C2 rich programme page', () => {
     fixture.destroy();
   });
 
-  it('lists the last airings with date, time, channel and episode', () => {
+  it('lists the last airings with date, time, channel and episode', async () => {
     const past = Array.from({ length: 10 }, (_, i) => airing(-(i + 1) * 24 * HOUR, { catalogId: `program:p${i}`, title: i === 0 ? 'Con Ana Belén' : 'El hormiguero' }));
     const { el, fixture } = render(bare({ pastAirings: past }));
+    await renderDeferred(fixture);
     const rows = el.querySelectorAll('#ultimas-emisiones li');
     expect(rows.length).toBe(10);
     expect(text(rows[0])).toMatch(/· \d\d:\d\d · Antena 3 · Con Ana Belén$/);
     fixture.destroy();
   });
 
-  it('names TMDB "Self" roles in Spanish instead of printing them', () => {
+  it('names TMDB "Self" roles in Spanish instead of printing them', async () => {
     const { el, fixture } = render(rich());
+    await renderDeferred(fixture);
     expect(Array.from(el.querySelectorAll('#reparto small')).map(text)).toEqual(['Presentación', 'Reparto', 'Lucía']);
     fixture.destroy();
   });

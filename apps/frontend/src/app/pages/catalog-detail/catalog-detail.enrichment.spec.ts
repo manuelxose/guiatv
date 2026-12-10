@@ -7,6 +7,7 @@ import { Meta } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { CatalogItem, CatalogService } from '../../services/catalog.service';
 import { CatalogDetailComponent } from './catalog-detail.component';
+import { renderDeferred } from '../../testing/render-deferred';
 
 const NOW = Date.now();
 const iso = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString();
@@ -138,11 +139,12 @@ describe('CatalogDetailComponent: Phase 3E legacy enrichment', () => {
     fixture.destroy();
   });
 
-  it('separates channel recommendations from this work and hides whole-series runtime', () => {
+  it('separates channel recommendations from this work and hides whole-series runtime', async () => {
     const fixture = render(legacy({
       contentType: 'series', durationMinutes: 45, originalTitle: 'La cura del bienestar',
       channelAirings: [legacyAiring('amc', 32, 'Otra obra')],
     }));
+    await renderDeferred(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('app-entity-broadcast-list')?.textContent).not.toContain('Otra obra');
     expect(el.querySelector('[aria-labelledby="channel-programmes-heading"]')?.textContent).toContain('Otra obra');
@@ -208,11 +210,12 @@ describe('CatalogDetailComponent: Phase 3E legacy enrichment', () => {
     unverified.destroy();
   });
 
-  it('M10: other programmes on the channel link their verified work page and the canonical channel', () => {
+  it('M10: other programmes on the channel link their verified work page and the canonical channel', async () => {
     const fixture = render(legacy({
       source: 'program', contentType: 'program', channel: { id: 'dmax', name: 'DMAX', normalizedName: 'discovery' },
       channelAirings: [{ ...legacyAiring('dmax', 32, 'Otra obra'), detailPath: '/contenido/program:2', workPath: '/peliculas/otra-obra' }],
     }));
+    await renderDeferred(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#en-el-canal a[href="/peliculas/otra-obra"]')).not.toBeNull();
     expect(el.querySelector('.fd__actions a[href="/canales/discovery"]')?.textContent).toContain('Ver programación de DMAX');

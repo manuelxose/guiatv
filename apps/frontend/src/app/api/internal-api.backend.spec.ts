@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FetchBackend, HttpErrorResponse, HttpHeaders, HttpParams, HttpRequest } from '@angular/common/http';
+import { FetchBackend, HttpErrorResponse, HttpHeaders, HttpParams, HttpRequest, HttpResponse } from '@angular/common/http';
 import { lastValueFrom, of } from 'rxjs';
 import { InternalApiBackend, SSR_API_TIMEOUT_MS, toInternalApiUrl } from './internal-api.backend';
 
@@ -67,6 +67,24 @@ describe('InternalApiBackend', () => {
     expect(sent[2].url).toBe(write.url);
     expect(sent[2].method).toBe('POST');
     expect(sent[2].body).toBe(write.body);
+  });
+
+  it('lets Angular hand anonymous catalogue and offer reads to the browser, and nothing else', async () => {
+    TestBed.configureTestingModule({ providers: [InternalApiBackend] });
+    spyOn(FetchBackend.prototype, 'handle').and.callFake(() =>
+      of(new HttpResponse({ body: {}, headers: new HttpHeaders({ 'Cache-Control': 'private, no-store' }) })));
+    const backend = TestBed.inject(InternalApiBackend);
+    const cacheControl = async (req: HttpRequest<unknown>) =>
+      ((await lastValueFrom(backend.handle(req))) as HttpResponse<unknown>).headers.get('Cache-Control');
+    const site = 'https://guiaprogramaciontv.com/v2';
+
+    expect(await cacheControl(new HttpRequest('GET', `${site}/catalog/slug/program/el-hormiguero`))).toBeNull();
+    expect(await cacheControl(new HttpRequest('POST', `${site}/affiliate/resolve`, {}))).toBeNull();
+
+    const token = new HttpHeaders({ Authorization: 'Bearer x' });
+    expect(await cacheControl(new HttpRequest('GET', `${site}/catalog/slug/program/x`, { headers: token }))).toBe('private, no-store');
+    expect(await cacheControl(new HttpRequest('GET', `${site}/user/me`))).toBe('private, no-store');
+    expect(await cacheControl(new HttpRequest('GET', 'https://evil.example/v2/catalog'))).toBe('private, no-store');
   });
 
   it('caps every request at SSR_API_TIMEOUT_MS of total time, keeping a shorter caller timeout', () => {

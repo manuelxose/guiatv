@@ -101,12 +101,10 @@ export function minutesBetween(from: Date, to: Date): number {
   return (to.getTime() - from.getTime()) / 60000;
 }
 
+// Built once: every card formats its slot on each change detection, and creating a formatter is what costs.
+const hmFormat = new Intl.DateTimeFormat('es-ES', { timeZone: MADRID_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
 /** Formats an instant as `HH:mm` in Europe/Madrid local time. */
 export function formatMadridHM(date: Date): string {
-  return new Intl.DateTimeFormat('es-ES', {
-    timeZone: MADRID_TIME_ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(date);
+  return hmFormat.format(date);
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { FetchBackend, HttpEvent, HttpRequest } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { FetchBackend, HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 
 /**
  * Hostnames the SSR server accepts (`SSR_ALLOWED_HOSTS` in scripts/ssr-server.mjs). Angular resolves a relative
@@ -56,6 +56,13 @@ export function toInternalApiUrl(url: string, method: string, internalOrigin = I
 }
 
 /**
+ * Reads whose answer the browser needs to hydrate the page. The API marks them `private, no-store` because a signed-in
+ * caller gets personal fields, and Angular keeps such responses out of the HTML: every visit fetched them again and
+ * replaced the server's content with a skeleton. The server renders without cookies or token, so its copy is the public one.
+ */
+const HYDRATION_READS = /^\/v2\/(catalog(\/|$)|affiliate\/resolve$)/;
+
+/**
  * Server-only HttpBackend: sends this site's API reads to the internal API origin instead of out through public
  * DNS and Cloudflare. It runs after every interceptor, so the transfer-cache key stays the URL the browser uses.
  * Never provided in the browser.
@@ -65,6 +72,8 @@ export class InternalApiBackend extends FetchBackend {
   override handle(req: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const url = toInternalApiUrl(req.url, req.method) ?? req.url;
     const timeout = Math.min(req.timeout || SSR_API_TIMEOUT_MS, SSR_API_TIMEOUT_MS);
-    return super.handle(req.clone({ url, timeout }));
+    const events = super.handle(req.clone({ url, timeout }));
+    if (url === req.url || req.headers.has('Authorization') || req.headers.has('Cookie') || !HYDRATION_READS.test(new URL(url).pathname)) return events;
+    return events.pipe(map((event) => (event instanceof HttpResponse ? event.clone({ headers: event.headers.delete('Cache-Control') }) : event)));
   }
 }

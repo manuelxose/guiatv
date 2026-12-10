@@ -169,12 +169,11 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
   programmeSlot(c: CatalogItem): string {
     // An airing whose end is not after its start would read "23:00–23:00" (D4): no slot rather than a wrong one.
     if (!c.start || !c.end || !(Date.parse(c.end) > Date.parse(c.start))) return '';
-    const hm = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
     const start = new Date(c.start);
     const days = madridDaysBetween(this.now, start);
     const day = days === 0 ? 'Hoy' : days === 1 ? 'Mañana' : days === -1 ? 'Ayer'
-      : new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' }).format(start);
-    return `${day} ${hm.format(start)}–${hm.format(new Date(c.end))}`;
+      : shortDayFmt.format(start);
+    return `${day} ${hourFmt.format(start)}–${hourFmt.format(new Date(c.end))}`;
   }
 
   /** How far a live airing has gone, 0–100. */
@@ -265,10 +264,10 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
     if (!next) return this.lastAiringLead(item);
     if (broadcastTiming(next, this.now).state === 'live') return `${item.title} se está emitiendo ahora en ${next.channel.name}.`;
     const start = new Date(next.start);
-    const hm = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(start);
+    const hm = hourFmt.format(start);
     const days = madridDaysBetween(this.now, start);
     const day = days === 0 ? 'hoy' : days === 1 ? 'mañana'
-      : `el ${new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(start)}`;
+      : `el ${longDayFmt.format(start)}`;
     return `${item.title} se emite ${day} a las ${hm} en ${next.channel.name} (horario peninsular).`;
   }
 
@@ -284,8 +283,8 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
   pastAiringWhen(iso: string): string {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return '';
-    const day = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(date);
-    const hm = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(date);
+    const day = longDayFmt.format(date);
+    const hm = hourFmt.format(date);
     return `${day} · ${hm}`;
   }
 
@@ -418,13 +417,7 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
     if (Number.isNaN(date.getTime())) {
       return '';
     }
-    return date.toLocaleString('es-ES', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: GUIDE_TIME_ZONE,
-    });
+    return dayHourFmt.format(date);
   }
 
   programmeTiming(item: CatalogItem): ReturnType<typeof broadcastTiming> | null {
@@ -718,6 +711,11 @@ export class CatalogDetailComponent implements OnInit, OnDestroy {
   }
 }
 
+// Built once: the template calls these on every change detection, and creating a formatter is what costs.
+const hourFmt = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
+const longDayFmt = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' });
+const shortDayFmt = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' });
+const dayHourFmt = new Intl.DateTimeFormat('es-ES', { timeZone: GUIDE_TIME_ZONE, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 const madridParts = new Intl.DateTimeFormat('en-GB', {
   timeZone: GUIDE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
   hourCycle: 'h23', timeZoneName: 'longOffset',

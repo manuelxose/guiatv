@@ -10,6 +10,7 @@ import { ApiConfigService } from '../../api/api-config.service';
 import { AffiliateService } from '../../services/affiliate.service';
 import { AffiliateResolvedOffer } from '../../interfaces/affiliate.interface';
 import { TvChannelSurfaceDTO, TvReadItemDTO } from '../../api/models';
+import { renderDeferred } from '../../testing/render-deferred';
 
 function buildOffer(): AffiliateResolvedOffer {
   return {
@@ -171,7 +172,7 @@ describe('CanalCompletoComponent — channel-page affiliate CTA', () => {
     expect(component.nextPrograms.map((program) => program.id)).toEqual(['first', 'later']);
   });
 
-  it('M10-E: a schedule row of an eligible programme renders real anchors to its programme page, card and "Abrir" alike', () => {
+  it('M10-E: a schedule row of an eligible programme renders real anchors to its programme page, card and "Abrir" alike', async () => {
     spyOn(Date, 'now').and.returnValue(Date.parse('2026-11-02T12:00:00Z'));
     const surface = buildSurface();
     const eligible = airing('Aída', '2026-11-02T18:00:00Z', '2026-11-02T19:00:00Z');
@@ -183,6 +184,7 @@ describe('CanalCompletoComponent — channel-page affiliate CTA', () => {
     configure(surface);
     const fixture = TestBed.createComponent(CanalCompletoComponent);
     fixture.detectChanges();
+    await renderDeferred(fixture);
 
     const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('ol.tl li'));
     const hrefs = rows.map((row) => Array.from(row.querySelectorAll('a[href]')).map((a) => a.getAttribute('href')));

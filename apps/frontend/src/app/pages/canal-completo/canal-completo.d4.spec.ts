@@ -8,6 +8,7 @@ import { TvDataService } from '../../state/tv-data.service';
 import { MetaService } from '../../services/meta.service';
 import { AffiliateService } from '../../services/affiliate.service';
 import { ChannelMetaDTO, TvChannelSurfaceDTO, TvReadItemDTO } from '../../api/models';
+import { renderDeferred } from '../../testing/render-deferred';
 
 // D4: channel pages. Antena 3 on 9 Dec 2026 (production sample): the day's list opens with the 23:00 airing of the 8th.
 const DAY = '2026-12-09';
@@ -98,8 +99,9 @@ describe('D4 channel page', () => {
   const text = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const ld = (el: HTMLElement) => Array.from(el.querySelectorAll('script[type="application/ld+json"]')).flatMap((s) => [JSON.parse(s.textContent || '[]')].flat());
 
-  it('lists the schedule under daypart headings, each synopsis once', () => {
-    const { el } = render();
+  it('lists the schedule under daypart headings, each synopsis once', async () => {
+    const { el, fixture } = render();
+    await renderDeferred(fixture);
     expect(Array.from(el.querySelectorAll('h2.cp__daypart')).map(text)).toEqual(['Madrugada', 'Mañana', 'Tarde', 'Prime time (20:30–00:30)']);
     expect(Array.from(el.querySelectorAll('.tl__desc')).map(text)).toEqual([series, 'Magacín matinal.', 'Concurso.', 'Tertulia.']);
     expect(el.querySelector('.cx__desc')).toBeNull();
