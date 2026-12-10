@@ -90,7 +90,7 @@ const KNOWN_ROUTES = [
   /^\/comparador-streaming$/,
   /^\/developers$/,
   /^\/embed$/,
-  /^\/embed\/programacion$/,
+  /^\/embed\/(programacion|futbol-en-abierto)$/,
   /^\/tendencias$/,
   /^\/informes\/tdt\/\d{4}-\d{2}$/,
   /^\/sobre-nosotros$/,
@@ -112,11 +112,11 @@ const KNOWN_ROUTES = [
 const NOINDEX_ROUTES = [
   /^\/(?:iniciar-sesion|registro|perfil|mi-cuenta|comunidad|para-ti|admin)(?:\/.*)?$/,
   /^\/contenido\/[^/]+$/,
-  // Client-rendered iframe widget: a 200 shell for third-party sites, never a search result.
-  /^\/embed\/programacion$/,
+  // Iframe widgets for third-party sites, never a search result.
+  /^\/embed\/(programacion|futbol-en-abierto)$/,
 ];
-// The only page other sites may frame (the widget advertised on /embed); everything else stays SAMEORIGIN.
-const FRAMEABLE_PATH = '/embed/programacion';
+// The only pages other sites may frame (the widgets); everything else stays SAMEORIGIN.
+const FRAMEABLE_PATHS = ['/embed/programacion', '/embed/futbol-en-abierto'];
 
 function isKnownRoute(url) {
   const path = url.split('?')[0].split('#')[0];
@@ -284,7 +284,7 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  if (req.path === FRAMEABLE_PATH) {
+  if (FRAMEABLE_PATHS.includes(req.path)) {
     // CSP frame-ancestors supersedes X-Frame-Options; XFO has no "allow any origin" value, so it is omitted here.
     res.setHeader('Content-Security-Policy', 'frame-ancestors *');
   } else {

@@ -17,6 +17,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Inicio', segments: [], icon: 'home', mobile: true },
   { label: 'En directo', segments: ['en-directo'], icon: 'live', mobile: true },
   { label: 'Partidos', segments: ['partidos'], icon: 'calendar', mobile: true },
+  { label: 'En abierto', segments: ['en-abierto'], icon: 'tv', mobile: false },
   { label: 'Resultados', segments: ['resultados'], icon: 'results', mobile: false },
   { label: 'Competiciones', segments: ['competiciones'], icon: 'trophy', mobile: true },
   { label: 'Clasificaciones', segments: ['clasificaciones'], icon: 'shield', mobile: false },

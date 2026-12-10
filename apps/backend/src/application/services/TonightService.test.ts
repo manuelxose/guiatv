@@ -26,10 +26,11 @@ const film = (n: number, over: Over = {}) => airing(`cine_${n}`, '16:00', '18:00
 function service(rows: any[], { catalog = [] as any[], eligibility = undefined as any } = {}) {
   return new TonightService(
     {
-      getAiringsStarting: async (from: Date, to: Date, filter: { scopes: string[]; category?: string }) =>
+      getAiringsStarting: async (from: Date, to: Date, filter: { scopes: string[]; category?: string | string[]; title?: RegExp }) =>
         rows.filter((row) =>
           row.airing.start >= from.toISOString() && row.airing.start < to.toISOString() &&
-          filter.scopes.includes(row.channel.market.scope) && (!filter.category || row.program.editorialCategory === filter.category)),
+          filter.scopes.includes(row.channel.market.scope) && (!filter.category || [filter.category].flat().includes(row.program.editorialCategory)) &&
+          (!filter.title || filter.title.test(row.program.title))),
     } as any,
     { findManyByTmdbIds: async (type: string, ids: number[]) => catalog.filter((entry) => entry.type === type && ids.includes(entry.tmdbId)) } as any,
     { get: async () => null, set: async () => undefined },
@@ -160,4 +161,21 @@ test('a dated page exists from today on and only with enough films; tonight need
   assert.deepEqual((await films.films('2026-12-10'))?.dates, ['2026-12-10', '2026-12-17']);
   for (const date of ['2026-12-09', '2026-12-11', '2026-12-18', 'nope']) assert.equal(await films.films(date), null, date);
   assert.equal(await films.films(), null, 'every film of the sample airs in the afternoon');
+});
+
+test('free football lists today and two more days, also empty ones, and the channels that showed matches before', async () => {
+  const match = (channel: string, title: string, over: Over = {}) => airing(channel, '18:00', '20:00', title, { category: 'Deportes', ...over });
+  const { days, channels } = await service([
+    match('teledeporte', 'Liga F T26/27 · Jornada 13: Deportivo - Real Sociedad', { day: '2026-12-09' }),
+    match('teledeporte', 'Liga F T26/27 · Jornada 14: Sevilla - Granada'),
+    match('esport_3', 'Primera Federación T26/27 · Jornada 16: Ibiza - Sabadell', regional({ group: 'deporte', region: 'Cataluña', day: '2026-12-12' })),
+    match('melilla', 'Liga F T26/27 · Alhama - Levante', regional({ group: 'online' })),
+    match('movistar', 'LALIGA EA SPORTS T26/27 · Betis - Getafe', { scope: 'spanish_pay' }),
+  ]).freeFootball();
+
+  assert.deepEqual(days.map((day) => [day.date, day.matches.map((m) => `${m.home} - ${m.away}`)]), [
+    ['2026-12-10', ['Sevilla - Granada']], ['2026-12-11', []], ['2026-12-12', ['Ibiza - Sabadell']],
+  ]);
+  assert.deepEqual(channels.map((c) => [c.channel.id, c.matches, c.competitions]), [['teledeporte', 1, ['Liga F']]]);
+  await assert.rejects(service([airing('la_1', '21:55', '23:00', 'La revuelta')]).freeFootball());
 });

@@ -567,6 +567,7 @@ export class SitemapController {
       { loc: '/plataformas', lastmod: today, changefreq: 'daily', priority: 0.9 },
       { loc: '/deportes/futbol', lastmod: today, changefreq: 'hourly', priority: 0.9 },
       { loc: '/deportes/futbol/partidos', lastmod: today, changefreq: 'hourly', priority: 0.8 },
+      { loc: '/deportes/futbol/en-abierto', lastmod: today, changefreq: 'daily', priority: 0.8 },
       { loc: '/deportes/futbol/en-directo', lastmod: today, changefreq: 'hourly', priority: 0.7 },
       { loc: '/deportes/futbol/resultados', lastmod: today, changefreq: 'hourly', priority: 0.7 },
       { loc: '/deportes/futbol/competiciones', lastmod: today, changefreq: 'daily', priority: 0.8 },

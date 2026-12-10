@@ -1,0 +1,85 @@
+@if (structuredData(); as ld) {<div [innerHTML]="ld"></div>}
+
+<app-panel-shell sideLabel="Fútbol" contextLabel="Más fútbol" [(contextOpen)]="contextOpen">
+  <app-panel-nav panelSide title="Fútbol" [links]="sideLinks"></app-panel-nav>
+
+  <section panelContext class="kx" aria-labelledby="kx-title">
+    <div class="kx__head"><h2 id="kx-title">Más fútbol</h2></div>
+    <ul class="kx__list">
+      <li><a [routerLink]="appPaths.football + '/partidos'"><span><strong>Todos los partidos</strong><small>También los de canales de pago</small></span></a></li>
+      <li><a [routerLink]="appPaths.football + '/clasificaciones/laliga'"><span><strong>Clasificación de LaLiga</strong><small>Puntos y posiciones</small></span></a></li>
+      <li><a [routerLink]="appPaths.tonight"><span><strong>Esta noche en TV</strong><small>El programa principal de cada cadena</small></span></a></li>
+    </ul>
+  </section>
+
+  <div class="ct">
+    <nav class="ct__subnav ct__chips" aria-label="Fútbol">
+      @for (l of sideLinks; track l.path) {<a [routerLink]="l.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: !!l.exact }" ariaCurrentWhenActive="page">{{ l.label }}</a>}
+    </nav>
+
+    @switch (status()) {
+      @case ('loading') {
+      <div class="ct__grid" aria-busy="true">@for (i of [1, 2, 3, 4]; track i) {<div class="ct__skeleton"></div>}</div>
+      }
+      @case ('ready') {
+      <header class="ct__intro">
+        <nav class="ct__bc" aria-label="Migas de pan">
+          <a [routerLink]="appPaths.home">Inicio</a><span aria-hidden="true">›</span><a [routerLink]="appPaths.football">Fútbol</a><span aria-hidden="true">›</span><span aria-current="page">En abierto</span>
+        </nav>
+        <h1>Fútbol en abierto en TV</h1>
+        <p>{{ intro() }}</p>
+      </header>
+
+      <section class="ct__sec" aria-labelledby="ff-days">
+        <div class="ct__sec-h"><h2 id="ff-days">Partidos gratis de hoy a pasado mañana</h2></div>
+        @for (day of days(); track day.date) {
+          @if (day.matches.length) {<app-free-football-table [caption]="day.caption" [matches]="day.matches" />}
+          @else {<p class="rp__text"><strong>{{ day.caption }}:</strong> sin partidos anunciados en abierto.</p>}
+        }
+        <p class="tn__note">Hora peninsular. Los canales con una comunidad entre paréntesis son autonómicos.</p>
+      </section>
+
+      @if (view()!.channels.length) {
+      <section class="ct__sec" aria-labelledby="ff-channels">
+        <div class="ct__sec-h"><h2 id="ff-channels">Qué canales dan fútbol en abierto</h2></div>
+        <p class="rp__text">Partidos que anunció cada canal en los últimos {{ view()!.recentDays }} días, sin contar repeticiones.</p>
+        <table class="rp__table">
+          <thead><tr><th scope="col">Canal</th><th scope="col">Competiciones</th><th scope="col" class="rp__num">Partidos</th></tr></thead>
+          <tbody>
+            @for (row of view()!.channels; track row.channel.id) {
+            <tr>
+              <th scope="row"><a [routerLink]="row.channel.path">{{ channelText(row.channel) }}</a></th>
+              <td>{{ sentence(row.competitions) }}</td>
+              <td class="rp__num">{{ row.matches }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+      }
+
+      <section class="ct__sec" aria-labelledby="ff-method">
+        <div class="ct__sec-h"><h2 id="ff-method">Cómo hacemos esta lista</h2></div>
+        <ul class="rp__text">
+          <li>Leemos la programación de los canales nacionales y autonómicos de la TDT y la actualizamos durante el día.</li>
+          <li>Dejamos fuera resúmenes, partidos de otras temporadas, fútbol sala y repeticiones.</li>
+          <li>«En directo» aparece solo si la guía lo indica. Sin esa marca, el canal puede dar el partido en directo o en diferido.</li>
+          <li>Los canales pueden cambiar su programación a última hora.</li>
+        </ul>
+      </section>
+
+      <section class="ct__sec" aria-labelledby="ff-embed">
+        <div class="ct__sec-h"><h2 id="ff-embed">Pon esta tabla en tu web</h2></div>
+        <p class="rp__text">Copia este código. La tabla es gratuita y se actualiza sola. <a [href]="appPaths.embedFreeFootball" target="_blank" rel="noopener">Ver cómo queda</a></p>
+        <pre class="ff__code" tabindex="0" aria-label="Código para insertar la tabla"><code>{{ embedCode }}</code></pre>
+      </section>
+
+      <app-faq-section [items]="faq()" heading="Preguntas frecuentes sobre el fútbol en abierto"></app-faq-section>
+      }
+      @default {
+      <h1>Fútbol en abierto en TV</h1>
+      <div class="ct__notice ct__notice--error">No pudimos cargar los partidos. <button type="button" (click)="retry()">Reintentar</button></div>
+      }
+    }
+  </div>
+</app-panel-shell>
