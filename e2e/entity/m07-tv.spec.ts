@@ -80,7 +80,7 @@ test('M07 channel SSR, canonical, chronological schedule and verified navigation
   await expect(rows.nth(1).locator('a[href="/programas/m07-program"]').first()).toBeVisible();
   await expect(rows.nth(2).locator('a[href*="/programas/"]')).toHaveCount(0);
   await rows.nth(1).locator('a[href="/programas/m07-program"]').first().click();
-  await expect(page.locator('h1')).toHaveText('Programa M07');
+  await expect(page.locator('h1')).toHaveText(/^Programa M07( |$)/); // C1: the H1 adds the airing state ("hoy: hora y canal")
   await expect(page.getByText(/En emisión ahora · Horario peninsular/)).toBeVisible();
 });
 
@@ -89,7 +89,7 @@ test('M07 programme keeps its broadcasts separate and retains programme SEO iden
   expect(response.status()).toBe(200);
   expect(await response.text()).toContain('Programa M07');
   await page.goto(`${ssr.origin}/programas/m07-program`);
-  await expect(page.locator('h1')).toHaveText('Programa M07');
+  await expect(page.locator('h1')).toHaveText(/^Programa M07( |$)/); // C1: the H1 adds the airing state ("hoy: hora y canal")
   await expect(page.locator('app-entity-broadcast-list li')).toHaveCount(2);
   await expect(page.locator('app-entity-broadcast-list')).not.toContainText(next.program.title);
   await expect(page.locator('section[aria-labelledby="channel-programmes-heading"]')).toContainText(next.program.title);

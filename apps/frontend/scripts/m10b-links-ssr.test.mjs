@@ -28,7 +28,7 @@ test('M10-B: Modern Family. The unverified programme page is noindex, follow wit
   await withSsr(['/programas/modern-family', '/series/modern-family'], {
     '/v2/catalog/slug/program/modern-family': programme,
     '/v2/catalog/slug/series/modern-family': work,
-    '/v2/catalog/tmdb%3Atv%3A1421/enrichment': { related: [relatedWork(2, 'malcolm'), relatedWork(3, 'friends')] },
+    '/v2/catalog/tmdb%3Atv%3A1421/enrichment': { related: [relatedWork(2, 'malcolm'), relatedWork(3, 'friends'), relatedWork(4, 'frasier')] },
   }, async (ssr) => {
     const p = await fetch(`${ssr.origin}/programas/modern-family`);
     const ph = await p.text();
@@ -45,7 +45,7 @@ test('M10-B: Modern Family. The unverified programme page is noindex, follow wit
     assert.match(robots(wh), /^index, follow/);
     assert.doesNotMatch(w.headers.get('x-robots-tag') ?? '', /noindex/);
     assert.deepEqual(canonical(wh), ['https://guiaprogramaciontv.com/series/modern-family']);
-    // The rail is server-rendered from the API's verified works, never from a popular-titles query.
+    // The rail (C3: three titles or more) is server-rendered from the API's verified works, never from a popular-titles query.
     assert.ok(hrefs(wh).includes('/series/malcolm') && hrefs(wh).includes('/series/friends'), hrefs(wh).join(' '));
     assert.ok(!hrefs(wh).includes('/programas/modern-family'), 'no link asserting the unverified identity');
   });
