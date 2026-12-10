@@ -526,9 +526,10 @@ export function generateMovieSchema(item: {
 export function generateItemListSchema(
   items: Array<{ title: string; detailPath?: string; image?: string }>,
   listName: string,
-  baseUrl: string
+  baseUrl: string,
+  limit = 10
 ): object | null {
-  // D5: one entry per destination (a series airing three times is one item), at most 10, and numberOfItems counts
+  // D5: one entry per destination (a series airing three times is one item), at most `limit`, and numberOfItems counts
   // exactly the entries emitted. An airing page (/contenido/…) is noindex, so it is never an entry; with no entry
   // left there is no list.
   const seen = new Set<string>();
@@ -538,7 +539,7 @@ export function generateItemListSchema(
       const key = item.detailPath || `title:${item.title}`;
       return !seen.has(key) && !!seen.add(key);
     })
-    .slice(0, 10);
+    .slice(0, limit);
   if (!entries.length) return null;
   return {
     '@context': 'https://schema.org',

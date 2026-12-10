@@ -31,6 +31,13 @@ describe('generateItemListSchema', () => {
     expect(list.numberOfItems).toBe(3);
   });
 
+  it('lists every entry when the caller lifts the cap', () => {
+    const items = Array.from({ length: 23 }, (_, i) => ({ title: `F${i}`, detailPath: `/peliculas/f${i}` }));
+    const list = generateItemListSchema(items, 'L', base, Infinity) as any;
+    expect(list.itemListElement.length).toBe(23);
+    expect(list.numberOfItems).toBe(23);
+  });
+
   it('caps a long list at 10 entries and says 10, not the input length', () => {
     const items = Array.from({ length: 23 }, (_, i) => ({ title: `P${i}`, detailPath: `/programas/p${i}` }));
     const list = generateItemListSchema(items, 'L', base) as any;

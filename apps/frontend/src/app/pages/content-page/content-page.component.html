@@ -64,6 +64,34 @@
       <div class="ct__notice ct__notice--error">No pudimos cargar la programación. <button type="button" (click)="retry()">Reintentar</button></div>
       }
       @default {
+      @if (bands(); as bands) {
+      @for (band of bands; track band.id; let first = $first) {
+      <section class="ct__sec" [attr.aria-labelledby]="'ct-' + band.id">
+        <div class="ct__sec-h"><h2 [id]="'ct-' + band.id">{{ band.label }} <small>· {{ band.films.length }}</small></h2>@if (first) {<a [routerLink]="appPaths.guide" [queryParams]="{ category: category() }">Ver en la parrilla ›</a>}</div>
+        @if (band.id === 'noche') {
+        <div class="tn__cards">
+          @for (film of band.films; track film.path) {<app-programme-card [programme]="film" [airings]="filmAirings(film)" [priority]="first && film.path === leadImagePath()"></app-programme-card>}
+        </div>
+        } @else {
+        <ol class="tn__films">
+          @for (film of band.films; track film.path) {
+          <li>
+            <time>{{ hhmm(film.airings[0].start) }}</time>
+            <div>
+              <a [routerLink]="film.path"><strong>{{ film.title }}</strong></a>
+              <span class="tn__meta">
+                @for (a of filmAirings(film); track $index) {<span><a [routerLink]="a.channelPath">{{ a.channel }}</a>{{ $index ? ' (' + a.time + ')' : '' }}@if (!$last || factsLine(film)) { · }</span>}{{ factsLine(film) }}
+              </span>
+            </div>
+          </li>
+          }
+        </ol>
+        }
+      </section>
+      } @empty {
+      <div class="ct__notice">No quedan {{ noun() }} hoy con estos filtros. <a [routerLink]="[]" [queryParams]="{ vista: 'manana' }">Ver las de mañana</a></div>
+      }
+      } @else {
       <section class="ct__sec" aria-labelledby="ct-results">
         <div class="ct__sec-h"><h2 id="ct-results">{{ items().length | number }} {{ noun() }}</h2><a [routerLink]="appPaths.guide" [queryParams]="{ category: category() }">Ver en la parrilla ›</a></div>
         @if (items().length) {
@@ -77,6 +105,7 @@
         <div class="ct__notice">No hay {{ noun() }} con estos filtros. <a [routerLink]="[]" [queryParams]="{}">Ver todas las de hoy</a></div>
         }
       </section>
+      }
       }
     }
 
