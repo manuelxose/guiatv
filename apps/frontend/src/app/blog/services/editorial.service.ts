@@ -355,6 +355,7 @@ export class EditorialService {
       rankingReason,
       metaTitle: this.ensureString(rawPost?.seo?.metaTitle) || null,
       metaDescription: this.ensureString(rawPost?.seo?.metaDescription) || null,
+      noindex: rawPost?.seo?.noindex === true,
       structuredData: this.normalizeStructuredData(rawPost?.structuredData),
       raw: rawPost,
     };

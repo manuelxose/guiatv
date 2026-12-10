@@ -158,6 +158,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
             description:
               state.post.metaDescription || state.post.excerptText || 'Artículo editorial de Guía TV.',
             canonicalUrl: state.post.canonicalPath,
+            ...(state.post.noindex ? { robots: 'noindex, follow' } : {}),
             image: state.post.coverImage,
             type: 'article',
             publishedTime: state.post.publishedAt,
