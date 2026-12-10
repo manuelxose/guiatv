@@ -8,7 +8,7 @@ import { Team } from '../domain/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (team().crestUrl && !failed()) {
-      <img class="crest" [src]="team().crestUrl" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" (error)="failed.set(true)" />
+      <img class="crest" [src]="team().crestUrl" alt="" width="32" height="32" loading="lazy" decoding="async" referrerpolicy="no-referrer" (error)="failed.set(true)" />
     } @else {
       <span class="badge" aria-hidden="true" [style.background]="bg()">{{ team().shortName }}</span>
     }

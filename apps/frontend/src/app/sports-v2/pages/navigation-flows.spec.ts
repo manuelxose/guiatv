@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DemoFootballData, SPORTS_NOW } from '../data/football-data';
+import { ApiTeam, mapTeam } from '../data/football-mapper';
 import { SportsStore } from '../state/sports-store';
 import { Sv2Viewport } from '../state/viewport';
 import { sportsV2Routes } from '../sports-v2.routes';
@@ -53,13 +54,40 @@ describe('sports-v2 navigation flows', () => {
   afterEach(() => localStorage.removeItem('guiatv.sports-v2.follows'));
 
   describe('home', () => {
-    it('shows live, today and recent sections with an anonymous "follow your teams" state', async () => {
+    it('shows live and recent sections with an anonymous "follow your teams" state', async () => {
       await go();
       const text = main().textContent ?? '';
-      for (const s of ['En vivo ahora', 'Partidos de hoy', 'Mis equipos', 'Próximos partidos importantes', 'Resultados recientes', 'Noticias destacadas']) expect(text).toContain(s);
+      for (const s of ['Hoy no hay partidos anunciados', 'En vivo ahora', 'Mis equipos', 'Resultados recientes', 'Noticias destacadas']) expect(text).toContain(s);
       expect(text).toContain('Sigue a tus equipos');
       expect(all('app-sv2-match-card').length).toBe(2); // two live matches
       expect(text).toContain('Datos de demostración');
+    });
+
+    it('lists the matches on TV with their channels, filters them without changing the URL and describes them for search engines', async () => {
+      const team = (name: string) => mapTeam({ slug: name, name } as ApiTeam);
+      const match = (home: string, competition: string, free: boolean) => ({ home: team(home), away: team('B'), competition, start: '2026-11-05T20:00:00Z', channels: [{ name: free ? 'La 1' : 'DAZN', path: '/programacion-tv/x', free }] });
+      spyOn(DemoFootballData.prototype, 'onTv').and.resolveTo([{ date: '2026-11-05', matches: [match('Alfa', 'LaLiga', false), match('Gamma', 'Liga F', true)] }]);
+      await go();
+      expect(one('h1')?.textContent).toBe('Partidos de fútbol hoy en TV — jueves 5 de noviembre');
+      expect(all('app-sv2-on-tv-list li').length).toBe(2);
+      expect(one('a[href="/deportes/futbol/en-abierto"]')).toBeTruthy();
+      const events = JSON.parse(document.getElementById('sv2-jsonld')?.textContent ?? '[]');
+      expect(events.map((e: any) => [e['@type'], e.broadcastOfEvent['@type'], e.publishedOn.name])).toEqual([['BroadcastEvent', 'SportsEvent', 'DAZN'], ['BroadcastEvent', 'SportsEvent', 'La 1']]);
+
+      const url = TestBed.inject(Router).url;
+      await click(button('En abierto'));
+      expect(all('app-sv2-on-tv-list li').length).toBe(1);
+      expect(one('app-sv2-on-tv-list')?.textContent).toContain('Gamma');
+      expect(TestBed.inject(Router).url).toBe(url);
+    });
+
+    it('offers a retry when the list cannot be loaded', async () => {
+      const onTv = spyOn(DemoFootballData.prototype, 'onTv').and.rejectWith(new Error('down'));
+      await go();
+      expect(one('app-sv2-error-state')).toBeTruthy();
+      onTv.and.resolveTo([]);
+      await click(one('app-sv2-error-state button'));
+      expect(one('app-sv2-error-state')).toBeNull();
     });
 
     it('lets an anonymous user follow a suggested team, which fills My teams and the sidebar', async () => {

@@ -294,31 +294,47 @@ export class TonightService {
     });
   }
 
+  /** The football matches of the guide, from four weeks ago to `days` days from today; first airings only. */
+  private async footballMatches(scopes: string[], days: number): Promise<FreeMatch[]> {
+    const today = this.today();
+    // The category has an index; without it this reads every airing of the month (11 s).
+    const filter = { scopes, category: ['Deportes', 'Sin clasificar'], title: / - | vs\.? /i };
+    const rows = await this.airings(at(today, -24 * FOOTBALL_DAYS_BACK), at(today, 24 * days), filter, 'esport_3');
+    // A month without a single "A - B" title is a missing schedule: fail, so the page answers 503.
+    if (!rows.length) throw new Error(`No matchups in the guide around ${today}`);
+    // TV3 Cat is TV3 for abroad.
+    const scopeOf = (scope?: string) => (scope === 'national_tdt' ? 'national' : scope === 'spanish_pay' ? 'pay' : 'regional');
+    return freeFootballMatches(rows.filter((row) => row.channel.id !== 'tv3_cat').map(({ channel, program, airing }) => ({
+      channel: {
+        id: channel.id,
+        name: channel.name,
+        path: channelPagePath(channel.normalizedName || channel.id),
+        icon: channel.icon,
+        scope: scopeOf(channel.market?.scope),
+        region: channel.market?.scope === 'regional' ? channel.region : undefined,
+      },
+      title: program.title,
+      description: program.description,
+      start: airing.start,
+      end: airing.end,
+    })));
+  }
+
+  /** D3: the same on every Spanish channel, pay channels too, from today on; `recent` are the matches of the last weeks. */
+  footballInGuide(days: number): Promise<{ matches: FreeMatch[]; recent: FreeMatch[] }> {
+    const today = this.today();
+    return this.cached(`tv:football-guide:${today}:${days}`, async () => {
+      const all = await this.footballMatches([...OPEN_SCOPES, 'spanish_pay'], days);
+      const isPast = (match: FreeMatch) => ms(match.start) < at(today, 0).getTime();
+      return { matches: all.filter((match) => !isPast(match)), recent: all.filter(isPast) };
+    });
+  }
+
   /** F4: the matches on free-to-air channels from today on, and who showed football lately. */
   freeFootball(): Promise<FreeFootballDTO> {
     const today = this.today();
     return this.cached(`tv:free-football:${today}`, async () => {
-      // The category has an index; without it this reads every airing of the month (11 s).
-      const filter = { scopes: OPEN_SCOPES, category: ['Deportes', 'Sin clasificar'], title: / - | vs\.? /i };
-      const rows = await this.airings(at(today, -24 * FOOTBALL_DAYS_BACK), at(today, 24 * (FOOTBALL_DAYS_AHEAD + 1)), filter, 'esport_3');
-      // A month without a single "A - B" title is a missing schedule: fail, so the page answers 503.
-      if (!rows.length) throw new Error(`No matchups on free-to-air channels around ${today}`);
-      // TV3 Cat is TV3 for abroad.
-      const matches = freeFootballMatches(rows.filter((row) => row.channel.id !== 'tv3_cat').map(({ channel, program, airing }) => ({
-        channel: {
-          id: channel.id,
-          name: channel.name,
-          path: channelPagePath(channel.normalizedName || channel.id),
-          icon: channel.icon,
-          scope: channel.market?.scope === 'national_tdt' ? 'national' : 'regional',
-          region: channel.market?.scope === 'national_tdt' ? undefined : channel.region,
-        },
-        title: program.title,
-        description: program.description,
-        start: airing.start,
-        end: airing.end,
-      })));
-
+      const matches = await this.footballMatches(OPEN_SCOPES, FOOTBALL_DAYS_AHEAD + 1);
       const dayOf = (match: FreeMatch) => DateUtils.formatYYYYMMDD(new Date(match.start));
       const days = Array.from({ length: FOOTBALL_DAYS_AHEAD + 1 }, (_, i) => DateUtils.formatYYYYMMDD(at(today, i * 24 + 12)));
       const channels = new Map<string, FreeFootballDTO['channels'][number]>();

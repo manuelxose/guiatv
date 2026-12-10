@@ -125,7 +125,6 @@ test('every verified competition shortcut maps to its catalog slug', () => {
     pl: 'premier-league',
     dfb: 'dfb-pokal',
     bl2: 'bundesliga-2',
-    la1: 'laliga', // verified 2026-11-06: 380 real 2026/27 fixtures
     nla: 'nations-league', // verified 2026-11-09: Nations League A, 48 fixtures
   };
   assert.deepEqual({ ...OPENLIGADB_COMPETITION_MAP }, expected);
@@ -140,9 +139,8 @@ test('every verified competition shortcut maps to its catalog slug', () => {
 test('an unsupported shortcut never falls back to another competition', () => {
   // Real OpenLigaDB shortcuts that are NOT part of the verified map. Each must
   // resolve to null, never to a look-alike slug.
-  // `la1` is NOT here any more: it was verified on 2026-11-06 (380 real
-  // 2026/27 LaLiga fixtures) and is now part of the approved map.
-  for (const shortcut of ['bl3', 'wm2026', 'pl1', 'esp']) {
+  // `la1` (LaLiga) was served until 2026-12-10: it confuses the teams.
+  for (const shortcut of ['la1', 'bl3', 'wm2026', 'pl1', 'esp']) {
     assert.equal(resolveCompetitionSlug(shortcut), null, `shortcut ${shortcut}`);
     assert.equal(mapOpenLigaDbMatch(rawMatch({ leagueShortcut: shortcut }), NOW), null);
   }

@@ -132,11 +132,6 @@ export class SportsStore {
     return [...live.filter((m) => this.isRelevant(m)), ...live.filter((m) => !this.isRelevant(m))];
   });
   readonly todayMatches = computed(() => this.matchesOnDay(this.today()));
-  /** Scheduled matches still to come, followed/favourite first, then by kickoff. */
-  readonly importantUpcoming = computed(() => {
-    const up = this.upcomingMatches().filter((m) => m.status === 'scheduled');
-    return [...up.filter((m) => this.isRelevant(m)), ...up.filter((m) => !this.isRelevant(m))].slice(0, 8);
-  });
   readonly recentResults = computed(() => this.finishedMatches().slice(0, 8));
   readonly myMatches = computed(() => this.matches().filter((m) => this.followedTeamSlugs().includes(m.homeSlug) || this.followedTeamSlugs().includes(m.awaySlug)).sort(byKickoff));
   /** Teams offered to anonymous users: the first team of each competition, deduplicated. */

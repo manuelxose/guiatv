@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { successResponse } from '@/shared/types/ApiResponse';
 import { NotFoundError, ValidationError } from '@/shared/errors';
 import { FootballQueryService } from '@/application/sports/services/FootballQueryService';
+import type { FootballOnTvService } from '@/application/sports/services/FootballOnTvService';
 import { BroadcastReconciliationService } from '@/application/sports/services/BroadcastReconciliationService';
 import { normalizeMatchStatus } from '@/domain/sports/football/types';
 
@@ -28,8 +29,14 @@ export function parseDateRange(from: unknown, to: unknown): { dateFrom?: string;
 export class FootballController {
   constructor(
     private readonly footballQueryService: FootballQueryService,
-    private readonly reconciliation: BroadcastReconciliationService
+    private readonly reconciliation: BroadcastReconciliationService,
+    private readonly footballOnTv?: Pick<FootballOnTvService, 'onTv'>
   ) {}
+
+  /** D3: the matches of the week with their Spanish channels. */
+  async onTv(_req: Request, res: Response): Promise<void> {
+    res.status(200).json(successResponse(await this.footballOnTv!.onTv()));
+  }
 
   async home(_req: Request, res: Response): Promise<void> {
     const result = await this.footballQueryService.getHome();

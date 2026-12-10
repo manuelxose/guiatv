@@ -18,7 +18,7 @@ export const sportsV2Routes = (data: Type<FootballData> = HttpFootballData): Rou
     providers: [{ provide: FootballData, useClass: data }, { provide: FollowStorage, useClass: AccountFollowStorage }, Sv2Viewport, SportsStore],
     data: SHELL,
     children: [
-      { path: '', pathMatch: 'full', loadComponent: () => import('./pages/home-page').then((m) => m.Sv2HomePageComponent), title: 'Fútbol hoy: partidos, resultados y dónde verlos - Guía TV' },
+      { path: '', pathMatch: 'full', loadComponent: () => import('./pages/home-page').then((m) => m.Sv2HomePageComponent), title: 'Partidos de fútbol hoy en TV: hora y canal - Guía TV' },
       { path: 'en-directo', loadComponent: () => import('./pages/live-page').then((m) => m.Sv2LivePageComponent), title: TITLE('En directo') },
       { path: 'partidos', loadComponent: () => import('./pages/fixtures-page').then((m) => m.Sv2FixturesPageComponent), title: TITLE('Partidos'), data: { mode: 'fixtures' } },
       { path: 'resultados', loadComponent: () => import('./pages/fixtures-page').then((m) => m.Sv2FixturesPageComponent), title: TITLE('Resultados'), data: { mode: 'results' } },

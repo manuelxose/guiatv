@@ -24,6 +24,11 @@ describe('football structured data', () => {
     expect(event['@context']).toBe('https://schema.org');
     expect(event['@type']).toBe('SportsEvent');
 
+    const both = generateFootballMatchSchema({ ...match, slug: undefined, status: 'finished', broadcasts: [{ channelName: 'DAZN' }, { channelName: 'GOL' }] }, base) as Record<string, any>;
+    expect(both['publishedOn'].map((s: any) => s.name)).toEqual(['DAZN', 'GOL']);
+    expect(both['url']).toBeUndefined();
+    expect(both['eventStatus']).toBe('https://schema.org/EventScheduled');
+
     const team = generateFootballTeamSchema({ name: 'A', slug: 'a' }, base) as Record<string, any>;
     expect(team['@context']).toBe('https://schema.org');
   });

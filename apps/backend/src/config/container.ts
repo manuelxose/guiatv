@@ -698,10 +698,12 @@ export class Container {
     this.dependencies.set('tvLiveController', new TvLiveController(streamingClient));
     this.dependencies.set('streamingPlatformClient', streamingClient);
 
+    const { FootballOnTvService } = await import('../application/sports/services/FootballOnTvService');
     const { FootballController } = await import('../presentation/controllers/FootballController');
     const footballController = new FootballController(
       this.get('footballQueryService'),
-      this.get('broadcastReconciliationService')
+      this.get('broadcastReconciliationService'),
+      new FootballOnTvService(this.get('footballQueryService'), this.get('tonightService'))
     );
     this.dependencies.set('footballController', footballController);
 

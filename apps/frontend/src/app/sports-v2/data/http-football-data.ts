@@ -3,6 +3,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { addDays, dayKey } from '../domain/calendar';
 import { Match, NewsItem, SiteResult, SportsSnapshot } from '../domain/models';
+import { OnTvDay, OnTvMatch } from '../domain/on-tv';
 import { FootballData, SPORTS_NOW } from './football-data';
 import {
   ApiCompetition, ApiMatch, ApiNews, ApiStandingRow, ApiTeam, RelationIndex,
@@ -66,6 +67,13 @@ export class HttpFootballData extends FootballData {
 
   override async liveUpdates(): Promise<readonly Match[]> {
     return (await this.get<{ matches: ApiMatch[] }>('/matches/live')).matches.map(mapMatch);
+  }
+
+  override async onTv(): Promise<readonly OnTvDay[]> {
+    type ApiSide = { name: string; crest?: string };
+    const team = ({ name, crest }: ApiSide) => mapTeam({ slug: name, name, crest } as ApiTeam);
+    const { days } = await this.get<{ days: Array<{ date: string; matches: Array<Omit<OnTvMatch, 'home' | 'away'> & { home: ApiSide; away: ApiSide }> }> }>('/on-tv');
+    return days.map(({ date, matches }) => ({ date, matches: matches.map((m) => ({ ...m, home: team(m.home), away: team(m.away) })) }));
   }
 
   override async day(key: string): Promise<Partial<SportsSnapshot>> {

@@ -3,8 +3,7 @@
  *
  * Relates `FootballMatch` <-> EPG `TvReadAiring` <-> channel so the product can
  * answer "¿dónde puedo verlo?" with real data. Matching never relies on exact
- * titles: it scores team aliases, competition, kickoff proximity and channel,
- * and only surfaces high/medium confidence associations. Manual overrides are
+ * titles: the teams must agree, at the match's time and in its competition. Manual overrides are
  * persisted and survive syncs.
  */
 
@@ -16,7 +15,9 @@ import {
   BroadcastConfidence,
   FootballMatch,
 } from '../../../domain/sports/football/types';
+import { sidesInCommon } from '../../../application/sports/services/FootballMatchMerge';
 import {
+  NormalizedAiringInput,
   canonicalChannelPath,
   isFootballAiring,
   resolveCompetition,
@@ -28,10 +29,7 @@ import { channelPagePath } from '../../../shared/utils/tvMetadata';
 const KICKOFF_PROXIMITY_MS = 30 * 60 * 1000; // ±30 minutes
 
 interface Candidate {
-  airing: any;
-  channelId: string;
-  channelName: string;
-  score: number;
+  input: NormalizedAiringInput;
   confidence: BroadcastConfidence;
 }
 
@@ -77,22 +75,17 @@ export class BroadcastReconciliationService {
       // 3. Reconcile against EPG airings.
       const candidates = this.matchCandidates(match, this.nearbyAirings(match, airingsByHour));
       if (candidates.length) {
-        const best = candidates[0];
-        if (best.confidence !== 'low') {
-          return {
-            ...match,
-            broadcasts: [
-              {
-                channelId: best.channelId,
-                channelName: best.channelName,
-                availability: 'tv',
-                provenance: 'reconciliation',
-                confidence: best.confidence,
-                channelPath: best.channelId ? canonicalChannelPath(toNormalizedAiringInput(best.airing)) : undefined,
-              },
-            ],
-          };
-        }
+        return {
+          ...match,
+          broadcasts: candidates.map(({ input, confidence }) => ({
+            channelId: input.channelId,
+            channelName: input.channelName,
+            availability: 'tv' as const,
+            provenance: 'reconciliation' as const,
+            confidence,
+            channelPath: input.channelId ? canonicalChannelPath(input) : undefined,
+          })),
+        };
       }
 
       return match;
@@ -127,7 +120,7 @@ export class BroadcastReconciliationService {
   private async loadSportsAirings(): Promise<any[]> {
     const windowKey = new Date().toISOString().slice(0, 10);
     return this.airingCache.getOrLoad(
-      `v2:football:reconciliation:airings:${windowKey}`,
+      `v2:football:reconciliation:airings:es:${windowKey}`,
       { freshSeconds: 5 * 60, staleSeconds: 30 * 60 },
       () => this.querySportsAirings()
     );
@@ -140,6 +133,7 @@ export class BroadcastReconciliationService {
     const dateKeys = this.windowDateKeys(from, to);
     const docs = await TVReadAiringModel.find({
       date: { $in: dateKeys },
+      'channel.market.scope': { $in: ['national_tdt', 'regional', 'spanish_pay'] },
       $or: [
         { 'program.sportFacet': 'Fútbol' },
         { 'program.editorialCategory': 'Deportes' },
@@ -183,42 +177,24 @@ export class BroadcastReconciliationService {
     return map;
   }
 
+  /**
+   * The channels that announce this match at its time. The competition and the time alone never make a match: they gave
+   * Teledeporte every Champions League match of the evening (2026-12-08). One agreeing team is enough when no channel has both.
+   */
   private matchCandidates(match: FootballMatch, airings: any[]): Candidate[] {
-    const matchKickoff = new Date(match.kickoffAt).getTime();
-    const candidates: Candidate[] = [];
-
+    const kickoff = new Date(match.kickoffAt).getTime();
+    const found = new Map<string, Candidate & { sides: number }>();
     for (const airing of airings) {
       const input = toNormalizedAiringInput(airing);
       const split = splitMatchup(input.title);
-      if (!split) continue;
-
-      let score = 0;
-      score += this.teamAliasScore(match.homeTeam, split.homeTeam);
-      score += this.teamAliasScore(match.awayTeam, split.awayTeam);
-
-      const comp = resolveCompetition(input);
-      if (comp.slug === match.competition.slug) score += 30;
-
-      const airingStart = new Date(input.start).getTime();
-      const delta = Math.abs(airingStart - matchKickoff);
-      if (delta <= KICKOFF_PROXIMITY_MS) score += 30;
-      else if (delta <= 2 * KICKOFF_PROXIMITY_MS) score += 15;
-
-      const confidence: BroadcastConfidence =
-        score >= 80 ? 'high' : score >= 50 ? 'medium' : 'low';
-
-      candidates.push({
-        airing,
-        channelId: input.channelId,
-        channelName: input.channelName,
-        score,
-        confidence,
-      });
+      if (!split || Math.abs(new Date(input.start).getTime() - kickoff) > KICKOFF_PROXIMITY_MS) continue;
+      const competition = resolveCompetition(input);
+      if (competition.type !== 'other' && competition.slug !== match.competition.slug) continue;
+      const sides = sidesInCommon(match, split.homeTeam, split.awayTeam);
+      if (sides > (found.get(input.channelId)?.sides ?? 0)) found.set(input.channelId, { input, sides, confidence: sides === 2 ? 'high' : 'medium' });
     }
-
-    return candidates
-      .filter((candidate) => candidate.confidence !== 'low')
-      .sort((a, b) => b.score - a.score);
+    const best = Math.max(0, ...[...found.values()].map(({ sides }) => sides));
+    return [...found.values()].filter(({ sides }) => sides === best);
   }
 
   private indexAiringsByHour(airings: any[]): Map<number, any[]> {
@@ -239,23 +215,5 @@ export class BroadcastReconciliationService {
     if (!Number.isFinite(kickoff)) return [];
     const bucket = Math.floor(kickoff / (60 * 60 * 1000));
     return [bucket - 1, bucket, bucket + 1].flatMap((key) => index.get(key) || []);
-  }
-
-  private teamAliasScore(a: { name: string }, b: string): number {
-    const normalizedA = this.normalize(a.name);
-    const normalizedB = this.normalize(b);
-    if (!normalizedA || !normalizedB) return 0;
-    if (normalizedA === normalizedB) return 40;
-    if (normalizedA.includes(normalizedB) || normalizedB.includes(normalizedA)) return 25;
-    return 0;
-  }
-
-  private normalize(value: string): string {
-    return String(value || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '')
-      .trim();
   }
 }

@@ -20,15 +20,26 @@ function stripUndefined(value: Record<string, any>): Record<string, any> {
 }
 
 function schemaEventStatus(status: FootballMatchDTO['status']): string {
-  if (status === 'live' || status === 'halftime') return 'https://schema.org/EventInProgress';
-  if (status === 'finished') return 'https://schema.org/EventCompleted';
   if (status === 'cancelled') return 'https://schema.org/EventCancelled';
   if (status === 'postponed' || status === 'suspended') return 'https://schema.org/EventPostponed';
+  // schema.org has no status for a match being played or finished.
   return 'https://schema.org/EventScheduled';
 }
 
-export function generateFootballMatchSchema(match: FootballMatchDTO, baseUrl: string): object {
-  const broadcast = match.broadcasts?.find((b) => b.confidence !== 'low');
+/** What the markup needs of a match; without `slug` the match has no page of its own. */
+export type FootballMatchSchemaInput = Pick<FootballMatchDTO, 'kickoffAt' | 'status'> & {
+  slug?: string;
+  homeTeam: { name: string };
+  awayTeam: { name: string };
+  competition: { name: string };
+  broadcasts?: ReadonlyArray<{ channelName: string; confidence?: string }>;
+};
+
+export function generateFootballMatchSchema(match: FootballMatchSchemaInput, baseUrl: string): object {
+  const url = match.slug && `${baseUrl}/deportes/futbol/partido/${match.slug}`;
+  const services = (match.broadcasts ?? [])
+    .filter((b) => b.confidence !== 'low')
+    .map((b) => ({ '@type': 'BroadcastService', name: b.channelName }));
   const event = stripUndefined({
     '@type': 'SportsEvent',
     name: `${match.homeTeam.name} - ${match.awayTeam.name}`,
@@ -42,10 +53,10 @@ export function generateFootballMatchSchema(match: FootballMatchDTO, baseUrl: st
       { '@type': 'SportsTeam', name: match.awayTeam.name },
     ],
     organizer: { '@type': 'SportsOrganization', name: match.competition.name },
-    url: `${baseUrl}/deportes/futbol/partido/${match.slug}`,
+    url,
   });
 
-  if (!broadcast) return { '@context': SCHEMA_CONTEXT, ...event };
+  if (!services.length) return { '@context': SCHEMA_CONTEXT, ...event };
 
   return stripUndefined({
     '@context': SCHEMA_CONTEXT,
@@ -53,10 +64,10 @@ export function generateFootballMatchSchema(match: FootballMatchDTO, baseUrl: st
     name: `${match.homeTeam.name} - ${match.awayTeam.name}`,
     startDate: match.kickoffAt,
     eventStatus: schemaEventStatus(match.status),
-    isLiveBroadcast: match.status === 'live' || match.status === 'halftime',
+    isLiveBroadcast: match.status === 'live' || match.status === 'halftime' || undefined,
     broadcastOfEvent: event,
-    publishedOn: { '@type': 'BroadcastService', name: broadcast.channelName },
-    url: `${baseUrl}/deportes/futbol/partido/${match.slug}`,
+    publishedOn: services.length === 1 ? services[0] : services,
+    url,
   });
 }
 

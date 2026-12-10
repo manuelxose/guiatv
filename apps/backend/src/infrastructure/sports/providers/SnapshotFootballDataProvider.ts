@@ -21,7 +21,7 @@
  */
 
 import { FootballSnapshotModel, FootballStandingsTableModel } from '../../../infrastructure/sports/persistence/models';
-import { mergeProviderMatches } from '../../../application/sports/services/FootballMatchMerge';
+import { PROVIDER_ORDER, isTrusted, mergeProviderMatches, sameFixture } from '../../../application/sports/services/FootballMatchMerge';
 import { competitionHasTable } from '../../../application/sports/services/FootballCompetitionCatalog';
 
 /** Madrid is UTC+1 in winter and UTC+2 in summer; the day window uses the current offset. */
@@ -73,13 +73,14 @@ export class SnapshotFootballDataProvider implements FootballDataProvider {
     const limit = boundedLimit(query.limit);
     const docs = await FootballSnapshotModel.find(filter)
       .sort({ 'match.kickoffAt': 1 })
-      .limit(limit)
+      // The limit counts matches, and each provider stores its own copy of a match.
+      .limit(limit * PROVIDER_ORDER.length)
       .lean()
       .exec();
     // M07: one public match per real fixture, whatever the number of providers.
     const merged = mergeProviderMatches(docs.map((doc: any) => doc.match as FootballMatch).filter(Boolean));
     // A status filter must hold for the MERGED status (a stale "live" may be a confirmed result).
-    return query.status ? merged.filter((m) => m.status === query.status) : merged;
+    return (query.status ? merged.filter((m) => m.status === query.status) : merged).slice(0, limit);
   }
 
   async getLiveMatches(): Promise<FootballMatch[]> {
@@ -114,7 +115,7 @@ export class SnapshotFootballDataProvider implements FootballDataProvider {
     const match = (doc as any).match as FootballMatch;
     // The same fixture from the other providers, folded into the one public match.
     const kickoff = Date.parse(match.kickoffAt);
-    if (Number.isNaN(kickoff)) return match;
+    if (Number.isNaN(kickoff)) return isTrusted(match) ? match : null;
     const siblings = await FootballSnapshotModel.find({
       competitionSlug: (doc as any).competitionSlug,
       providerId: { $ne: (doc as any).providerId },
@@ -124,6 +125,8 @@ export class SnapshotFootballDataProvider implements FootballDataProvider {
       .lean()
       .exec();
     const merged = mergeProviderMatches([match, ...siblings.map((d: any) => d.match as FootballMatch).filter(Boolean)]);
+    // An old link to a record that is no longer served leads to the same match from another provider.
+    if (!isTrusted(match)) return merged.find((m) => sameFixture(match, m)) ?? null;
     return merged.find((m) => m.providerIds && Object.entries(match.providerIds ?? {}).every(([p, id]) => m.providerIds[p] === id)) ?? match;
   }
 
@@ -192,6 +195,7 @@ export class SnapshotFootballDataProvider implements FootballDataProvider {
 
     for (const doc of docs as any[]) {
       const match = doc?.match;
+      if (!match || !isTrusted(match)) continue;
       const home = match?.homeTeam;
       const away = match?.awayTeam;
       const hs = match?.score?.home;
@@ -278,7 +282,8 @@ export class SnapshotFootballDataProvider implements FootballDataProvider {
     const kickoff: Record<string, string> = {};
 
     if (query.dateFrom) kickoff.$gte = new Date(query.dateFrom).toISOString();
-    if (query.dateTo) kickoff.$lte = new Date(query.dateTo).toISOString();
+    // A plain day is included whole.
+    if (query.dateTo) kickoff.$lte = new Date(Date.parse(query.dateTo) + (query.dateTo.length === 10 ? 86_400_000 - 1 : 0)).toISOString();
 
     if (query.date) {
       // A single calendar day: the caller's local day is approximated as a 24h

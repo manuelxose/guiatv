@@ -17,9 +17,8 @@ describe('competition coverage', () => {
     }
   });
 
-  it('reports LaLiga as covered (verified 2026-11-06) and the others as not covered', () => {
-    // The provider serves LaLiga 2026/27 (380 real fixtures, shortcut `la1`), so
-    // it is now covered; Copa del Rey, Hypermotion and the foreign leagues return
+  it('reports LaLiga as covered and the others as not covered', () => {
+    // football-data.org serves LaLiga 2026/27 (380 fixtures); Copa del Rey, Hypermotion and the foreign leagues return
     // no fixtures and must stay NOT covered.
     expect(competitionHasApprovedProvider('laliga')).toBeTrue();
     // M07: Nations League A 2026 is served by OpenLigaDB (`nla`, verified 2026-11-09).
