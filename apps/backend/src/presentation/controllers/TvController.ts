@@ -61,7 +61,7 @@ export class TvController {
     private readonly tvSurfaceService: TvSurfaceService,
     /** M10-C: lists never show a verified second feed of a channel (it repeats that channel and its page is a 301). */
     private readonly channelFeedAliases?: Pick<ChannelFeedAliasResolver, 'current'>,
-    private readonly tonightService?: Pick<TonightService, 'tonight' | 'tonightChannel' | 'films'>
+    private readonly tonightService?: Pick<TonightService, 'tonight' | 'tonightChannel' | 'films' | 'freeFootball'>
   ) {}
 
   /** Never waits nor fails a request: without the alias list every channel is listed, as before M10-C. */
@@ -233,6 +233,11 @@ export class TvController {
     const page = await this.tonightService!.tonightChannel(String(req.params.slug));
     if (!page) throw new NotFoundError('Tonight page', String(req.params.slug));
     res.status(200).json(successResponse(page));
+  }
+
+  /** F4: football on free-to-air channels, today and the next two days. */
+  async freeFootball(_req: Request, res: Response): Promise<void> {
+    res.status(200).json(successResponse(await this.tonightService!.freeFootball()));
   }
 
   /** F1: the films of `?date=yyyy-mm-dd`, or of tonight; 404 when that page does not exist. */

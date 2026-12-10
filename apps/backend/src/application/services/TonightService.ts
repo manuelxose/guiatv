@@ -6,6 +6,7 @@
 import type { ICacheRepository } from '@/domain/repositories/ICacheRepository';
 import type { IMediaCatalogRepository } from '@/domain/repositories/IMediaCatalogRepository';
 import type { MediaCatalogEntry } from '@/domain/entities/MediaCatalogEntry';
+import { freeFootballMatches, type FootballAiring, type FreeMatch } from '@/domain/services/freeFootball';
 import { programDetailPath } from '@/domain/services/detailPath';
 import { DateUtils } from '@/shared/utils/dateUtils';
 import { channelPagePath } from '@/shared/utils/tvMetadata';
@@ -22,6 +23,10 @@ const MIN_FILM_MS = 60 * 60_000;
 const MIN_VOTES = 50;
 const FEATURED_FILMS = 6;
 const CACHE_TTL_SECONDS = 300;
+/** F4: free-to-air football, for today and this many days more (all the EPG covers). */
+const FOOTBALL_DAYS_AHEAD = 2;
+/** The past days that tell a repeat from a first airing and which channels show football. */
+const FOOTBALL_DAYS_BACK = 28;
 const SAME_SLOT_MS = 10 * 60_000;
 const OPEN_SCOPES = ['national_tdt', 'regional'];
 /** Satellite and international versions of a regional channel: they repeat it and are not on its region's TDT. */
@@ -87,6 +92,14 @@ export interface FilmsDTO {
   films: FilmDTO[];
   /** The days (yyyy-mm-dd) that have a films page. */
   dates: string[];
+}
+
+export interface FreeFootballDTO {
+  /** Today and the next days, also the ones without matches. */
+  days: Array<{ date: string; matches: FreeMatch[] }>;
+  /** The channels that announced football in the last `recentDays` days, most matches first. */
+  recentDays: number;
+  channels: Array<{ channel: FootballAiring['channel']; matches: number; competitions: string[] }>;
 }
 
 const ms = (iso: string) => new Date(iso).getTime();
@@ -281,14 +294,58 @@ export class TonightService {
     });
   }
 
-  private async airings(from: Date, to: Date, filter: { scopes: string[]; category?: string }): Promise<TvReadItemDTO[]> {
+  /** F4: the matches on free-to-air channels from today on, and who showed football lately. */
+  freeFootball(): Promise<FreeFootballDTO> {
+    const today = this.today();
+    return this.cached(`tv:free-football:${today}`, async () => {
+      // The category has an index; without it this reads every airing of the month (11 s).
+      const filter = { scopes: OPEN_SCOPES, category: ['Deportes', 'Sin clasificar'], title: / - | vs\.? /i };
+      const rows = await this.airings(at(today, -24 * FOOTBALL_DAYS_BACK), at(today, 24 * (FOOTBALL_DAYS_AHEAD + 1)), filter, 'esport_3');
+      // A month without a single "A - B" title is a missing schedule: fail, so the page answers 503.
+      if (!rows.length) throw new Error(`No matchups on free-to-air channels around ${today}`);
+      // TV3 Cat is TV3 for abroad.
+      const matches = freeFootballMatches(rows.filter((row) => row.channel.id !== 'tv3_cat').map(({ channel, program, airing }) => ({
+        channel: {
+          id: channel.id,
+          name: channel.name,
+          path: channelPagePath(channel.normalizedName || channel.id),
+          icon: channel.icon,
+          scope: channel.market?.scope === 'national_tdt' ? 'national' : 'regional',
+          region: channel.market?.scope === 'national_tdt' ? undefined : channel.region,
+        },
+        title: program.title,
+        description: program.description,
+        start: airing.start,
+        end: airing.end,
+      })));
+
+      const dayOf = (match: FreeMatch) => DateUtils.formatYYYYMMDD(new Date(match.start));
+      const days = Array.from({ length: FOOTBALL_DAYS_AHEAD + 1 }, (_, i) => DateUtils.formatYYYYMMDD(at(today, i * 24 + 12)));
+      const channels = new Map<string, FreeFootballDTO['channels'][number]>();
+      for (const match of matches.filter((entry) => dayOf(entry) < today)) {
+        for (const channel of match.channels) {
+          const entry = channels.get(channel.id) ?? { channel, matches: 0, competitions: [] };
+          entry.matches++;
+          if (!entry.competitions.includes(match.competition)) entry.competitions.push(match.competition);
+          channels.set(channel.id, entry);
+        }
+      }
+      return {
+        days: days.map((day) => ({ date: dashed(day), matches: matches.filter((match) => dayOf(match) === day) })),
+        recentDays: FOOTBALL_DAYS_BACK,
+        channels: [...channels.values()].sort((a, b) => b.matches - a.matches),
+      };
+    });
+  }
+
+  private async airings(from: Date, to: Date, filter: { scopes: string[]; category?: string | string[]; title?: RegExp }, keep?: string): Promise<TvReadItemDTO[]> {
     const rows = await this.tvRead.getAiringsStarting(from, to, filter);
     const seen = new Set<string>();
     return rows.filter((row) => {
       // An airing that crosses midnight is stored under both days; a feed error is titled "[object Object]"; a programme
       // titled like its channel ("Real Madrid TV" on Real Madrid TV) is a filler for an unknown schedule.
       const key = `${row.channel.id}|${row.airing.start}|${row.program.normalizedTitle}`;
-      if (seen.has(key) || isSecondFeed(row) || !row.program.title || row.program.title.includes('[object Object]') ||
+      if (seen.has(key) || (isSecondFeed(row) && row.channel.id !== keep) || !row.program.title || row.program.title.includes('[object Object]') ||
         row.program.title.toLowerCase() === row.channel.name.toLowerCase()) return false;
       seen.add(key);
       return true;

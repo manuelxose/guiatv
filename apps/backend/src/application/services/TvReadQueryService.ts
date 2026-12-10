@@ -1071,13 +1071,15 @@ export class TvReadQueryService {
   }
 
   /** F1: every visible airing that starts in [from, to) on channels of these market scopes, in channel order. */
-  async getAiringsStarting(from: Date, to: Date, filter: { scopes: string[]; category?: string }): Promise<TvReadItemDTO[]> {
-    const dates = new Set([from, to].map((date) => DateUtils.formatYYYYMMDD(date)));
+  async getAiringsStarting(from: Date, to: Date, filter: { scopes: string[]; category?: string | string[]; title?: RegExp }): Promise<TvReadItemDTO[]> {
+    const dates = new Set([DateUtils.formatYYYYMMDD(to)]);
+    for (let day = from.getTime(); day < to.getTime(); day += 12 * 3_600_000) dates.add(DateUtils.formatYYYYMMDD(new Date(day)));
     const rows = (await this.readAiringModel.find({
       date: { $in: [...dates] },
       'airing.start': { $gte: from.toISOString(), $lt: to.toISOString() },
       'channel.market.scope': { $in: filter.scopes },
-      ...(filter.category ? { 'program.editorialCategory': filter.category } : {}),
+      ...(filter.category ? { 'program.editorialCategory': { $in: [filter.category].flat() } } : {}),
+      ...(filter.title ? { 'program.title': filter.title } : {}),
       'trustDecision.consumerSuppressed': { $ne: true },
       'program.titleResolutionState': { $nin: ['generic_unresolved', 'generic_suppressed'] },
     })

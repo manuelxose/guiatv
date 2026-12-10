@@ -157,6 +157,12 @@ export const routes: Routes = [
     data: { layout: 'portal-page' },
   },
   {
+    // F4. Before the football section, whose routes would take it. No route title: the page sets it from its data.
+    path: 'deportes/futbol/en-abierto',
+    loadComponent: () => import('./pages/free-football/free-football-page.component').then((m) => m.FreeFootballPageComponent),
+    data: { layout: 'portal-page' },
+  },
+  {
     // Sports v2: the football section (docs/sports-v2/ROUTES.md). Legacy FOOTBALL_ROUTES is no longer mounted.
     path: 'deportes/futbol',
     loadChildren: () => import('./sports-v2/sports-v2.routes').then((m) => m.SPORTS_V2_ROUTES),
@@ -297,6 +303,11 @@ export const routes: Routes = [
         (m) => m.EmbedProgramGuideComponent
       ),
     title: 'Widget de Programación - Guía TV',
+    data: { layout: 'minimal-shell' },
+  },
+  {
+    path: 'embed/futbol-en-abierto',
+    loadComponent: () => import('./pages/free-football/embed-free-football.component').then((m) => m.EmbedFreeFootballComponent),
     data: { layout: 'minimal-shell' },
   },
   {

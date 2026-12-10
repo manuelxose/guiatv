@@ -292,6 +292,32 @@ export interface FilmsDTO {
   dates: string[];
 }
 
+export interface FreeFootballChannelDTO {
+  id: string;
+  name: string;
+  path: string;
+  icon?: string;
+  scope: 'national' | 'regional';
+  region?: string;
+}
+
+export interface FreeMatchDTO {
+  home: string;
+  away: string;
+  competition: string;
+  round?: string;
+  start: string;
+  /** The guide itself marks it "DIRECTO". Its absence says nothing. */
+  live: boolean;
+  channels: FreeFootballChannelDTO[];
+}
+
+export interface FreeFootballDTO {
+  days: Array<{ date: string; matches: FreeMatchDTO[] }>;
+  recentDays: number;
+  channels: Array<{ channel: FreeFootballChannelDTO; matches: number; competitions: string[] }>;
+}
+
 export interface TvChannelSurfaceDTO {
   date: string;
   channel: ChannelMetaDTO | null;

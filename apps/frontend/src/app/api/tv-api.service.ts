@@ -7,6 +7,7 @@ import {
   ChannelMetaDTO,
   DateAlias,
   FilmsDTO,
+  FreeFootballDTO,
   TonightChannelPageDTO,
   TonightDTO,
   TvChannelSurfaceDTO,
@@ -204,6 +205,11 @@ export class TvApiService {
   getTonightChannel(slug: string): Observable<ApiResponse<TonightChannelPageDTO>> {
     const path = `/tv/tonight/${encodeURIComponent(slug)}`;
     return this.cachedGet(path, path, undefined, 60_000);
+  }
+
+  /** F4: football on free-to-air channels, today and the next two days. */
+  getFreeFootball(): Observable<ApiResponse<FreeFootballDTO>> {
+    return this.cachedGet('/tv/free-football', '/tv/free-football', undefined, 60_000);
   }
 
   /** F1: the films of a yyyy-mm-dd day, or of tonight; fails with 404 when that day has no page. */
