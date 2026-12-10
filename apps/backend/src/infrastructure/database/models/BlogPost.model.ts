@@ -77,6 +77,8 @@ export interface IBlogPostDocument {
     keywords?: string[];
     ogImage?: string;
     canonicalUrl?: string;
+    /** E2: published and reachable, but `noindex, follow` and out of the sitemap (off-topic for a TV guide). */
+    noindex?: boolean;
   };
   featuredImage?: {
     sourceUrl?: string;
@@ -201,6 +203,7 @@ const BlogPostSchema = new Schema<IBlogPostDocument>(
       keywords: { type: [String], default: [] },
       ogImage: { type: String, trim: true },
       canonicalUrl: { type: String, trim: true },
+      noindex: { type: Boolean },
     },
     featuredImage: {
       sourceUrl: { type: String, trim: true },

@@ -165,6 +165,7 @@ const BLOG_LIST_PROJECTION = {
   'seo.metaTitle': 1,
   'seo.metaDescription': 1,
   'seo.ogImage': 1,
+  'seo.noindex': 1,
 } as const;
 
 /**

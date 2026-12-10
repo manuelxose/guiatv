@@ -646,3 +646,24 @@ test('sitemap-programs.xml keeps a build that finished after an EPG invalidation
 
   assert.match(second.getSentXml(), /\/programas\/build-invalidada/);
 });
+
+test('E2: sitemap-blog.xml asks only for public guides that are not noindex', async () => {
+  invalidateSitemapCache();
+  clearSitemapLastGood();
+  const Model = (await import('../../infrastructure/database/models/BlogPost.model')).BlogPostModel;
+  const originalFind = Model.find;
+  let filter: Record<string, unknown> = {};
+  (Model as any).find = (f: Record<string, unknown>) => {
+    filter = f;
+    return { select: () => ({ lean: () => ({ exec: async () => [{ slug: 'formula-1-en-television', updatedAt: new Date('2026-12-01T10:00:00Z'), categories: [] }] }) }) };
+  };
+  try {
+    const { req, res, getSentXml } = fakeReqRes();
+    await new SitemapController({} as any, {} as any).getBlogSitemap(req, res, (() => {}) as any);
+    assert.deepEqual(filter, { status: 'publish', reviewState: 'approved', 'seo.noindex': { $ne: true } });
+    assert.match(getSentXml(), /\/guias\/formula-1-en-television</);
+  } finally {
+    (Model as any).find = originalFind;
+    invalidateSitemapCache();
+  }
+});

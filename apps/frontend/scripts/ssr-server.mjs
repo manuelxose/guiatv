@@ -394,16 +394,31 @@ const EDITORIAL_REDIRECTS = {
   'mejores-canales-tdt-para-cine-y-series': '/canales',
   'canales-de-cine-en-tdt-guia-completa-para-ver-peliculas-gratis-hoy': '/canales',
   'canales-infantiles-en-tdt-boing-sx3-y-clan-guia-de-programacion': '/canales',
+  // E2 (approved 2026-12-10): duplicate or stale posts merged into the guide that covers the same intent
+  'como-ver-la-vuelta-2026-en-tv-y-streaming-canales-y-horarios': 'donde-ver-la-vuelta-2026-en-tv-y-streaming-canales-horarios-y-opcio',
+  'donde-ver-deporte-gratis-en-tv-en-espana-canales-en-abierto-y-opcion': 'canales-de-television-gratis',
+  'deporte-en-abierto-programacion-de-esport3-y-la-otra-semana-del-25': 'programacion-deportiva-tv',
 };
+// E2 (approved 2026-12-10): speculative, off-topic or stale posts retired for good. 410 tells search engines the
+// removal is deliberate (a 404 is retried); the documents stay in blog_posts as rejected drafts.
+const EDITORIAL_GONE = new Set([
+  'anoche-conquiste-tebas',
+  'katy-perry-the-lifetimes-tour-live-from-paris',
+  'harry-potter-y-la-piedra-filosofal',
+  'mejores-series-de-estreno-en-septiembre-2026-no-te-las-pierdas',
+  'las-mejores-peliculas-que-llegan-a-las-plataformas-en-septiembre-de-2',
+  'estrenos-de-cine-de-la-semana-que-ver-en-cines',
+]);
 const guidePath = (slug) => {
   const target = EDITORIAL_REDIRECTS[slug] || slug;
   return target.startsWith('/') ? target : `/guias/${encodeURIComponent(target)}`;
 };
 // The "rankings" category is the rankings hub under a second URL.
 const categoryPath = (slug) => (slug === 'rankings' ? '/guias/rankings' : `/guias/categoria/${encodeURIComponent(slug)}`);
-app.get('/guias/:slug', (req, res, next) =>
-  EDITORIAL_REDIRECTS[req.params.slug] ? movedTo(req, res, guidePath(req.params.slug)) : next()
-);
+app.get('/guias/:slug', (req, res, next) => {
+  if (EDITORIAL_GONE.has(req.params.slug)) return res.status(410).type('text/plain').send('Gone');
+  return EDITORIAL_REDIRECTS[req.params.slug] ? movedTo(req, res, guidePath(req.params.slug)) : next();
+});
 app.get('/guias/categoria/rankings', (req, res) => movedTo(req, res, '/guias/rankings'));
 // Football articles are guides (the same blog posts); /guias/:slug is their one canonical URL.
 app.get('/deportes/futbol/noticias/:slug', (req, res) => movedTo(req, res, guidePath(req.params.slug)));

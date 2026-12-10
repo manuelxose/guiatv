@@ -426,7 +426,8 @@ export class SitemapController {
   private async buildBlogSitemap(): Promise<string> {
     const urls: SitemapUrlEntry[] = [];
 
-    const posts = await BlogPostModel.find(PUBLIC_EDITORIAL_FILTER)
+    // E2: a noindex guide stays readable but is not offered to search engines.
+    const posts = await BlogPostModel.find({ ...PUBLIC_EDITORIAL_FILTER, 'seo.noindex': { $ne: true } })
       .select({ slug: 1, publishedAt: 1, updatedAt: 1, categories: 1, contentType: 1 })
       .lean()
       .exec();

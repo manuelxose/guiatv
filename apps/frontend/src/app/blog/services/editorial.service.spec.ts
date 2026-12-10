@@ -79,6 +79,17 @@ describe('EditorialService', () => {
     }
   });
 
+  it('E2: carries seo.noindex so the page can keep an off-topic guide out of search engines', async () => {
+    const hidden = rawPost(1, 'Foro de Cannes', 'Cine');
+    hidden.seo = { metaDescription: 'm', noindex: true };
+    const service = new EditorialService({ getAllPosts: () => of([hidden, rawPost(2, 'Fórmula 1', 'Deportes')]) } as any);
+
+    const posts = await firstValueFrom(service.getPosts());
+
+    expect(posts.find((p) => p.title === 'Foro de Cannes')?.noindex).toBeTrue();
+    expect(posts.find((p) => p.title === 'Fórmula 1')?.noindex).toBeFalse();
+  });
+
   it('does not repeat a multi-category story across equivalent hub sections', async () => {
     const shared = rawPost(2, 'Historia compartida', 'Cine');
     shared.categories_name = [
