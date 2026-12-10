@@ -202,8 +202,8 @@ export function filterChannelDirectory(
 }
 
 /**
- * M10-D: the groups `sitemap-channels.xml` publishes (SitemapController.buildChannelsSitemap: every `tdt` or
- * `autonomico` channel of the day that is not a verified feed alias). The directory is the only internal path to a
+ * M10-D: the groups `sitemap-channels.xml` publishes whatever the name (SitemapController.isSitemapChannel: every `tdt`
+ * or `autonomico` channel of the day that is not a verified feed alias; outside them, never a raw feed name). The directory is the only internal path to a
  * channel page, so hiding one of those would leave an indexable sitemap URL orphaned. Feed aliases never reach this
  * filter: the API drops them from the directory and their page answers 301.
  */

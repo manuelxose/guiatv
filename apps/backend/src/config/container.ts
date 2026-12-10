@@ -862,7 +862,7 @@ export class Container {
       this.has('footballQueryService') ? this.get('footballQueryService') : undefined,
       this.get('tvReadQueryService'),
       (slug) => this.get<{ programSlugDisposition(slug: string): Promise<ProgrammeDisposition | null> }>('catalogService').programSlugDisposition(slug),
-      async () => (await import('../application/services/WorkSeoPolicy')).indexableWorkPaths(),
+      async () => (await import('../application/services/WorkSeoPolicy')).sitemapWorks(),
       this.get('channelFeedAliases'),
       this.get('programmeEligibility'),
       this.get('tonightService')

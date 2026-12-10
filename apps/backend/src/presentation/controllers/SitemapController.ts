@@ -4,6 +4,9 @@ import { IProgramRepository } from '../../domain/repositories/IProgramRepository
 import { BlogPostModel } from '../../infrastructure/database/models/BlogPost.model';
 import { TMDBService } from '../../infrastructure/external/TMDBService';
 import { ChannelType } from '../../domain/entities/Channel';
+import { SPANISH_SCOPES } from '../../domain/services/brandIndexability';
+import type { SitemapWork } from '../../application/services/WorkSeoPolicy';
+import type { TvReadChannelSummaryDTO } from '../../application/dto/TvReadDTO';
 import type { ChannelFeedAliasResolver } from '../../application/services/ChannelFeedAliases';
 import { FootballQueryService } from '../../application/sports/services/FootballQueryService';
 import { normalizeTvToken, channelPagePath } from '../../shared/utils/tvMetadata';
@@ -55,6 +58,24 @@ const INDEXABLE_CHANNEL_TYPES: ReadonlySet<ChannelType> = new Set<ChannelType>([
   'Autonomico',
 ]);
 
+/**
+ * F3: airings today a channel outside the TDT and regional groups needs to be listed (national ones always are). On
+ * 2026-12-10 the event channels that repeat one placeholder ("Signing Off", "M+ LALIGA 3") had 11 at most, the film
+ * channels 13 or more.
+ * shortcut: a count for one day, so a channel near the line can come and go; its page stays indexable either way.
+ */
+const MIN_AIRINGS_TODAY = 12;
+/** Old names the feed still ships next to the current channel, same schedule: Warner TV and Movistar Estrenos are listed. */
+const DUPLICATE_CHANNELS: ReadonlySet<string> = new Set(['tnt', 'movistar_cine']);
+
+function isSitemapChannel({ channel, counts }: TvReadChannelSummaryDTO): boolean {
+  if (channel.group === 'tdt' || channel.group === 'autonomico') return true;
+  // A feed id, not a channel name ("DMax.TV"): `/canales` hides these too (isRawFeedName), so the page would be an orphan.
+  if (/_|\.TV$/.test(channel.name) || DUPLICATE_CHANNELS.has(channel.id)) return false;
+  return channel.market?.scope === 'national_tdt' || ((SPANISH_SCOPES as readonly string[]).includes(channel.market?.scope ?? '')
+    && counts.total >= MIN_AIRINGS_TODAY);
+}
+
 const cache = new Map<string, { value: string; expiresAt: number }>();
 const inflightMap = new Map<string, Promise<string>>();
 /** Last successful build per key. Survives invalidation (an EPG rebuild is when a build is most likely to fail). */
@@ -91,8 +112,8 @@ export class SitemapController {
     >,
     /** Same lookup the `/programas/:slug` page uses: null (the page 404s) or its M09-B disposition. */
     programSlugDisposition?: (slug: string) => Promise<ProgrammeDisposition | null>,
-    /** M09-C: indexable `/peliculas|/series` paths (WorkSeoPolicy.indexableWorkPaths); empty while the policy is off. */
-    private readonly workPaths?: () => Promise<string[]>,
+    /** M09-C: indexable `/peliculas|/series` pages (WorkSeoPolicy.sitemapWorks); empty while the policy is off. */
+    private readonly works?: () => Promise<SitemapWork[]>,
     /** M10-C: verified second-feed channels (ChannelFeedAliases); their page redirects to the channel listed instead. */
     private readonly channelFeedAliases?: Pick<ChannelFeedAliasResolver, 'resolve'>,
     /** M10-E: the eligibility snapshot shared with the channel schedule; built from the two lookups above when omitted. */
@@ -342,7 +363,7 @@ export class SitemapController {
       const listed = new Set<string>();
       for (const entry of directory.channels) {
         const channel = entry.channel;
-        if (channel.group !== 'tdt' && channel.group !== 'autonomico') continue;
+        if (!isSitemapChannel(entry)) continue;
         if (aliases.has(channel.id)) continue;
         const slug = channel.normalizedName || normalizeTvToken(channel.name);
         if (!slug || listed.has(channelPagePath(slug))) continue;
@@ -450,13 +471,10 @@ export class SitemapController {
     return this.renderUrlset(urls);
   }
 
-  /**
-   * M09-C: work pages are evergreen: no lastmod (the catalogue's refresh time is not a content change) and no
-   * dependency on today's schedule.
-   */
+  /** M09-C: work pages are evergreen: listed with or without a current broadcast. */
   private async buildWorksSitemap(): Promise<string> {
-    const paths = this.workPaths ? await this.workPaths() : [];
-    return this.renderUrlset(paths.map((loc) => ({ loc, changefreq: 'weekly' as const, priority: 0.6 })));
+    const works = this.works ? await this.works() : [];
+    return this.renderUrlset(works.map(({ path, lastChanged }) => ({ loc: path, lastmod: this.formatLastmod(lastChanged), changefreq: 'weekly' as const, priority: 0.6 })));
   }
 
   private async buildBlogSitemap(): Promise<string> {

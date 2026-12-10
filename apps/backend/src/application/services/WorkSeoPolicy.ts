@@ -112,7 +112,7 @@ const CATEGORY = { movie: 'Cine', tv: 'Series' } as const;
 
 /**
  * The page's verdict on its own rows; the broadcast record is read only when the short-synopsis tier could decide it.
- * Same answer as `indexableWorkPaths` for a work in the sitemap. Throws on a database failure.
+ * Same answer as `sitemapWorks` for a work in the sitemap. Throws on a database failure.
  */
 export async function readWorkSeo(contentType: 'movie' | 'series', slug: string, tmdbId: number, hasAirings = false): Promise<WorkSeo> {
   const rows = await readWorkRows(slug);
@@ -135,12 +135,35 @@ export interface IndexableWork {
   rating?: number;
 }
 
+export interface SitemapWork {
+  path: string;
+  /** The later of the last full TMDB fetch and the last broadcast that has started. */
+  lastChanged: Date;
+}
+
 /**
- * Sitemap work paths: indexable (same rule and rows as the page), inside the policy cohort, and broadcast at least once
- * on a channel GuíaTV tracks (`tv_read_airings` keeps the history). Throws on a database failure.
+ * Sitemap works: indexable (same rule and rows as the page), inside the policy cohort, and broadcast at least once on a
+ * channel GuíaTV tracks (`tv_read_airings` keeps the history). `media_catalog.updatedAt` is not a change date: the
+ * schedule's lightweight writes bump it too. Throws on a database failure.
  */
-export async function indexableWorkPaths(env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
-  return (await indexableWorks(env)).map((w) => w.path);
+export async function sitemapWorks(env: NodeJS.ProcessEnv = process.env, now: Date = new Date()): Promise<SitemapWork[]> {
+  const works = await indexableWorks(env);
+  if (!works.length) return [];
+  const ids = { $in: works.map((w) => w.tmdbId) };
+  const [rows, aired] = await Promise.all([
+    MediaCatalogModel.find({ tmdbId: ids, lastEnrichedAt: { $type: 'date' } })
+      .select({ _id: 0, tmdbId: 1, tmdbType: 1, lastEnrichedAt: 1 }).lean<WorkRow[]>().exec(),
+    TVReadAiringModel.aggregate<{ _id: { id: number; c: string }; last: string }>([
+      { $match: { 'program.tmdbId': ids, 'program.editorialCategory': { $in: Object.values(CATEGORY) }, 'airing.start': { $lte: now.toISOString() } } },
+      { $group: { _id: { id: '$program.tmdbId', c: '$program.editorialCategory' }, last: { $max: '$airing.start' } } },
+    ]).allowDiskUse(true).exec(),
+  ]);
+  const enriched = new Map(rows.map((r) => [`${r.tmdbType}:${r.tmdbId}`, r.lastEnrichedAt!.getTime()]));
+  const started = new Map(aired.map((a) => [airedKey(a._id.c, a._id.id), Date.parse(a.last)]));
+  return works.map(({ kind, tmdbId, path }) => {
+    const key = `${kind}:${tmdbId}`;
+    return { path, lastChanged: new Date(Math.max(enriched.get(key) || 0, started.get(key) || 0)) };
+  });
 }
 
 /**
@@ -152,7 +175,7 @@ export async function indexableWorkPaths(env: NodeJS.ProcessEnv = process.env): 
  */
 type MediaRow = WorkRow & { rating?: number };
 
-/** The works behind `indexableWorkPaths`, one per path, sorted by path. Throws on a database failure. */
+/** The works behind `sitemapWorks`, one per path, sorted by path. Throws on a database failure. */
 export async function indexableWorks(env: NodeJS.ProcessEnv = process.env, slice: TimeSlice = new TimeSlice()): Promise<IndexableWork[]> {
   if (!['on', 'canary'].includes(env.WORK_SEO_POLICY ?? '')) return [];
   // M13-B1: the two reads run in parallel and are timed apart (unchanged); the selection below yields (M13-B3b).

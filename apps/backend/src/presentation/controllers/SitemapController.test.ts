@@ -475,6 +475,31 @@ test('sitemap-channels.xml excludes channels without a resolvable schedule', asy
   assert.doesNotMatch(getSentXml(), /\/canales\/canal[-_]vacio/);
 });
 
+test('F3: sitemap-channels.xml lists Spanish-market channels with a real schedule, and no second feeds or duplicates', async () => {
+  invalidateSitemapCache();
+  const entry = (id: string, name: string, group: string, scope: string, total: number) =>
+    ({ channel: { id, name, normalizedName: id, group, market: { scope } }, counts: { total, live: 0, tonight: 0 } });
+  const channels = [
+    entry('la_1', 'La 1', 'tdt', 'national_tdt', 5),
+    entry('ib3', 'IB3', 'autonomico', 'regional', 5),
+    entry('teledeporte', 'Teledeporte', 'deporte', 'national_tdt', 11),
+    entry('axn', 'AXN', 'cable', 'spanish_pay', 12),
+    entry('el_toro_tv', 'El Toro TV', 'online', 'spanish_ott', 16),
+    entry('m_laligatv_3', 'M+ LaLigaTV 3', 'deporte', 'spanish_pay', 11),
+    entry('dmax_tv', 'DMax.TV', 'online', 'spanish_ott', 35),
+    entry('la1_cat', 'La1_CAT', 'online', 'national_tdt', 35),
+    entry('tnt', 'TNT', 'online', 'spanish_pay', 33),
+    entry('cnn', 'CNN', 'online', 'foreign', 40),
+    entry('popular', 'Popular', 'online', 'local', 40),
+  ];
+  const controller = new SitemapController({} as any, {} as any, undefined, undefined, { getChannels: async () => ({ channels, meta: {} }) } as any);
+  const { req, res, getSentXml } = fakeReqRes();
+
+  await controller.getChannelsSitemap(req, res, assert.fail as any);
+
+  assert.deepEqual([...getSentXml().matchAll(/\/canales\/([^<]+)</g)].map((m) => m[1]), ['la-1', 'ib3', 'teledeporte', 'axn', 'el-toro-tv']);
+});
+
 test('sitemap-blog.xml lists the rankings hub only when a ranking post is published', async () => {
   invalidateSitemapCache();
   const Model = (await import('../../infrastructure/database/models/BlogPost.model')).BlogPostModel;
@@ -566,11 +591,12 @@ test('M09-C: indexable work pages get their own child, listed in the index only 
     const off = new SitemapController({} as any, {} as any, undefined, undefined, tvReadQueryService, async () => null, async () => []);
     assert.doesNotMatch(await xmlOf(off, 'getSitemapIndex'), /sitemap-works/);
     invalidateSitemapCache();
-    const on = new SitemapController({} as any, {} as any, undefined, undefined, tvReadQueryService, async () => null, async () => ['/peliculas/cenicienta', '/series/la-promesa']);
+    const on = new SitemapController({} as any, {} as any, undefined, undefined, tvReadQueryService, async () => null, async () => [
+      { path: '/peliculas/cenicienta', lastChanged: new Date('2026-11-20T20:00:00Z') }, { path: '/series/la-promesa', lastChanged: new Date('2026-10-01T00:00:00Z') },
+    ]);
     const works = await xmlOf(on, 'getWorksSitemap');
-    assert.match(works, /<loc>https:\/\/guiaprogramaciontv\.com\/peliculas\/cenicienta<\/loc>/);
-    assert.match(works, /<loc>https:\/\/guiaprogramaciontv\.com\/series\/la-promesa<\/loc>/);
-    assert.doesNotMatch(works, /<lastmod>/, 'evergreen: no lastmod without a real content change');
+    assert.match(works, /\/peliculas\/cenicienta<\/loc>\s*<lastmod>2026-11-20<\/lastmod>/);
+    assert.match(works, /\/series\/la-promesa<\/loc>\s*<lastmod>2026-10-01<\/lastmod>/);
     assert.match(await xmlOf(on, 'getSitemapIndex'), /<loc>https:\/\/guiaprogramaciontv\.com\/sitemap-works\.xml<\/loc>/);
   } finally {
     (Model as any).find = originalFind;
