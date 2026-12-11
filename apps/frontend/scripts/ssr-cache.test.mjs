@@ -1,7 +1,7 @@
 // node --test apps/frontend/scripts/ssr-cache.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSsrCache, isEditorialPath, isLivePath } from './ssr-cache.mjs';
+import { createSsrCache, isEditorialPath, isLivePath, keyPath, ssrCacheKey } from './ssr-cache.mjs';
 
 const MIN = 60_000;
 const setup = () => {
@@ -103,4 +103,24 @@ test('an editorial change drops only listing and guide pages (M11-F)', () => {
   assert.ok(cache.get('/canales/la-1') && cache.get('/peliculas/a'), 'unrelated pages keep their cache');
   for (const p of ['/', '/guias', '/guias/x', '/guias/categoria/television', '/deportes/futbol/noticias']) assert.ok(isEditorialPath(p), p);
   for (const p of ['/canales/la-1', '/guiasx', '/programas/x']) assert.ok(!isEditorialPath(p), p);
+});
+
+test('the cache key keeps the parameters that change the page, sorted, and drops tracking ones', () => {
+  assert.equal(ssrCacheKey('/programacion-tv/peliculas'), '/programacion-tv/peliculas');
+  assert.equal(ssrCacheKey('/programacion-tv/peliculas?grupo=tdt'), '/programacion-tv/peliculas?grupo=tdt');
+  // Same page whatever the order.
+  assert.equal(ssrCacheKey('/plataformas?tipo=pelicula&plataforma=netflix'), '/plataformas?plataforma=netflix&tipo=pelicula');
+  // Tracking and cache busters never make a page of their own.
+  assert.equal(ssrCacheKey('/plataformas?utm_source=x&gclid=1&nocache=123'), '/plataformas');
+  assert.equal(ssrCacheKey('/plataformas?utm_medium=x&tipo=serie'), '/plataformas?tipo=serie');
+  assert.equal(ssrCacheKey('/buscar?q=la%20casa'), '/buscar?q=la%20casa');
+  assert.equal(keyPath('/canales/la-1?dia=manana'), '/canales/la-1');
+});
+
+test('variants of one path are separate entries', () => {
+  const { cache } = setup();
+  cache.settle(ssrCacheKey('/programacion-tv/peliculas'), { statusCode: 200, html: 'hoy', cacheable: true });
+  cache.settle(ssrCacheKey('/programacion-tv/peliculas?vista=noche'), { statusCode: 200, html: 'noche', cacheable: true });
+  assert.equal(cache.get(ssrCacheKey('/programacion-tv/peliculas?nocache=9')).html, 'hoy');
+  assert.equal(cache.get(ssrCacheKey('/programacion-tv/peliculas?vista=noche')).html, 'noche');
 });

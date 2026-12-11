@@ -44,6 +44,26 @@ export function createSsrCache({ ttlMs, staleMs, maxEntries = 200, now = Date.no
   };
 }
 
+// Query parameters that never change what a page renders: tracking and cache busters.
+const IGNORED_PARAMS = /^(?:utm_[a-z_]*|gclid|fbclid|msclkid|nocache|nc|_)$/i;
+
+/**
+ * Cache key of a request: its path plus the query parameters that can change the page, sorted, so
+ * `/plataformas?tipo=pelicula` never gets the copy rendered for `/plataformas` (or the other way round).
+ */
+export function ssrCacheKey(originalUrl) {
+  const [path, query = ''] = String(originalUrl).split('?');
+  const params = [...new URLSearchParams(query)]
+    .filter(([name]) => !IGNORED_PARAMS.test(name))
+    .sort(([a, av], [b, bv]) => (a < b ? -1 : a > b ? 1 : av < bv ? -1 : av > bv ? 1 : 0));
+  // encodeURIComponent, not URLSearchParams: a space must stay %20, which the background refresh sends back as is.
+  const kept = params.map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`).join('&');
+  return kept ? `${path}?${kept}` : path;
+}
+
+/** The path of a cache key, for the path-based rules below. */
+export const keyPath = (key) => key.split('?')[0];
+
 // Pages whose content is "what is on now": a stale copy of these may only be a few minutes old.
 const LIVE_PATHS = /^\/(?:$|programacion-tv\/(?:en-directo|que-ver-hoy)$|canales\/[^/]+$|deportes\/futbol(?:\/.*)?$)/;
 export const isLivePath = (path) => LIVE_PATHS.test(path);
